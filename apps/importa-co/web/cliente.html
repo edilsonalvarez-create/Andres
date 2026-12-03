@@ -36,7 +36,8 @@
         <div class="campo">
           <label for="foto">O sube una foto o captura del producto</label>
           <input id="foto" name="foto" type="file" accept="image/*">
-          <small>La foto queda en tu celular o computador; solo se envía cuando tú la compartes en el chat.</small>
+          <small id="foto-ayuda">La foto queda en tu celular o computador; solo se envía cuando tú la compartes en el chat.</small>
+          <p id="foto-estado" class="estado-link" role="status" aria-live="polite"></p>
         </div>
         <div class="campos-grid">
           <div class="campo campo-ancho"><label for="nombre">Nombre del producto</label><input id="nombre" name="nombre" type="text" maxlength="300" placeholder="Ej.: Nike Air Max 90 talla 42"></div>

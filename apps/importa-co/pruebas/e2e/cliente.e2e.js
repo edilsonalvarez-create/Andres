@@ -132,6 +132,40 @@ await caso("Cliente: pegar el texto de Compartir lee el producto sin pulsar el b
   afirmar((await page.inputValue("#link")) === "https://www.amazon.com/dp/B01MSSDEPK", "no limpia el link en el campo");
 });
 
+await caso("Cliente: con lectura de fotos activa, la foto llena nombre, precio y tipo y cotiza", async (page) => {
+  let enviado = null;
+  await page.route("**/api/tienda", async (r) => {
+    const real = await (await r.fetch()).json();
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...real, leerFotos: true }) });
+  });
+  await page.route("**/api/cotizacion/foto", (r) => {
+    enviado = r.request().postDataJSON();
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ esProducto: true, nombre: "Air Force 1 '07", marca: "Nike", precioUsd: 115, tienda: "Nike", categoria: "calzado", detalles: "Talla 10" }) });
+  });
+  await abrir(page);
+  await page.waitForFunction(() => /inteligencia artificial/.test(document.querySelector("#foto-ayuda").textContent));
+  await page.setInputFiles("#foto", { name: "captura.png", mimeType: "image/png", buffer: PNG });
+  await page.waitForSelector('[data-campo="precio-cotizado"]');
+  afirmar(enviado?.tipo === "image/jpeg" && enviado.imagen.length > 20 && !enviado.imagen.startsWith("data:"), "la foto no se envió como JPEG base64");
+  afirmar((await page.inputValue("#nombre")) === "Nike Air Force 1 '07", "no llenó el nombre con la marca");
+  afirmar((await page.inputValue("#precio")) === "115", "no llenó el precio");
+  afirmar((await page.inputValue("#tipo")) === "calzado", "no tomó la categoría");
+  afirmar((await page.inputValue("#detalles")) === "Talla 10", "no llenó los detalles");
+  afirmar(/Revisa el nombre y el precio/.test(await page.locator("#foto-estado").textContent()), "sin mensaje de foto leída");
+});
+
+await caso("Cliente: si el lector de fotos falla, pide nombre y precio", async (page) => {
+  await page.route("**/api/tienda", async (r) => {
+    const real = await (await r.fetch()).json();
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...real, leerFotos: true }) });
+  });
+  await page.route("**/api/cotizacion/foto", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ motivo: "ia_ocupada" }) }));
+  await abrir(page);
+  await page.setInputFiles("#foto", { name: "captura.png", mimeType: "image/png", buffer: PNG });
+  await page.waitForFunction(() => /ocupado/.test(document.querySelector("#foto-estado").textContent));
+  afirmar(await page.locator('[data-campo="falta-precio"]').isVisible(), "no indica que falta el precio");
+});
+
 await caso("Cliente: tienda no soportada muestra mensaje claro", async (page) => {
   await abrir(page);
   await page.fill("#link", "https://tienda-desconocida.example/producto");

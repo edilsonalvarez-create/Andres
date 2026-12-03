@@ -6,12 +6,13 @@ import { cotizarProducto, codigoCotizacion, enlaceWhatsapp, extraerUrl } from '/
 import * as api from './servicios/cliente.js';
 
 const MAX_FOTO_BYTES = 8 * 1024 * 1024;
+const LADO_MAX_FOTO = 1568;
 const $ = (s) => document.querySelector(s);
 
 const est = {
   valores: null,
   trm: null,
-  tienda: { nombre: 'importa-co', whatsapp: null },
+  tienda: { nombre: 'importa-co', whatsapp: null, leerFotos: false },
   catalogo: [],
   producto: { url: null, imagen: null, tienda: null },
   foto: null,
@@ -261,6 +262,71 @@ function leerAlPegar() {
   }, 0);
 }
 
+const MENSAJES_FOTO = {
+  limite_ip: 'Ya analizamos varias fotos tuyas en la última hora. Escribe el nombre y el precio, o pídenos la cotización por chat.',
+  limite_diario: 'Hoy ya no podemos leer más fotos automáticamente. Escribe el nombre y el precio.',
+  ia_ocupada: 'El lector de fotos está ocupado. Intenta de nuevo en un momento o escribe el nombre y el precio.',
+  ia_sin_datos: 'No pudimos reconocer el producto en la foto. Escribe el nombre y el precio.',
+  imagen_grande: 'La foto es muy grande. Prueba con una captura de pantalla.',
+};
+
+async function fotoParaEnviar(archivo) {
+  try {
+    const bmp = await createImageBitmap(archivo);
+    const escala = Math.min(1, LADO_MAX_FOTO / Math.max(bmp.width, bmp.height));
+    const lienzo = document.createElement('canvas');
+    lienzo.width = Math.round(bmp.width * escala);
+    lienzo.height = Math.round(bmp.height * escala);
+    const ctx = lienzo.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+    ctx.drawImage(bmp, 0, 0, lienzo.width, lienzo.height);
+    bmp.close?.();
+    const url = lienzo.toDataURL('image/jpeg', 0.85);
+    return { tipo: 'image/jpeg', imagen: url.slice(url.indexOf(',') + 1) };
+  } catch {
+    return null;
+  }
+}
+
+async function analizarFoto(archivo) {
+  const estado = $('#foto-estado');
+  if (!est.tienda.leerFotos) return;
+  const datos = await fotoParaEnviar(archivo);
+  if (!datos || est.foto !== archivo) return;
+  estado.textContent = 'Leyendo la foto…';
+  try {
+    const p = await api.leerFoto(datos.imagen, datos.tipo);
+    if (est.foto !== archivo) return;
+    if (p.motivo) {
+      estado.textContent = MENSAJES_FOTO[p.motivo] ?? 'No pudimos leer la foto. Escribe el nombre y el precio.';
+    } else if (p.esProducto === false) {
+      estado.textContent = 'La foto no parece mostrar un producto. Prueba con una captura de la página del producto.';
+    } else {
+      const nombre = [p.marca && p.nombre && !p.nombre.toLowerCase().includes(p.marca.toLowerCase()) ? p.marca : null, p.nombre].filter(Boolean).join(' ');
+      if (nombre && !$('#nombre').value.trim()) $('#nombre').value = nombre;
+      if (p.precioUsd && !$('#precio').value.trim()) $('#precio').value = String(p.precioUsd);
+      if (p.detalles && !$('#detalles').value.trim()) $('#detalles').value = p.detalles;
+      if (p.tienda && !est.producto.tienda) est.producto = { ...est.producto, tienda: p.tienda };
+      if (!est.tipoManual && p.categoria && categorias().some((c) => c.id === p.categoria)) {
+        $('#tipo').value = p.categoria;
+      } else {
+        autoTipo();
+      }
+      estado.textContent = p.precioUsd
+        ? 'Leímos la foto. Revisa el nombre y el precio antes de enviar.'
+        : 'Reconocimos el producto, pero no vemos el precio en la foto. Escríbelo en dólares.';
+    }
+  } catch (e) {
+    if (est.foto === archivo) estado.textContent = MENSAJES_FOTO[e.codigo] ?? 'No pudimos leer la foto. Escribe el nombre y el precio.';
+  } finally {
+    if (est.foto === archivo) {
+      pintarResultado();
+      enfocarFaltante();
+    }
+  }
+}
+
 function onFoto(e) {
   const archivo = e.target.files?.[0] ?? null;
   if (est.fotoUrl) URL.revokeObjectURL(est.fotoUrl);
@@ -275,8 +341,10 @@ function onFoto(e) {
       est.fotoUrl = URL.createObjectURL(archivo);
     }
   }
+  $('#foto-estado').textContent = '';
   pintarResultado();
-  if (est.foto) enfocarFaltante();
+  if (est.foto && est.tienda.leerFotos) analizarFoto(est.foto);
+  else if (est.foto) enfocarFaltante();
 }
 
 function textoDisponibilidad(p) {
@@ -344,6 +412,10 @@ async function iniciar() {
   if (rTienda.status === 'fulfilled') est.tienda = rTienda.value;
   if (rCatalogo.status === 'fulfilled') est.catalogo = rCatalogo.value.productos ?? [];
   $('#tienda-nombre').textContent = est.tienda.nombre;
+  if (est.tienda.leerFotos) {
+    $('#foto-ayuda').textContent = 'Leemos la foto automáticamente con inteligencia artificial para llenar el nombre y el precio. No guardamos la imagen.';
+    $('label[for="foto"]').textContent = 'O sube una foto o captura del producto y te lo cotizamos';
+  }
   document.title = `${est.tienda.nombre} · Cotiza tu producto de EE. UU.`;
   poblarTipos();
 

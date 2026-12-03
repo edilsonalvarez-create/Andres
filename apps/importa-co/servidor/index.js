@@ -13,6 +13,7 @@ import { imagen } from "./rutas/imagen.js";
 import { productoCotizacion } from "./rutas/cotizacion.js";
 import { catalogo } from "./rutas/catalogo.js";
 import { tienda } from "./rutas/tienda.js";
+import { productoFoto } from "./rutas/foto.js";
 
 const RUTAS_API = {
   "/api/ofertas": (app) => ofertas(app),
@@ -25,6 +26,35 @@ const RUTAS_API = {
   "/api/catalogo": (app) => catalogo(app),
   "/api/tienda": (app) => tienda(app),
 };
+
+const RUTAS_POST = {
+  "/api/cotizacion/foto": (app, cuerpo, info) => productoFoto(app, cuerpo, info),
+};
+
+const MAX_CUERPO = 5 * 1024 * 1024;
+
+function leerCuerpo(req) {
+  return new Promise((resolver, rechazar) => {
+    const partes = [];
+    let n = 0;
+    req.on("data", (c) => {
+      n += c.length;
+      if (n > MAX_CUERPO) {
+        rechazar(Object.assign(new Error("grande"), { codigo: "imagen_grande" }));
+        req.destroy();
+        return;
+      }
+      partes.push(c);
+    });
+    req.on("end", () => resolver(Buffer.concat(partes).toString("utf8")));
+    req.on("error", rechazar);
+  });
+}
+
+function ipDe(req) {
+  const fwd = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim();
+  return fwd || req.socket?.remoteAddress || "?";
+}
 
 const HOSTS_LOCALES = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
@@ -73,6 +103,24 @@ export function crearManejador({ env = {}, fetch, dirCache, dirWeb, dirCompartid
         return enviarJson(res, error(400, "solicitud_invalida", "URL inválida"), esHead);
       }
       const esApi = url.pathname === "/api" || url.pathname.startsWith("/api/");
+      if (req.method === "POST" && Object.hasOwn(RUTAS_POST, url.pathname)) {
+        const origen = req.headers.origin;
+        if (origen) {
+          let hostOrigen = null;
+          try { hostOrigen = new URL(origen).hostname.toLowerCase(); } catch {}
+          if (!hostsPermitidos.has(hostOrigen)) return enviarJson(res, error(403, "origen_no_permitido", "Origen no permitido"));
+        }
+        if (!/^application\/json\b/i.test(String(req.headers["content-type"] ?? ""))) {
+          return enviarJson(res, error(415, "tipo_no_soportado", "Se espera application/json"));
+        }
+        let cuerpo;
+        try {
+          cuerpo = JSON.parse(await leerCuerpo(req));
+        } catch (e) {
+          return enviarJson(res, e?.codigo === "imagen_grande" ? error(413, "imagen_grande", "La imagen es demasiado grande") : error(400, "solicitud_invalida", "JSON inválido"));
+        }
+        return enviarJson(res, await RUTAS_POST[url.pathname](app, cuerpo, { ip: ipDe(req) }));
+      }
       if (req.method !== "GET" && !esHead) {
         res.setHeader("Allow", "GET, HEAD");
         return enviarJson(res, error(405, "metodo_no_permitido", "Solo se permite GET y HEAD"));

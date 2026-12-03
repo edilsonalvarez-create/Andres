@@ -117,7 +117,9 @@ test("ruta de catalogo lee el archivo configurado y tolera su ausencia", async (
 test("tienda expone solo un WhatsApp valido", () => {
   assert.equal(whatsappValido("+57 (300) 123-4567"), "573001234567");
   assert.equal(whatsappValido("abc"), null);
-  assert.deepEqual(tienda({ env: { VENDEDOR_WHATSAPP: "573001234567", TIENDA_NOMBRE: "Mi Tienda" } }).cuerpo, { nombre: "Mi Tienda", whatsapp: "573001234567" });
+  assert.deepEqual(tienda({ env: { VENDEDOR_WHATSAPP: "573001234567", TIENDA_NOMBRE: "Mi Tienda" } }).cuerpo, { nombre: "Mi Tienda", whatsapp: "573001234567", leerFotos: false });
+  assert.equal(tienda({ env: { ANTHROPIC_API_KEY: "x" } }).cuerpo.leerFotos, true);
+  assert.equal(tienda({ env: { ANTHROPIC_API_KEY: "x", IMPORTA_SIN_RED: "1" } }).cuerpo.leerFotos, false);
   assert.equal(tienda({ env: {} }).cuerpo.whatsapp, null);
 });
 

@@ -1,8 +1,10 @@
-async function pedir(ruta, { timeoutMs = 15000 } = {}) {
+async function pedir(ruta, { timeoutMs = 15000, cuerpo: enviar } = {}) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), timeoutMs);
   try {
-    const r = await fetch(ruta, { signal: ctl.signal, headers: { Accept: 'application/json' } });
+    const r = await fetch(ruta, enviar === undefined
+      ? { signal: ctl.signal, headers: { Accept: 'application/json' } }
+      : { method: 'POST', signal: ctl.signal, headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(enviar) });
     let cuerpo = null;
     try { cuerpo = await r.json(); } catch { cuerpo = null; }
     if (!r.ok) {
@@ -29,3 +31,4 @@ export const getImagen = (url) => pedir(`/api/imagen?url=${encodeURIComponent(ur
 export const getProductoCotizacion = (url) => pedir(`/api/cotizacion/producto?url=${encodeURIComponent(url)}`, { timeoutMs: 25000 });
 export const getTienda = () => pedir('/api/tienda');
 export const getCatalogo = () => pedir('/api/catalogo');
+export const leerFoto = (imagen, tipo) => pedir('/api/cotizacion/foto', { timeoutMs: 60000, cuerpo: { imagen, tipo } });

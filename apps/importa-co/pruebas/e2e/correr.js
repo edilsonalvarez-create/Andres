@@ -25,8 +25,9 @@ function arrancarServidor() {
       }
     });
     hijo.stderr.on("data", (d) => process.stderr.write(`[servidor] ${d}`));
-    hijo.on("exit", (c) => {
+    hijo.on("exit", (c, sig) => {
       clearTimeout(t);
+      console.error(`[servidor] terminó (código ${c}, señal ${sig})`);
       reject(new Error(`El servidor terminó antes de escuchar (código ${c})`));
     });
   });

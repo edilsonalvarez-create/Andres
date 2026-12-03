@@ -39,7 +39,7 @@ export function pintarFuentes(contenedor, estado, errorEstado) {
   const sinClaves = (estado.fuentes || []).filter((f) => f.estado === 'no configurada');
   if (sinClaves.length) {
     contenedor.append(h('li', { class: 'fuente-aviso', 'data-campo': 'fuentes-sin-claves' },
-      `Sin datos reales de ${sinClaves.map((f) => f.id).join(', ')}: ${sinClaves.map((f) => f.mensaje).filter(Boolean).join('; ')}. Se muestran datos de ejemplo.`));
+      `Sin datos reales de ${sinClaves.map((f) => f.id).join(', ')}: ${sinClaves.map((f) => f.mensaje).filter(Boolean).join('; ')}. Solo se muestran ofertas de ejemplo de esas fuentes si ninguna otra fuente entrega datos reales.`));
   }
 }
 

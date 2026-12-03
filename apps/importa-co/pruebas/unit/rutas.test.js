@@ -159,7 +159,8 @@ test("fetch falso con RSS real produce origen real solo en esa fuente", async ()
   const b = await levantar({ env: {}, fetch: fetchFalso });
   const r = await json(b, "/api/ofertas");
   assert.equal(r.status, 200);
-  assert.equal(r.cuerpo.origen, "mixto");
+  assert.equal(r.cuerpo.origen, "real");
+  assert.ok(r.cuerpo.ofertas.every((o) => o.origen === "real"));
   const sd = r.cuerpo.fuentes.find((f) => f.id === "slickdeals");
   assert.equal(sd.origen, "real");
   assert.equal(sd.estado, "ok");
@@ -167,8 +168,10 @@ test("fetch falso con RSS real produce origen real solo en esa fuente", async ()
   assert.ok(reales.length > 0);
   assert.ok(reales.every((o) => o.fuente === "slickdeals" && o.url && o.consultadoEn));
   const dn = r.cuerpo.fuentes.find((f) => f.id === "dealnews");
-  assert.equal(dn.origen, "ejemplo");
-  assert.ok(r.cuerpo.ofertas.filter((o) => o.fuente === "dealnews").every((o) => o.origen === "ejemplo"));
+  assert.equal(dn.origen, "ninguno");
+  assert.equal(dn.n, 0);
+  assert.equal(dn.estado, "error");
+  assert.equal(r.cuerpo.ofertas.filter((o) => o.fuente === "dealnews").length, 0);
 });
 
 test("Host no permitido -> 421; permitidos y ALLOWED_HOSTS -> 200", async () => {

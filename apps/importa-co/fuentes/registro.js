@@ -78,7 +78,7 @@ export function ejemploDe(adaptador, ctx = {}, { dir = DIR_EJEMPLO } = {}) {
 
 export function ocultarSecretos(texto, adaptador, env = {}) {
   let t = String(texto ?? "");
-  for (const v of adaptador?.variables ?? []) {
+  for (const v of [...(adaptador?.variables ?? []), ...(adaptador?.variablesOpcionales ?? [])]) {
     const valor = env?.[v];
     if (typeof valor !== "string" || valor.length < 1) continue;
     for (const forma of new Set([valor, valor.trim(), encodeURIComponent(valor)])) {

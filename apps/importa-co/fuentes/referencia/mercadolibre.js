@@ -30,11 +30,49 @@ function imagenMeli(r) {
   }
 }
 
+const URL_TOKEN = "https://api.mercadolibre.com/oauth/token";
+let tokenApp = null;
+
+function lleno(v) {
+  return typeof v === "string" && v.trim() !== "";
+}
+
+export function reiniciarTokenMeli() {
+  tokenApp = null;
+}
+
+async function tokenDe(ctx) {
+  const env = ctx.env ?? {};
+  if (lleno(env.MELI_ACCESS_TOKEN)) return env.MELI_ACCESS_TOKEN.trim();
+  if (!lleno(env.MELI_CLIENT_ID) || !lleno(env.MELI_CLIENT_SECRET)) return null;
+  if (tokenApp && tokenApp.expira > Date.now()) return tokenApp.valor;
+  const cuerpo = new URLSearchParams({
+    grant_type: "client_credentials",
+    client_id: env.MELI_CLIENT_ID.trim(),
+    client_secret: env.MELI_CLIENT_SECRET.trim(),
+  }).toString();
+  const res = await obtenerConTiempo(URL_TOKEN, {
+    fetch: ctx.fetch,
+    signal: ctx.signal,
+    timeoutMs: 8000,
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+    body: cuerpo,
+  });
+  if (!res || !res.ok) throw new Error(`MercadoLibre no entregó token (HTTP ${res ? res.status : "sin respuesta"}); revise MELI_CLIENT_ID y MELI_CLIENT_SECRET`);
+  const json = await leerJsonAcotado(res, 64 * 1024);
+  if (!json || !lleno(json.access_token)) throw new Error("MercadoLibre no devolvió access_token");
+  const segundos = Number(json.expires_in);
+  tokenApp = { valor: json.access_token, expira: Date.now() + (Number.isFinite(segundos) && segundos > 120 ? segundos - 60 : 3600) * 1000 };
+  return tokenApp.valor;
+}
+
 export default {
   id: "mercadolibre",
   tipo: "referencia",
   nombre: "Mercado Libre Colombia",
   variables: [],
+  variablesOpcionales: ["MELI_CLIENT_ID", "MELI_CLIENT_SECRET", "MELI_ACCESS_TOKEN"],
   get ttlMin() { return 1440; },
   configurada() {
     return true;
@@ -44,12 +82,15 @@ export default {
     const limite = Math.min(50, Math.max(1, Math.trunc(Number(ctx.valores?.referencia?.muestrasMeli) || 20)));
     const url = `https://api.mercadolibre.com/sites/MCO/search?q=${encodeURIComponent(q)}&limit=${limite}`;
     const headers = { Accept: "application/json" };
-    const token = ctx.env && ctx.env.MELI_ACCESS_TOKEN;
+    const token = await tokenDe(ctx);
     if (token) headers.Authorization = `Bearer ${token}`;
 
     const res = await obtenerConTiempo(url, { fetch: ctx.fetch, signal: ctx.signal, timeoutMs: 8000, headers });
     if (res && (res.status === 401 || res.status === 403)) {
-      throw new Error("MercadoLibre requiere token; ingrese el precio manualmente");
+      if (token && !lleno(ctx.env?.MELI_ACCESS_TOKEN)) tokenApp = null;
+      throw new Error(token
+        ? `MercadoLibre rechazó la búsqueda con el token configurado (HTTP ${res.status}); ingrese el precio manualmente`
+        : "MercadoLibre requiere token; configure MELI_CLIENT_ID y MELI_CLIENT_SECRET o ingrese el precio manualmente");
     }
     if (!res || !res.ok) throw new Error(`MercadoLibre respondió HTTP ${res ? res.status : "sin respuesta"}`);
     let cuerpo;

@@ -132,7 +132,7 @@ Todas las respuestas `application/json; charset=utf-8`. Error: `{ "error": { "co
                { "id": "bestbuy", "estado": "no configurada", "origen": "ejemplo", "n": 5 } ],
   "ofertas": [ { "...": "Oferta §2" } ] }
 ```
-`origen` global: "real" si todas reales, "ejemplo" si todas ejemplo, si no "mixto". Fuentes no configuradas aportan sus ofertas de ejemplo (filtradas por `fuente` en data/ejemplo/ofertas.json).
+`origen` global: "real" si todas reales, "ejemplo" si todas ejemplo, si no "mixto". Si al menos una fuente aporta ofertas reales, las ofertas de ejemplo se descartan y esas fuentes quedan con `origen: "ninguno"` y `n: 0`; solo cuando ninguna fuente aporta datos reales se muestran las ofertas de ejemplo (filtradas por `fuente` en data/ejemplo/ofertas.json). Slickdeals y DealNews descartan publicaciones que no son un producto importable (listados de descuentos, servicios, viajes, comida, productos digitales).
 
 `GET /api/trm` -> 200
 ```json

@@ -31,7 +31,14 @@ export async function ofertas(app) {
     fuentes.push({ id: a.id, estado, origen, n: items.length, mensaje });
   });
 
+  const hayReales = lista.some((o) => o.origen === "real");
+  if (hayReales) {
+    for (const f of fuentes) {
+      if (f.origen === "ejemplo") Object.assign(f, { origen: "ninguno", n: 0 });
+    }
+  }
+  const visibles = hayReales ? lista.filter((o) => o.origen === "real") : lista;
   const origenes = new Set(fuentes.filter((f) => f.n > 0).map((f) => f.origen));
   const origen = origenes.size === 0 ? "ejemplo" : origenes.size === 1 ? [...origenes][0] : "mixto";
-  return ok({ generadoEn: ahora, consultadoEn: ahora, origen, fuentes, ofertas: deduplicar(lista) });
+  return ok({ generadoEn: ahora, consultadoEn: ahora, origen, fuentes, ofertas: deduplicar(visibles) });
 }

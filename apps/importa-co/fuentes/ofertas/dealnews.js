@@ -1,6 +1,7 @@
 import { obtenerTexto } from "../comun/http.js";
 import { parsearRss } from "../comun/rss.js";
 import { aOferta, extraerPrecio } from "../comun/normalizar.js";
+import { esProductoImportable } from "../comun/filtro.js";
 
 const MAX_OFERTAS = 200;
 const URL_FEED = "https://www.dealnews.com/?rss=1";
@@ -28,6 +29,7 @@ export default {
     const ofertas = [];
     for (const item of parsearRss(xml)) {
       if (ofertas.length >= MAX_OFERTAS) break;
+      if (!esProductoImportable(item.titulo)) continue;
       const precioUsd = extraerPrecio(item.titulo) ?? extraerPrecio(item.descripcion);
       if (precioUsd === null) continue;
       const original = RE_ORIGINAL.exec(`${item.titulo} ${item.descripcion}`);

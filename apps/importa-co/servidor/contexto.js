@@ -68,7 +68,7 @@ export function crearContexto({ env = {}, fetch: fetchInyectado, dirCache, ahora
       ...extra,
     };
     const r = await obtenerConRespaldo(adaptador, ctx, { cache, ejemplo: ejemploDe });
-    if (!extra.q) ultimos.set(adaptador.id, { estado: r.estado, origen: r.origen, mensaje: r.mensaje, en: consultadoEn });
+    ultimos.set(adaptador.id, { estado: r.estado, origen: r.origen, mensaje: r.mensaje, en: consultadoEn });
     return { ...r, consultadoEn };
   }
 

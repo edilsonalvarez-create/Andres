@@ -19,7 +19,7 @@ export async function referencia(app, params) {
   const r = await app.consultar(adaptador, { q });
   if (!r.datos) {
     const motivo = r.estado === "error" ? "error" : "sin_resultados";
-    return ok({ q, precioCop: null, n: 0, muestras: [], origen: "ninguno", motivo });
+    return ok({ q, precioCop: null, n: 0, muestras: [], origen: "ninguno", motivo, mensaje: motivo === "error" ? r.mensaje ?? null : null });
   }
   if (r.datos.precioCop === null || r.datos.precioCop === undefined) {
     return ok({ q, precioCop: null, n: 0, muestras: [], origen: "ninguno", motivo: r.datos.motivo ?? "sin_resultados" });

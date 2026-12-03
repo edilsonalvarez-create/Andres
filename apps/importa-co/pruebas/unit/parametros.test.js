@@ -11,7 +11,7 @@ test('resolverValores: hojas planas, sin meta', () => {
   assert.equal(v.venta.canal, 'meli_clasica');
   assert.equal(v.venta.responsableIva, false);
   assert.equal(v.meta, undefined);
-  assert.equal(v.categorias.tabla.length, 16);
+  assert.equal(v.categorias.tabla.length, 24);
   assert.equal(v.mercadolibre.cargoFijoTramos[2].hastaCop, null);
 });
 

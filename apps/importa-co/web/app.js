@@ -230,12 +230,15 @@ async function buscarReferencia(id, { forzar = false } = {}) {
     if (!consultas.has(q)) consultas.set(q, api.getReferencia(q));
     let r;
     try { r = await consultas.get(q); } catch (e) { consultas.delete(q); throw e; }
-    if (r && Number.isFinite(r.precioCop) && r.precioCop > 0) {
+    const refDeEjemplo = r?.origen === 'ejemplo' && o.origen !== 'ejemplo';
+    if (r && !refDeEjemplo && Number.isFinite(r.precioCop) && r.precioCop > 0) {
       est.refApi[id] = r;
       sinResultado.delete(id);
     } else {
       sinResultado.add(id);
-      est.mensajesRef[id] = r?.motivo === 'sin_resultados' ? 'Sin resultados en MercadoLibre: ingrese precio' : 'Sin referencia: ingrese precio';
+      est.mensajesRef[id] = refDeEjemplo ? 'MercadoLibre no disponible (faltan credenciales): ingrese precio'
+        : r?.motivo === 'sin_resultados' ? 'Sin resultados en MercadoLibre: ingrese precio'
+          : r?.mensaje ? String(r.mensaje) : 'Sin referencia: ingrese precio';
     }
   } catch {
     sinResultado.add(id);
@@ -401,8 +404,14 @@ async function iniciar() {
     return;
   }
   pintar();
-  iniciarCola();
   iniciarImagenes();
+  await iniciarCola();
+  try {
+    est.estado = await api.getEstado();
+    pintarFuentes($('#fuentes'), est.estado, null);
+  } catch {
+    return;
+  }
 }
 
 iniciar();

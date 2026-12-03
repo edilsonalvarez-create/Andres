@@ -68,7 +68,7 @@ test("Referencia: sin token no envía Authorization; configurada permite intenta
 });
 
 test("Referencia: 403 da mensaje claro; vacío y errores", async () => {
-  await assert.rejects(meli.obtener(ctxDe(async () => respuesta("{}", 403), { q: "sony" })), /MercadoLibre requiere token; ingrese el precio manualmente/);
+  await assert.rejects(meli.obtener(ctxDe(async () => respuesta("{}", 403), { q: "sony" })), /MercadoLibre requiere token; .*ingrese el precio manualmente/);
   const vacio = await meli.obtener(ctxDe(async () => respuesta(fx("referencia/vacio.json")), { q: "sony" }));
   assert.equal(vacio.precioCop, null);
   assert.equal(vacio.n, 0);
@@ -99,4 +99,29 @@ test("MercadoLibre: cada muestra trae la foto en https y en tamano grande", asyn
   const fotos = r.muestras.map((m) => m.imagen);
   assert.ok(fotos.includes("https://http2.mlstatic.com/D_NQ_NP_1-MCO-O.jpg"));
   assert.ok(fotos.includes(null));
+});
+
+test("MercadoLibre: con MELI_CLIENT_ID y MELI_CLIENT_SECRET pide un token de aplicacion y lo reutiliza", async () => {
+  const { reiniciarTokenMeli } = await import("../../fuentes/referencia/mercadolibre.js");
+  reiniciarTokenMeli();
+  const llamadas = [];
+  const fetch = async (u, o) => {
+    llamadas.push({ u, o });
+    if (u.includes("/oauth/token")) return respuesta(JSON.stringify({ access_token: "APP-123", expires_in: 21600 }));
+    return respuesta(fx("referencia/ok.json"));
+  };
+  const env = { MELI_CLIENT_ID: "id1", MELI_CLIENT_SECRET: "sec1" };
+  await meli.obtener(ctxDe(fetch, { q: "sony", env }));
+  await meli.obtener(ctxDe(fetch, { q: "bose", env }));
+  const tokens = llamadas.filter((l) => l.u.includes("/oauth/token"));
+  assert.equal(tokens.length, 1);
+  assert.equal(tokens[0].o.method, "POST");
+  assert.match(tokens[0].o.body, /grant_type=client_credentials&client_id=id1&client_secret=sec1/);
+  const busquedas = llamadas.filter((l) => l.u.includes("/sites/MCO/search"));
+  assert.ok(busquedas.every((l) => l.o.headers.Authorization === "Bearer APP-123"));
+  reiniciarTokenMeli();
+});
+
+test("MercadoLibre: sin credenciales y con 403 explica que variables configurar", async () => {
+  await assert.rejects(meli.obtener(ctxDe(async () => respuesta("{}", 403), { q: "sony" })), /MELI_CLIENT_ID y MELI_CLIENT_SECRET/);
 });

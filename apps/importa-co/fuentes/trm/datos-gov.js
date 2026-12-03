@@ -15,7 +15,17 @@ export default {
     const headers = { Accept: "application/json" };
     const token = ctx.env && ctx.env.DATOS_GOV_APP_TOKEN;
     if (token) headers["X-App-Token"] = token;
-    const res = await obtenerConTiempo(URL_CONSULTA, { fetch: ctx.fetch, signal: ctx.signal, timeoutMs: 8000, headers });
+    let res = null;
+    for (let intento = 0; intento < 3; intento++) {
+      try {
+        res = await obtenerConTiempo(URL_CONSULTA, { fetch: ctx.fetch, signal: ctx.signal, timeoutMs: 8000, headers });
+      } catch (e) {
+        if (intento === 2 || ctx.signal?.aborted) throw e;
+        res = null;
+      }
+      if (res && (res.ok || res.status < 500)) break;
+      if (intento < 2) await new Promise((r) => setTimeout(r, 500 * (intento + 1)));
+    }
     if (!res || !res.ok) throw new Error(`datos.gov.co respondió HTTP ${res ? res.status : "sin respuesta"}`);
     let cuerpo;
     try {

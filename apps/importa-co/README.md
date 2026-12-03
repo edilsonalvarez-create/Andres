@@ -39,7 +39,8 @@ Variables de entorno (se leen solo en el servidor):
 | `IMPORTA_RECIENTE_MS` | Milisegundos durante los que una consulta idéntica reutiliza el resultado | `5000` |
 | `BESTBUY_API_KEY` | Activa la fuente Best Buy | Sin valor |
 | `EBAY_CLIENT_ID` y `EBAY_CLIENT_SECRET` | Ambas son necesarias para activar eBay | Sin valor |
-| `MELI_ACCESS_TOKEN` | Si existe, se envía como `Authorization: Bearer` a MercadoLibre | Sin valor |
+| `MELI_CLIENT_ID` y `MELI_CLIENT_SECRET` | Credenciales de una aplicación de MercadoLibre; la app obtiene un token `client_credentials` y lo renueva sola | Sin valor |
+| `MELI_ACCESS_TOKEN` | Token fijo; si existe, tiene prioridad sobre las credenciales | Sin valor |
 | `DATOS_GOV_APP_TOKEN` | Si existe, se envía como `X-App-Token` a datos.gov.co | Sin valor |
 
 Las claves nunca aparecen en logs ni en `/api/estado`, que solo informa "configurada" o "no configurada".
@@ -55,7 +56,7 @@ Endpoints principales: `/api/ofertas`, `/api/trm`, `/api/referencia?q=<texto>`, 
 | Best Buy | Ofertas | `BESTBUY_API_KEY` | |
 | eBay | Ofertas | `EBAY_CLIENT_ID` y `EBAY_CLIENT_SECRET` | OAuth (Browse API); solo artículos nuevos, precio fijo y en USD |
 | TRM (datos.gov.co) | TRM | No (`DATOS_GOV_APP_TOKEN` opcional) | Fuente de la tasa de cambio |
-| MercadoLibre Colombia | Precio de referencia | No (`MELI_ACCESS_TOKEN` opcional) | Ver nota |
+| MercadoLibre Colombia | Precio de referencia | `MELI_CLIENT_ID` y `MELI_CLIENT_SECRET` (o `MELI_ACCESS_TOKEN`) | Ver nota |
 
 **eBay.** Sin claves, eBay aparece como "no configurada" y solo muestra datos de ejemplo. Para activarla: cree una cuenta gratuita en developer.ebay.com, cree un keyset de **Production** y copie el App ID (`EBAY_CLIENT_ID`) y el Cert ID (`EBAY_CLIENT_SECRET`) en `.env`. eBay exige además configurar la notificación de eliminación de cuentas de marketplace o solicitar la exención para que el keyset de producción quede activo.
 
@@ -65,7 +66,9 @@ Endpoints principales: `/api/ofertas`, `/api/trm`, `/api/referencia?q=<texto>`, 
 3. Si tampoco hay, usa la foto de la publicación de MercadoLibre encontrada como precio de referencia.
 4. Si nada carga, muestra la inicial del producto. Los datos de ejemplo no traen fotos.
 
-**MercadoLibre.** El adaptador consulta la API de búsqueda sin token. Si la API responde 401 o 403, la consulta falla con el mensaje "MercadoLibre requiere token; ingrese el precio manualmente", y el precio de referencia se ingresa a mano en la tarjeta. Este comportamiento está en `fuentes/referencia/mercadolibre.js`. No se pudo comprobar la respuesta real de la API desde el entorno de desarrollo, que no tiene salida de red a esos hosts.
+**MercadoLibre.** La API de búsqueda responde 403 sin token (verificado el 3 de diciembre de 2026). Para obtener precios de referencia automáticos: cree una aplicación en developers.mercadolibre.com.co, copie el App ID en `MELI_CLIENT_ID` y la Secret Key en `MELI_CLIENT_SECRET`. Sin credenciales, el precio de referencia se ingresa a mano en cada tarjeta.
+
+**Fuentes reales verificadas (3 de diciembre de 2026).** Slickdeals y DealNews (RSS) entregan ofertas reales con foto; la TRM de datos.gov.co responde, aunque a veces con 503, por eso se reintenta hasta 3 veces. Cuando hay ofertas reales, las de ejemplo se ocultan.
 
 **Datos de ejemplo frente a datos reales.**
 

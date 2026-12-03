@@ -190,35 +190,23 @@ await caso("CA8: TRM con fuente y fecha, y valores COP con formato", async (page
 });
 
 await caso("B4: oferta sin referencia muestra 'Sin referencia' y 'Precio mínimo' y queda al final", async (page) => {
-  let objetivo = null;
-  await page.route("**/api/ofertas", async (r) => {
-    const resp = await r.fetch();
-    const j = await resp.json();
-    objetivo = j.ofertas[0].titulo;
-    await r.fulfill({ response: resp, json: j });
-  });
+  let atendidas = 0;
   await page.route("**/api/referencia**", async (r) => {
-    const q = new URL(r.request().url()).searchParams.get("q");
-    const resp = await r.fetch();
-    const j = await resp.json();
-    const primera = objetivo && q && q.split(" ")[0] && objetivo.toLowerCase().includes(q.split(" ")[0]);
-    if (primera && !page.__ya) {
-      page.__ya = true;
+    if (atendidas++ === 0) {
+      const q = new URL(r.request().url()).searchParams.get("q");
       return r.fulfill({ json: { q, precioCop: null, n: 0, muestras: [], origen: "ninguno", motivo: "sin_resultados" } });
     }
-    return r.fulfill({ response: resp, json: j });
+    return r.continue();
   });
   await cargar(page);
-  const id = await page.evaluate(() => null);
   const sinRef = page.locator("[data-oferta-id]", { has: page.locator('[data-campo="precioMinimo"]') });
-  afirmar((await sinRef.count()) >= 1, "ninguna tarjeta sin referencia");
+  afirmar((await sinRef.count()) === 1, `tarjetas sin referencia: ${await sinRef.count()} (se esperaba 1)`);
   const txt = await sinRef.first().innerText();
   afirmar(/Sin referencia/.test(txt), "falta 'Sin referencia'");
   afirmar(/Precio m[ií]nimo/.test(txt), "falta 'Precio mínimo'");
   const orden = await page.$$eval("[data-oferta-id]", (els) => els.map((e) => !!e.querySelector('[data-campo="precioMinimo"]')));
-  const primeraSin = orden.indexOf(true);
-  afirmar(orden.slice(primeraSin).every(Boolean), `las sin referencia no están al final: ${orden.map(Number).join("")}`);
-  void id;
+  afirmar(orden.length > 1, "se esperaban varias tarjetas");
+  afirmar(orden[orden.length - 1] === true && orden.slice(0, -1).every((x) => !x), `la oferta sin referencia no queda al final: ${orden.map(Number).join("")}`);
 });
 
 await caso("Referencia manual: cambia el margen y persiste tras recargar", async (page) => {

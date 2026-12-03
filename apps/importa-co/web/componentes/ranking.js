@@ -81,7 +81,7 @@ function tarjeta(fila, ctx) {
   const buscando = ctx.buscando.has(id);
   const btnBuscar = h('button', {
     type: 'button', class: 'btn btn-secundario', 'data-accion': 'buscar-referencia',
-    disabled: buscando, onclick: () => ctx.onBuscarRef(id),
+    'aria-disabled': buscando ? 'true' : null, 'aria-label': `Buscar en MercadoLibre: ${o.titulo}`, onclick: () => ctx.onBuscarRef(id),
   }, buscando ? 'Buscando…' : 'Buscar en MercadoLibre');
 
   const origenRef = ref
@@ -89,7 +89,7 @@ function tarjeta(fila, ctx) {
       ref.tipo === 'manual' ? 'Referencia manual (guardada en este navegador).' : [
         `Referencia MercadoLibre: ${formatearCop(ref.precioCop)} (mediana de ${ref.n} publicaciones). `,
         ref.origen === 'ejemplo' ? insigniaOrigen('ejemplo') : null,
-        ref.url && urlSegura(ref.url) ? [' ', h('a', { href: urlSegura(ref.url), target: '_blank', rel: 'noopener noreferrer' }, 'Ver fuente')] : null,
+        ref.url && urlSegura(ref.url) ? [' ', h('a', { href: urlSegura(ref.url), target: '_blank', rel: 'noopener noreferrer', 'data-accion': 'ver-fuente', 'aria-label': `Ver fuente de la referencia de ${o.titulo} (se abre en una pestaña nueva)` }, 'Ver fuente')] : null,
       ])
     : null;
   const msgRef = buscando ? h('p', { class: 'ref-info ref-buscando', 'data-estado-ref': 'buscando' }, 'Buscando referencia…') : ctx.mensajesRef[id] ? h('p', { class: 'ref-info ref-aviso', 'data-estado-ref': 'sin' }, ctx.mensajesRef[id]) : null;
@@ -126,7 +126,7 @@ function tarjeta(fila, ctx) {
         insigniaOrigen(o.origen))),
     precio,
     h('p', { class: 'meta' },
-      urlOferta ? h('a', { href: urlOferta, target: '_blank', rel: 'noopener noreferrer' }, 'Ver oferta') : null,
+      urlOferta ? h('a', { href: urlOferta, target: '_blank', rel: 'noopener noreferrer', 'data-accion': 'ver-oferta', 'aria-label': `Ver oferta: ${o.titulo} (se abre en una pestaña nueva)` }, 'Ver oferta') : null,
       ' · Consultado: ', formatearFecha(o.consultadoEn),
       o.atribucion ? [' · ', String(o.atribucion)] : null),
     h('div', { class: 'campos' },

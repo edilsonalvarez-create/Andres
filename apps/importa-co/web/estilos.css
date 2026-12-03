@@ -58,7 +58,7 @@ input[type=number], input[type=search], select { width: 100%; min-height: 40px; 
 input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--acento); }
 .btn { min-height: 40px; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--acento); background: var(--acento); color: var(--acento-texto); cursor: pointer; font-weight: 600; }
 .btn-secundario { background: transparent; color: var(--acento); }
-.btn:disabled { opacity: .6; cursor: progress; }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .6; cursor: progress; }
 .resumen { color: var(--texto-suave); margin: 12px 0; font-size: .9375rem; min-height: 1.5em; }
 
 .ranking { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }

@@ -21,5 +21,8 @@ export async function referencia(app, params) {
     const motivo = r.estado === "error" ? "error" : "sin_resultados";
     return ok({ q, precioCop: null, n: 0, muestras: [], origen: "ninguno", motivo });
   }
+  if (r.datos.precioCop === null || r.datos.precioCop === undefined) {
+    return ok({ q, precioCop: null, n: 0, muestras: [], origen: "ninguno", motivo: r.datos.motivo ?? "sin_resultados" });
+  }
   return ok({ ...r.datos, q: r.datos.q ?? q, origen: r.origen === "ejemplo" ? "ejemplo" : r.datos.origen ?? r.origen, consultadoEn: r.datos.consultadoEn ?? r.consultadoEn });
 }

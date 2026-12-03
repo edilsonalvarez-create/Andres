@@ -20,7 +20,31 @@ export function crearContexto({ env = {}, fetch: fetchInyectado, dirCache, ahora
     return adaptadores;
   }
 
-  async function consultar(adaptador, extra = {}) {
+  const enVuelo = new Map();
+  const MAX_SALIENTES = 4;
+  let activos = 0;
+  const esperando = [];
+
+  async function conSemaforo(fn) {
+    if (activos >= MAX_SALIENTES) await new Promise((r) => esperando.push(r));
+    activos++;
+    try {
+      return await fn();
+    } finally {
+      activos--;
+      esperando.shift()?.();
+    }
+  }
+
+  function consultar(adaptador, extra = {}) {
+    const clave = extra.q ? `${adaptador.id}\u0000${String(extra.q).toLowerCase()}` : adaptador.id;
+    if (enVuelo.has(clave)) return enVuelo.get(clave);
+    const p = conSemaforo(() => consultarSinDedupe(adaptador, extra)).finally(() => enVuelo.delete(clave));
+    enVuelo.set(clave, p);
+    return p;
+  }
+
+  async function consultarSinDedupe(adaptador, extra) {
     const consultadoEn = ahora().toISOString();
     const ctx = {
       fetch: fetchInyectado ?? globalThis.fetch,

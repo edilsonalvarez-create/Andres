@@ -25,7 +25,7 @@ export function vaciar(el) {
 export function urlSegura(u) {
   try {
     const x = new URL(u, location.href);
-    return x.protocol === 'https:' || x.protocol === 'http:' ? x.href : null;
+    return x.protocol === 'https:' ? x.href : null;
   } catch {
     return null;
   }

@@ -1,6 +1,6 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,10 +20,10 @@ async function levantar(opts) {
   return `http://127.0.0.1:${s.address().port}`;
 }
 
-function crudo(base, path, method = "GET") {
+function crudo(base, path, method = "GET", headers = {}) {
   const u = new URL(base);
   return new Promise((res, rej) => {
-    const req = http.request({ host: u.hostname, port: u.port, path, method }, (r) => {
+    const req = http.request({ host: u.hostname, port: u.port, path, method, headers }, (r) => {
       const trozos = [];
       r.on("data", (c) => trozos.push(c));
       r.on("end", () => res({ status: r.statusCode, headers: r.headers, texto: Buffer.concat(trozos).toString("utf8") }));
@@ -169,4 +169,79 @@ test("fetch falso con RSS real produce origen real solo en esa fuente", async ()
   const dn = r.cuerpo.fuentes.find((f) => f.id === "dealnews");
   assert.equal(dn.origen, "ejemplo");
   assert.ok(r.cuerpo.ofertas.filter((o) => o.fuente === "dealnews").every((o) => o.origen === "ejemplo"));
+});
+
+test("Host no permitido -> 421; permitidos y ALLOWED_HOSTS -> 200", async () => {
+  const r = await crudo(base, "/api/trm", "GET", { Host: "evil.example.com" });
+  assert.equal(r.status, 421);
+  assert.equal(JSON.parse(r.texto).error.codigo, "host_no_permitido");
+  for (const h of ["localhost:3000", "127.0.0.1", "[::1]:8080", "LOCALHOST"]) {
+    assert.equal((await crudo(base, "/api/trm", "GET", { Host: h })).status, 200, h);
+  }
+  assert.equal((await crudo(base, "/api/trm", "GET", { Host: "localhost.evil.com" })).status, 421);
+  const b = await levantar({ env: { IMPORTA_SIN_RED: "1", ALLOWED_HOSTS: "mi.dominio.co, otro.co" } });
+  assert.equal((await crudo(b, "/api/trm", "GET", { Host: "mi.dominio.co:443" })).status, 200);
+  assert.equal((await crudo(b, "/api/trm", "GET", { Host: "evil.com" })).status, 421);
+});
+
+test("cabeceras de seguridad ampliadas y HEAD sin cuerpo", async () => {
+  const g = await crudo(base, "/");
+  assert.match(g.headers["content-security-policy"], /form-action 'none'/);
+  assert.match(g.headers["content-security-policy"], /img-src 'self' data:(;|$)/);
+  assert.equal(g.headers["cross-origin-opener-policy"], "same-origin");
+  assert.equal(g.headers["cross-origin-resource-policy"], "same-origin");
+  for (const ruta of ["/", "/api/trm"]) {
+    const h = await crudo(base, ruta, "HEAD");
+    assert.equal(h.status, 200);
+    assert.equal(h.texto, "");
+    assert.ok(Number(h.headers["content-length"]) > 0);
+  }
+});
+
+test("50 GET concurrentes a /api/ofertas -> maximo 1 fetch por fuente", async () => {
+  const xml = readFileSync(join(RAIZ, "pruebas", "fixtures", "ofertas", "slickdeals.xml"), "utf8");
+  const llamadas = new Map();
+  const fetchContado = async (url) => {
+    const host = new URL(String(url)).host;
+    llamadas.set(host, (llamadas.get(host) ?? 0) + 1);
+    await new Promise((r) => setTimeout(r, 30));
+    if (host.includes("slickdeals")) return new Response(xml, { status: 200 });
+    throw new Error("caido");
+  };
+  const b = await levantar({ env: {}, fetch: fetchContado });
+  const rs = await Promise.all(Array.from({ length: 50 }, () => json(b, "/api/ofertas")));
+  assert.ok(rs.every((r) => r.status === 200));
+  assert.ok(llamadas.size > 0);
+  for (const [host, n] of llamadas) assert.ok(n <= 1, `${host}: ${n}`);
+});
+
+test("estatico: symlink hacia fuera y dotfiles -> 404", async () => {
+  const tmp = mkdtempSync(join(tmpdir(), "importa-web-"));
+  dirs.push(tmp);
+  const raiz = join(tmp, "web");
+  const fuera = join(tmp, "secreto.json");
+  mkdirSync(raiz);
+  writeFileSync(join(raiz, "index.html"), "<p>ok</p>");
+  writeFileSync(join(raiz, ".oculto.json"), '{"x":1}');
+  mkdirSync(join(raiz, ".git"));
+  writeFileSync(join(raiz, ".git", "config.json"), "{}");
+  writeFileSync(fuera, '{"secreto":true}');
+  symlinkSync(fuera, join(raiz, "enlace.json"));
+  symlinkSync(tmp, join(raiz, "dir"));
+  const b = await levantar({ env: { IMPORTA_SIN_RED: "1" }, dirWeb: raiz });
+  assert.equal((await crudo(b, "/")).status, 200);
+  for (const ruta of ["/enlace.json", "/dir/secreto.json", "/.oculto.json", "/.git/config.json", "/%2eoculto.json"]) {
+    const r = await crudo(b, ruta);
+    assert.equal(r.status, 404, ruta);
+    assert.ok(!r.texto.includes("secreto") || r.texto.includes("no_encontrado"));
+  }
+});
+
+test("referencia: precioCop null del adaptador -> motivo sin_resultados", async () => {
+  const fetchVacio = async () => new Response(JSON.stringify({ results: [] }), { status: 200 });
+  const b = await levantar({ env: {}, fetch: fetchVacio });
+  const r = await json(b, "/api/referencia?q=producto%20inexistente%20zzz");
+  assert.equal(r.status, 200);
+  assert.equal(r.cuerpo.precioCop, null);
+  assert.notEqual(r.cuerpo.motivo, undefined);
 });

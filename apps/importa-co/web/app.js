@@ -38,16 +38,19 @@ const sinResultado = new Set();
 const RUIDO = new Set(['for', 'with', 'and', 'the', 'of', 'by', 'in', 'to', 'a', 'an', 'new', 'mens', 'men', 'womens', 'women', 'kids', 'pack', 'set', 'bundle',
   'black', 'white', 'blue', 'red', 'green', 'gray', 'grey', 'silver', 'gold', 'pink', 'purple', 'orange', 'yellow', 'brown', 'beige', 'navy', 'midnight', 'starlight',
   'free', 'shipping', 'after', 'off', 'sale', 'deal', 'save', 'only', 'wireless', 'bluetooth', 'edition', 'inch', 'inches']);
-const TAM = /^\d+(\.\d+)?(oz|inch|in|mm|cm|ml|l|lb|lbs|pk|ct|count|pack|qt|ft|w|v)$/;
+const UNIDAD_FUERA = /\b\d+(?:\.\d+)?[\s-]?(?:mm|cm|inch|inches|in|oz|ml|tb|pack|pk|count|ct)\b|\b\d+(?:\.\d+)?\s?"/gi;
+const GB = /\b\d+\s?gb\b/gi;
+const ES_TELEFONO = /\b(iphone|galaxy\s+[sza]\d*|pixel|smartphone|phone)\b/i;
 
 export function consultaDesdeTitulo(titulo) {
-  let t = String(titulo ?? '').replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
-    .replace(/\b\d+\s*-?\s*(pack|pk|ct|count)\b/gi, ' ').replace(/\bpack of \d+\b/gi, ' ')
-    .replace(/\b(men|women|kid|boy|girl)'?s\b/gi, ' ').replace(/[$]\s?[\d,.]+/g, ' ')
-    .replace(/<[^>]*>/g, ' ');
-  const palabras = normalizarTitulo(t).split(' ').filter((w) => w && !RUIDO.has(w) && !TAM.test(w) && !/^\d{1,2}$/.test(w));
+  const original = String(titulo ?? '');
+  let t = original.replace(/<[^>]*>/g, ' ').replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
+    .replace(/\bpack of \d+\b/gi, ' ').replace(UNIDAD_FUERA, ' ')
+    .replace(/\b(men|women|kid|boy|girl)'?s\b/gi, ' ').replace(/[$]\s?[\d,.]+/g, ' ');
+  if (!ES_TELEFONO.test(t)) t = t.replace(GB, ' ');
+  const palabras = normalizarTitulo(t).split(' ').filter((w) => w && !RUIDO.has(w));
   const q = palabras.slice(0, 6).join(' ').slice(0, 100).trim();
-  return q.length >= 2 ? q : normalizarTitulo(titulo).slice(0, 100).trim();
+  return q.length >= 2 ? q : normalizarTitulo(original).slice(0, 100).trim();
 }
 
 function recalcularValores() {
@@ -71,7 +74,7 @@ function construirFilas() {
     const refManual = Number.isFinite(est.refManual[oferta.id]) ? est.refManual[oferta.id] : null;
     const refApi = est.refApi[oferta.id] && Number.isFinite(est.refApi[oferta.id].precioCop) ? est.refApi[oferta.id] : null;
     const referencia = refManual ? { tipo: 'manual', precioCop: refManual }
-      : refApi ? { tipo: 'api', precioCop: refApi.precioCop, n: refApi.n, origen: refApi.origen, url: refApi.url } : null;
+      : refApi ? { tipo: 'api', precioCop: refApi.precioCop, n: refApi.n, origen: refApi.origen, url: refApi.muestras?.[0]?.url ?? refApi.url } : null;
     const entrada = {
       precioUsd: oferta.precioUsd, cantidad: 1, envioUsaUsd: oferta.envioUsaUsd || 0,
       pesoLb, dims, trm: est.trm?.valor, precioVentaCop: referencia ? referencia.precioCop : null, canal,
@@ -114,6 +117,32 @@ function pintarOportunidades(filas) {
   ].filter(Boolean));
 }
 
+function capturarFoco() {
+  const a = document.activeElement;
+  if (!a || a === document.body) return null;
+  let ini = null; let fin = null;
+  try { ini = a.selectionStart; fin = a.selectionEnd; } catch { /* tipo sin selección */ }
+  const card = a.closest?.('[data-oferta-id]');
+  if (card) {
+    const sel = a.dataset.accion ? `[data-accion="${a.dataset.accion}"]`
+      : a.dataset.campo ? `[data-campo="${a.dataset.campo}"]` : a.tagName === 'SUMMARY' ? 'summary' : null;
+    return sel ? { id: card.dataset.ofertaId, sel, ini, fin } : null;
+  }
+  return a.id ? { id: null, sel: `#${CSS.escape(a.id)}`, ini, fin } : null;
+}
+
+function restaurarFoco(c) {
+  if (!c) return;
+  const raiz = c.id ? document.querySelector(`[data-oferta-id="${CSS.escape(c.id)}"]`) : document;
+  const el = raiz?.querySelector(c.sel) ?? null;
+  const destino = el && !el.disabled ? el : (c.id ? $('#ranking') : null);
+  if (!destino || destino === document.activeElement) return;
+  destino.focus({ preventScroll: true });
+  if (el && destino === el && c.ini !== null && c.ini !== undefined) {
+    try { el.setSelectionRange(c.ini, c.fin); } catch { /* tipo sin selección */ }
+  }
+}
+
 let timerDiferido = null;
 function pintarDiferido() {
   clearTimeout(timerDiferido);
@@ -122,13 +151,12 @@ function pintarDiferido() {
     timerDiferido = setTimeout(pintarDiferido, 700);
     return;
   }
-  const foco = a && a.closest && a.closest('[data-oferta-id]') && a.dataset.campo
-    ? { id: a.closest('[data-oferta-id]').dataset.ofertaId, campo: a.dataset.campo } : undefined;
-  pintar(foco);
+  pintar();
 }
 
-function pintar(foco) {
+function pintar() {
   if (!est.valores) return;
+  const foco = capturarFoco();
   const filas = filtrar(construirFilas());
   const { visibles, ocultosNegativos } = rankear(filas, { mostrarNegativos: est.vista.mostrarNegativos });
   ctxRanking.margenObjetivo = est.valores.venta.margenObjetivoPct;
@@ -143,10 +171,7 @@ function pintar(foco) {
     || est.ofertas.some((o) => o.origen === 'ejemplo') || Object.values(est.refApi).some((r) => r?.origen === 'ejemplo');
   pintarInsignia($('#insignia-global'), hayEjemplo);
   calc?.recalcular();
-  if (foco) {
-    const el = document.querySelector(`[data-oferta-id="${CSS.escape(foco.id)}"] [data-campo="${foco.campo}"]`);
-    el?.focus();
-  }
+  restaurarFoco(foco);
 }
 
 function onPeso(id, crudo) {
@@ -154,11 +179,10 @@ function onPeso(id, crudo) {
   if (!Number.isFinite(n) || n <= 0) {
     delete est.pesos[id];
   } else {
-    const o = est.ofertas.find((x) => x.id === id);
-    est.pesos[id] = { pesoLb: n, dims: o?.peso?.dims ?? null };
+    est.pesos[id] = { pesoLb: n, dims: null };
   }
   almacen.guardarPesos(est.pesos);
-  pintar({ id, campo: 'pesoLb' });
+  pintar();
 }
 
 function onRefManual(id, crudo) {
@@ -166,25 +190,30 @@ function onRefManual(id, crudo) {
   if (crudo === '' || !Number.isFinite(n) || n <= 0) delete est.refManual[id];
   else est.refManual[id] = n;
   almacen.guardarReferencias(est.refManual);
-  pintar({ id, campo: 'refManual' });
+  pintar();
 }
 
-async function buscarReferencia(id) {
+const consultas = new Map();
+
+async function buscarReferencia(id, { forzar = false } = {}) {
   const o = est.ofertas.find((x) => x.id === id);
   if (!o || est.buscando.has(id)) return;
   const q = consultaDesdeTitulo(o.titulo);
   est.buscando.add(id);
   delete est.mensajesRef[id];
   try {
-    const r = await api.getReferencia(q);
+    if (forzar) consultas.delete(q);
+    if (!consultas.has(q)) consultas.set(q, api.getReferencia(q));
+    let r;
+    try { r = await consultas.get(q); } catch (e) { consultas.delete(q); throw e; }
     if (r && Number.isFinite(r.precioCop) && r.precioCop > 0) {
       est.refApi[id] = r;
       sinResultado.delete(id);
     } else {
       sinResultado.add(id);
-      est.mensajesRef[id] = 'Sin referencia: ingrese precio';
+      est.mensajesRef[id] = r?.motivo === 'sin_resultados' ? 'Sin resultados en MercadoLibre: ingrese precio' : 'Sin referencia: ingrese precio';
     }
-  } catch (e) {
+  } catch {
     sinResultado.add(id);
     est.mensajesRef[id] = 'Sin referencia: ingrese precio';
   } finally {
@@ -193,10 +222,10 @@ async function buscarReferencia(id) {
 }
 
 async function onBuscarRef(id) {
-  const p = buscarReferencia(id);
+  const p = buscarReferencia(id, { forzar: true });
   pintar();
   await p;
-  pintar({ id, campo: 'refManual' });
+  pintar();
 }
 
 async function iniciarCola() {

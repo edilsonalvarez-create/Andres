@@ -18,42 +18,62 @@ const RUTAS_API = {
   "/api/parametros": (app) => parametros(app),
 };
 
-export function crearServidor({ env = {}, fetch, dirCache } = {}) {
-  const app = crearContexto({ env, fetch, dirCache });
-  const servirEstatico = crearEstatico({ rutaWeb: join(RAIZ, "web"), rutaCompartido: join(RAIZ, "compartido") });
+const HOSTS_LOCALES = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-  function enviar(res, status, tipo, cuerpo) {
+export function hostDe(cabecera) {
+  const h = String(cabecera ?? "").trim().toLowerCase();
+  if (!h) return null;
+  if (h.startsWith("[")) {
+    const fin = h.indexOf("]");
+    return fin < 0 ? null : h.slice(0, fin + 1);
+  }
+  return h.split(":")[0];
+}
+
+export function crearServidor({ env = {}, fetch, dirCache, dirWeb, dirCompartido } = {}) {
+  const app = crearContexto({ env, fetch, dirCache });
+  const servirEstatico = crearEstatico({ rutaWeb: dirWeb ?? join(RAIZ, "web"), rutaCompartido: dirCompartido ?? join(RAIZ, "compartido") });
+  const hostsPermitidos = new Set([
+    ...HOSTS_LOCALES,
+    ...String(env.ALLOWED_HOSTS ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean),
+  ]);
+
+  function enviar(res, status, tipo, cuerpo, sinCuerpo = false) {
     res.writeHead(status, { "Content-Type": tipo, "Content-Length": Buffer.byteLength(cuerpo), "Cache-Control": "no-store", ...CABECERAS_SEGURIDAD });
-    res.end(cuerpo);
+    res.end(sinCuerpo ? undefined : cuerpo);
   }
 
-  function enviarJson(res, { status, cuerpo }) {
-    enviar(res, status, "application/json; charset=utf-8", JSON.stringify(cuerpo));
+  function enviarJson(res, { status, cuerpo }, sinCuerpo = false) {
+    enviar(res, status, "application/json; charset=utf-8", JSON.stringify(cuerpo), sinCuerpo);
   }
 
   return createServer(async (req, res) => {
+    const esHead = req.method === "HEAD";
     try {
+      if (!hostsPermitidos.has(hostDe(req.headers.host))) {
+        return enviarJson(res, error(421, "host_no_permitido", "Cabecera Host no permitida"), esHead);
+      }
       let url;
       try {
         url = new URL(req.url ?? "/", "http://localhost");
       } catch {
-        return enviarJson(res, error(400, "solicitud_invalida", "URL inválida"));
+        return enviarJson(res, error(400, "solicitud_invalida", "URL inválida"), esHead);
       }
       const esApi = url.pathname === "/api" || url.pathname.startsWith("/api/");
-      if (req.method !== "GET") {
-        res.setHeader("Allow", "GET");
-        return enviarJson(res, error(405, "metodo_no_permitido", "Solo se permite GET"));
+      if (req.method !== "GET" && !esHead) {
+        res.setHeader("Allow", "GET, HEAD");
+        return enviarJson(res, error(405, "metodo_no_permitido", "Solo se permite GET y HEAD"));
       }
       if (esApi) {
         const manejador = Object.hasOwn(RUTAS_API, url.pathname) ? RUTAS_API[url.pathname] : null;
-        if (!manejador) return enviarJson(res, error(404, "no_encontrado", "Ruta no encontrada"));
-        return enviarJson(res, await manejador(app, url.searchParams));
+        if (!manejador) return enviarJson(res, error(404, "no_encontrado", "Ruta no encontrada"), esHead);
+        return enviarJson(res, await manejador(app, url.searchParams), esHead);
       }
       const r = await servirEstatico(url.pathname);
-      enviar(res, r.status, r.tipo, r.cuerpo);
-    } catch (e) {
-      console.error("Error interno:", e instanceof Error ? e.message : "desconocido");
-      if (!res.headersSent) enviarJson(res, error(500, "error_interno", "Error interno del servidor"));
+      enviar(res, r.status, r.tipo, r.cuerpo, esHead);
+    } catch {
+      console.error("Error interno del servidor (error_interno)");
+      if (!res.headersSent) enviarJson(res, error(500, "error_interno", "Error interno del servidor"), esHead);
       else res.end();
     }
   });
@@ -63,7 +83,7 @@ const esPrincipal = process.argv[1] && import.meta.url === pathToFileURL(process
 if (esPrincipal) {
   const puerto = process.env.PORT === undefined || process.env.PORT === "" ? 3000 : Number(process.env.PORT);
   const servidor = crearServidor({ env: process.env, fetch: globalThis.fetch });
-  servidor.listen(puerto, () => {
+  servidor.listen(puerto, process.env.HOST || "127.0.0.1", () => {
     console.log(`ESCUCHANDO ${servidor.address().port}`);
   });
 }

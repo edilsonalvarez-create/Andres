@@ -39,6 +39,7 @@ export default {
           precioOriginalUsd: original ? aNumero(original[1]) : null,
           tienda: tienda ? tienda[1] : "DealNews",
           url: item.url,
+          imagen: item.imagen,
           publicadoEn: item.publicadoEn,
         },
         { fuente: "dealnews", origen: "real", consultadoEn: ctx.consultadoEn, categorias, atribucion: ATRIBUCION },

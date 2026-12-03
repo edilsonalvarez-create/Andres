@@ -50,6 +50,16 @@ function insigniaOrigen(origen) {
     : h('span', { class: 'insignia insignia-real', 'data-origen': 'real' }, 'Dato real');
 }
 
+function imagenProducto(o) {
+  const src = urlSegura(o.imagen);
+  const inicial = (o.titulo || '?').trim().charAt(0).toUpperCase();
+  const marcador = h('div', { class: 'producto-img producto-img-vacia', 'aria-hidden': 'true' }, inicial);
+  if (!src) return marcador;
+  const img = h('img', { class: 'producto-img', src, alt: o.titulo, loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer', width: '96', height: '96' });
+  img.addEventListener('error', () => img.replaceWith(marcador));
+  return img;
+}
+
 function tarjeta(fila, ctx) {
   const { oferta: o, desglose: d, referencia: ref } = fila;
   const id = o.id;
@@ -120,6 +130,7 @@ function tarjeta(fila, ctx) {
 
   return h('article', { class: `tarjeta margen-borde-${clase}`, 'data-oferta-id': id, 'data-origen': o.origen, 'aria-labelledby': `t-${idPeso}` },
     h('header', { class: 'tarjeta-cab' },
+      imagenProducto(o),
       h('h3', { id: `t-${idPeso}` }, o.titulo),
       h('p', { class: 'meta' },
         h('span', null, o.tienda || 'Tienda desconocida'), ' · ', h('span', { class: 'fuente-nombre' }, o.fuente), ' ',

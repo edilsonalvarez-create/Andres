@@ -187,7 +187,7 @@ test("Host no permitido -> 421; permitidos y ALLOWED_HOSTS -> 200", async () => 
 test("cabeceras de seguridad ampliadas y HEAD sin cuerpo", async () => {
   const g = await crudo(base, "/");
   assert.match(g.headers["content-security-policy"], /form-action 'none'/);
-  assert.match(g.headers["content-security-policy"], /img-src 'self' data:(;|$)/);
+  assert.match(g.headers["content-security-policy"], /img-src 'self' data: https:(;|$)/);
   assert.equal(g.headers["cross-origin-opener-policy"], "same-origin");
   assert.equal(g.headers["cross-origin-resource-policy"], "same-origin");
   for (const ruta of ["/", "/api/trm"]) {

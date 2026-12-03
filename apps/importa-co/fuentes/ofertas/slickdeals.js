@@ -38,6 +38,7 @@ export default {
           precioOriginalUsd: original ? aNumero(original[1]) : null,
           tienda: tienda ? tienda[1] : null,
           url: item.url,
+          imagen: item.imagen,
           publicadoEn: item.publicadoEn,
         },
         { fuente: "slickdeals", origen: "real", consultadoEn: ctx.consultadoEn, categorias },

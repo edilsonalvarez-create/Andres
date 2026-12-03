@@ -53,9 +53,13 @@ Endpoints principales: `/api/ofertas`, `/api/trm`, `/api/referencia?q=<texto>`, 
 | Slickdeals (RSS) | Ofertas | No | |
 | DealNews (RSS) | Ofertas | No | Cada oferta lleva la atribución "Ofertas vía DealNews" |
 | Best Buy | Ofertas | `BESTBUY_API_KEY` | |
-| eBay | Ofertas | `EBAY_CLIENT_ID` y `EBAY_CLIENT_SECRET` | OAuth; solo precios en USD |
+| eBay | Ofertas | `EBAY_CLIENT_ID` y `EBAY_CLIENT_SECRET` | OAuth (Browse API); solo artículos nuevos, precio fijo y en USD |
 | TRM (datos.gov.co) | TRM | No (`DATOS_GOV_APP_TOKEN` opcional) | Fuente de la tasa de cambio |
 | MercadoLibre Colombia | Precio de referencia | No (`MELI_ACCESS_TOKEN` opcional) | Ver nota |
+
+**eBay.** Sin claves, eBay aparece como "no configurada" y solo muestra datos de ejemplo. Para activarla: cree una cuenta gratuita en developer.ebay.com, cree un keyset de **Production** y copie el App ID (`EBAY_CLIENT_ID`) y el Cert ID (`EBAY_CLIENT_SECRET`) en `.env`. eBay exige además configurar la notificación de eliminación de cuentas de marketplace o solicitar la exención para que el keyset de producción quede activo.
+
+**Imágenes.** Cada tarjeta muestra la imagen del producto cuando la fuente la entrega (Best Buy, eBay, y en los RSS desde `media:content`, `enclosure` o la primera `<img>` de la descripción). Solo se aceptan URLs https; si la imagen no carga, se muestra la inicial del producto.
 
 **MercadoLibre.** El adaptador consulta la API de búsqueda sin token. Si la API responde 401 o 403, la consulta falla con el mensaje "MercadoLibre requiere token; ingrese el precio manualmente", y el precio de referencia se ingresa a mano en la tarjeta. Este comportamiento está en `fuentes/referencia/mercadolibre.js`. No se pudo comprobar la respuesta real de la API desde el entorno de desarrollo, que no tiene salida de red a esos hosts.
 

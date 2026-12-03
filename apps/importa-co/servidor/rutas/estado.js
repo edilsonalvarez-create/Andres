@@ -14,7 +14,7 @@ export async function estado(app) {
     let mensaje = null;
     if (!configurada) {
       est = "no configurada";
-      mensaje = "Faltan variables de entorno";
+      mensaje = `Faltan variables de entorno: ${faltantes.join(", ")}`;
     } else if (sinRed) {
       est = "sin red";
       mensaje = "Modo sin red (IMPORTA_SIN_RED=1)";

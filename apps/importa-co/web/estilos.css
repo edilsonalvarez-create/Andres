@@ -67,6 +67,11 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--acento); }
 .margen-borde-negativo { border-left-color: var(--neg); }
 .margen-borde-neutro, .margen-borde-sin_referencia, .margen-borde-invalido { border-left-color: var(--neu); }
 .tarjeta p { margin: 0; }
+.tarjeta-cab { display: grid; grid-template-columns: 96px 1fr; column-gap: 12px; align-items: start; }
+.tarjeta-cab > :not(.producto-img) { grid-column: 2; }
+.producto-img { grid-row: 1 / span 2; width: 96px; height: 96px; object-fit: contain; background: #fff; border: 1px solid var(--borde); border-radius: 6px; }
+.producto-img-vacia { display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 700; color: var(--texto-suave); background: var(--fondo, transparent); }
+@media (max-width: 420px) { .tarjeta-cab { grid-template-columns: 64px 1fr; } .producto-img { width: 64px; height: 64px; } }
 .meta { color: var(--texto-suave); font-size: .875rem; }
 .precio strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 .precio-original { color: var(--texto-suave); }
@@ -127,3 +132,5 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--acento); }
 .oportunidades:empty { display: none; }
 .oportunidades strong { font-variant-numeric: tabular-nums; }
 .ref-buscando { color: var(--texto-suave); font-style: italic; }
+
+.fuente-aviso { flex-basis: 100%; list-style: none; font-size: .8125rem; color: var(--texto-suave); }

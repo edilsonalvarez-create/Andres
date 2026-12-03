@@ -46,7 +46,8 @@ export default {
     if (!this.configurada(ctx.env)) throw new Error("eBay no configurada: faltan EBAY_CLIENT_ID o EBAY_CLIENT_SECRET");
     const token = await obtenerToken(ctx);
     const q = lleno(ctx.q) ? ctx.q.trim() : BUSQUEDA_POR_DEFECTO;
-    const url = `${URL_BUSQUEDA}?q=${encodeURIComponent(q)}&limit=50`;
+    const filtro = "buyingOptions:{FIXED_PRICE},conditions:{NEW},priceCurrency:USD";
+    const url = `${URL_BUSQUEDA}?q=${encodeURIComponent(q)}&limit=50&filter=${encodeURIComponent(filtro)}`;
     const json = await obtenerJson(url, {
       fetch: ctx.fetch,
       signal: ctx.signal,
@@ -71,7 +72,7 @@ export default {
           envioUsaUsd: envio ?? 0,
           tienda: "eBay",
           url: it.itemWebUrl,
-          imagen: it.image?.imageUrl ?? null,
+          imagen: it.image?.imageUrl ?? it.thumbnailImages?.[0]?.imageUrl ?? null,
           publicadoEn: it.itemCreationDate ?? null,
         },
         { fuente: "ebay", origen: "real", consultadoEn: ctx.consultadoEn, categorias },

@@ -120,6 +120,44 @@ function categoria(b, lb) {
   return t || atributo(c.tag, "term");
 }
 
+function imagenDeHtml(html) {
+  const lh = minusculasAscii(html);
+  let pos = 0;
+  for (let n = 0; n < 10; n++) {
+    const i = lh.indexOf("<img", pos);
+    if (i === -1) return "";
+    const fin = lh.indexOf(">", i);
+    if (fin === -1 || fin - i > MAX_TAG) return "";
+    const src = atributo(html.slice(i, fin + 1), "src");
+    if (src) return src;
+    pos = fin + 1;
+  }
+  return "";
+}
+
+function imagen(b, lb) {
+  for (const nombre of ["media:content", "media:thumbnail"]) {
+    for (const c of buscarEtiquetas(b, lb, nombre, 5)) {
+      const url = atributo(c.tag, "url");
+      const medio = atributo(c.tag, "medium").toLowerCase();
+      const tipo = atributo(c.tag, "type").toLowerCase();
+      if (url && (nombre === "media:thumbnail" || medio === "image" || tipo.startsWith("image/") || (!medio && !tipo))) return url;
+    }
+  }
+  for (const c of buscarEtiquetas(b, lb, "enclosure", 5)) {
+    const url = atributo(c.tag, "url");
+    if (url && atributo(c.tag, "type").toLowerCase().startsWith("image/")) return url;
+  }
+  for (const nombre of ["description", "content:encoded", "content", "summary"]) {
+    const [e] = buscarEtiquetas(b, lb, nombre, 1);
+    if (e && e.interior !== null) {
+      const src = imagenDeHtml(textoDe(e.interior.slice(0, MAX_DESCRIPCION)));
+      if (src) return src;
+    }
+  }
+  return "";
+}
+
 function aIso(s) {
   if (!s) return null;
   const d = new Date(s);
@@ -168,6 +206,7 @@ export function parsearRss(xml) {
       descripcion: primero(b, lb, ["description", "summary", "content:encoded", "content"], MAX_DESCRIPCION),
       publicadoEn: aIso(primero(b, lb, ["pubdate", "published", "updated", "dc:date"], 200)),
       categoria: categoria(b, lb),
+      imagen: imagen(b, lb) || null,
     });
   }
   return items;

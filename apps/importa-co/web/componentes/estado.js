@@ -36,6 +36,11 @@ export function pintarFuentes(contenedor, estado, errorEstado) {
       h('span', { class: 'fuente-estado' }, ETIQUETA_ESTADO[f.estado] || f.estado));
     contenedor.append(li);
   }
+  const sinClaves = (estado.fuentes || []).filter((f) => f.estado === 'no configurada');
+  if (sinClaves.length) {
+    contenedor.append(h('li', { class: 'fuente-aviso', 'data-campo': 'fuentes-sin-claves' },
+      `Sin datos reales de ${sinClaves.map((f) => f.id).join(', ')}: ${sinClaves.map((f) => f.mensaje).filter(Boolean).join('; ')}. Se muestran datos de ejemplo.`));
+  }
 }
 
 export function pintarInsignia(contenedor, hayEjemplo) {

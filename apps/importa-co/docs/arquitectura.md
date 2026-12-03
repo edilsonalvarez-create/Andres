@@ -30,7 +30,7 @@ apps/importa-co/
     rutas/ofertas.js  rutas/trm.js  rutas/estado.js  rutas/referencia.js  rutas/parametros.js
   web/                         SOLO NAVEGADOR. ES modules vanilla
     index.html  estilos.css  app.js            app.js orquesta: carga API, aplica motor, pinta
-    api/cliente.js             getOfertas, getTrm, getEstado, getReferencia, getParametros
+    servicios/cliente.js       getOfertas, getTrm, getEstado, getReferencia, getParametros
     almacen/local.js           localStorage con try/catch (claves en contratos.md §7)
     componentes/ranking.js     tabla/tarjetas, filtro negativos, insignias origen
     componentes/supuestos.js   panel de parámetros editables (genera inputs desde config)

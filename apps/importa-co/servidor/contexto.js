@@ -72,5 +72,5 @@ export function crearContexto({ env = {}, fetch: fetchInyectado, dirCache, ahora
     return { ...r, consultadoEn };
   }
 
-  return { env, config, valores, cache, ultimos, ahora, listarAdaptadores, consultar };
+  return { env, config, valores, cache, ultimos, ahora, listarAdaptadores, consultar, conLimite: conSemaforo, fetch: fetchInyectado ?? globalThis.fetch };
 }

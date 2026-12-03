@@ -89,3 +89,14 @@ test("Referencia: q se sanea y escapa", async () => {
   await assert.rejects(meli.obtener(ctxDe(nunca, { q: 5 })), /q inválido/);
   await assert.rejects(meli.obtener(ctxDe(nunca, {})), /q inválido/);
 });
+
+test("MercadoLibre: cada muestra trae la foto en https y en tamano grande", async () => {
+  const cuerpo = JSON.stringify({ results: [
+    { price: 100000, condition: "new", title: "a", permalink: "https://articulo.mercadolibre.com.co/a", thumbnail: "http://http2.mlstatic.com/D_NQ_NP_1-MCO-I.jpg" },
+    { price: 101000, condition: "new", title: "b", permalink: "https://articulo.mercadolibre.com.co/b" },
+  ] });
+  const r = await meli.obtener(ctxDe(async () => respuesta(cuerpo), { q: "sony" }));
+  const fotos = r.muestras.map((m) => m.imagen);
+  assert.ok(fotos.includes("https://http2.mlstatic.com/D_NQ_NP_1-MCO-O.jpg"));
+  assert.ok(fotos.includes(null));
+});

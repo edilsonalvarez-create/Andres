@@ -23,6 +23,7 @@ const est = {
   estado: null,
   refManual: almacen.leerReferencias(),
   refApi: {},
+  imagenes: {},
   pesos: almacen.leerPesos(),
   vista: { mostrarNegativos: false, canal: null, ...almacen.leerVista() },
   busqueda: '',
@@ -79,7 +80,9 @@ function construirFilas() {
       precioUsd: oferta.precioUsd, cantidad: 1, envioUsaUsd: oferta.envioUsaUsd || 0,
       pesoLb, dims, trm: est.trm?.valor, precioVentaCop: referencia ? referencia.precioCop : null, canal,
     };
-    return { oferta, desglose: calcularCosto(entrada, est.valores), referencia, refManual, pesoLb, pesoEditado: Boolean(pesoGuardado) };
+    const imagen = oferta.imagen || est.imagenes[oferta.id] || refApi?.muestras?.find((m) => m.imagen)?.imagen || null;
+    const conImagen = imagen === oferta.imagen ? oferta : { ...oferta, imagen };
+    return { oferta: conImagen, desglose: calcularCosto(entrada, est.valores), referencia, refManual, pesoLb, pesoEditado: Boolean(pesoGuardado) };
   });
 }
 
@@ -331,6 +334,28 @@ function enlazarControles() {
   });
 }
 
+const FUENTES_CON_PAGINA = new Set(['slickdeals', 'dealnews', 'bestbuy', 'ebay']);
+
+async function iniciarImagenes() {
+  const ofertas = est.ofertas.filter((o) => !o.imagen && o.origen !== 'ejemplo' && FUENTES_CON_PAGINA.has(o.fuente) && o.url);
+  let i = 0;
+  const trabajador = async () => {
+    while (i < ofertas.length) {
+      const o = ofertas[i++];
+      try {
+        const r = await api.getImagen(o.url);
+        if (r?.imagen) {
+          est.imagenes[o.id] = r.imagen;
+          pintarDiferido();
+        }
+      } catch {
+        continue;
+      }
+    }
+  };
+  await Promise.all([trabajador(), trabajador(), trabajador()]);
+}
+
 async function iniciar() {
   const cuerpo = $('#ranking');
   cuerpo.setAttribute('aria-busy', 'true');
@@ -377,6 +402,7 @@ async function iniciar() {
   }
   pintar();
   iniciarCola();
+  iniciarImagenes();
 }
 
 iniciar();

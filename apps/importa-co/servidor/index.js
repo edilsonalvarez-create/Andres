@@ -9,6 +9,7 @@ import { trm } from "./rutas/trm.js";
 import { estado } from "./rutas/estado.js";
 import { referencia } from "./rutas/referencia.js";
 import { parametros } from "./rutas/parametros.js";
+import { imagen } from "./rutas/imagen.js";
 
 const RUTAS_API = {
   "/api/ofertas": (app) => ofertas(app),
@@ -16,6 +17,7 @@ const RUTAS_API = {
   "/api/estado": (app) => estado(app),
   "/api/referencia": (app, params) => referencia(app, params),
   "/api/parametros": (app) => parametros(app),
+  "/api/imagen": (app, params) => imagen(app, params),
 };
 
 const HOSTS_LOCALES = new Set(["localhost", "127.0.0.1", "[::1]"]);

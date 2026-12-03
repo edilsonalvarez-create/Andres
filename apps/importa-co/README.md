@@ -59,7 +59,11 @@ Endpoints principales: `/api/ofertas`, `/api/trm`, `/api/referencia?q=<texto>`, 
 
 **eBay.** Sin claves, eBay aparece como "no configurada" y solo muestra datos de ejemplo. Para activarla: cree una cuenta gratuita en developer.ebay.com, cree un keyset de **Production** y copie el App ID (`EBAY_CLIENT_ID`) y el Cert ID (`EBAY_CLIENT_SECRET`) en `.env`. eBay exige además configurar la notificación de eliminación de cuentas de marketplace o solicitar la exención para que el keyset de producción quede activo.
 
-**Imágenes.** Cada tarjeta muestra la imagen del producto cuando la fuente la entrega (Best Buy, eBay, y en los RSS desde `media:content`, `enclosure` o la primera `<img>` de la descripción). Solo se aceptan URLs https; si la imagen no carga, se muestra la inicial del producto.
+**Imágenes.** Cada tarjeta muestra la foto real del producto, en este orden:
+1. La imagen que entrega la fuente (Best Buy, eBay, y en los RSS `media:content`, `enclosure` o la primera `<img>` de la descripción).
+2. Si no viene, el servidor lee la página de la oferta (`/api/imagen`) y toma su `og:image`. Solo consulta sitios de ofertas conocidos (slickdeals.net, dealnews.com, bestbuy.com, ebay.com) por https, sigue como máximo 3 redirecciones dentro de esos sitios y guarda el resultado 24 horas.
+3. Si tampoco hay, usa la foto de la publicación de MercadoLibre encontrada como precio de referencia.
+4. Si nada carga, muestra la inicial del producto. Los datos de ejemplo no traen fotos.
 
 **MercadoLibre.** El adaptador consulta la API de búsqueda sin token. Si la API responde 401 o 403, la consulta falla con el mensaje "MercadoLibre requiere token; ingrese el precio manualmente", y el precio de referencia se ingresa a mano en la tarjeta. Este comportamiento está en `fuentes/referencia/mercadolibre.js`. No se pudo comprobar la respuesta real de la API desde el entorno de desarrollo, que no tiene salida de red a esos hosts.
 

@@ -134,3 +134,4 @@ export async function obtenerConRespaldo(adaptador, ctx, { cache, ejemplo } = {}
   }
   return { datos: marcarEjemplo(crudo), estado, origen: "ejemplo", mensaje };
 }
+export { hostPermitido as hostConImagen, imagenDePagina } from "./imagenes/pagina.js";

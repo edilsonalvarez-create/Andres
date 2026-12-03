@@ -16,6 +16,20 @@ function sanearQ(q) {
   return limpio;
 }
 
+function imagenMeli(r) {
+  const crudo = typeof r.secure_thumbnail === "string" && r.secure_thumbnail ? r.secure_thumbnail : r.thumbnail;
+  if (typeof crudo !== "string" || !crudo) return null;
+  try {
+    const u = new URL(crudo);
+    if (u.protocol === "http:") u.protocol = "https:";
+    if (u.protocol !== "https:") return null;
+    u.pathname = u.pathname.replace(/-I(\.\w+)$/, "-O$1");
+    return u.href;
+  } catch {
+    return null;
+  }
+}
+
 export default {
   id: "mercadolibre",
   tipo: "referencia",
@@ -72,7 +86,7 @@ export default {
       .sort((a, b) => Math.abs(a.price - med) - Math.abs(b.price - med))
       .filter((r) => typeof r.permalink === "string" && r.permalink.startsWith("https://"))
       .slice(0, 3)
-      .map((r) => ({ titulo: String(r.title ?? ""), precioCop: Math.round(Number(r.price)), url: r.permalink }));
+      .map((r) => ({ titulo: String(r.title ?? ""), precioCop: Math.round(Number(r.price)), url: r.permalink, imagen: imagenMeli(r) }));
 
     return {
       q,

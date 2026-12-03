@@ -59,6 +59,13 @@
     "ttlTrmMin": { "valor": 360, "min": 1, "max": 1440, "paso": 1, "unidad": "min", "etiqueta": "Vigencia caché TRM", "fuente": "Decisión del arquitecto", "confianza": "alta" },
     "ttlReferenciaMin": { "valor": 1440, "min": 1, "max": 10080, "paso": 1, "unidad": "min", "etiqueta": "Vigencia caché referencia", "fuente": "Decisión del arquitecto", "confianza": "alta" }
   },
+  "cotizador": {
+    "margenPct": { "valor": 30, "min": 0, "max": 80, "paso": 1, "unidad": "%", "etiqueta": "Margen incluido en las cotizaciones a clientes", "fuente": "Decisión del vendedor", "confianza": "alta" },
+    "canal": { "valor": "wompi", "opciones": ["wompi", "mercadopago", "meli_clasica", "meli_premium"], "unidad": "", "etiqueta": "Medio de pago con que cobra las cotizaciones", "fuente": "Decisión del vendedor", "confianza": "alta" },
+    "redondeoCop": { "valor": 1000, "min": 0, "max": 50000, "paso": 500, "unidad": "COP", "etiqueta": "Redondear el precio cotizado hacia arriba a múltiplos de", "fuente": "Decisión del vendedor", "confianza": "alta" },
+    "diasEntregaMin": { "valor": 10, "min": 1, "max": 60, "paso": 1, "unidad": "días hábiles", "etiqueta": "Entrega estimada de productos importados (mínimo)", "fuente": "Supuesto, NO VERIFICADO; depende del casillero y la tienda", "confianza": "baja" },
+    "diasEntregaMax": { "valor": 15, "min": 1, "max": 90, "paso": 1, "unidad": "días hábiles", "etiqueta": "Entrega estimada de productos importados (máximo)", "fuente": "Supuesto, NO VERIFICADO; depende del casillero y la tienda", "confianza": "baja" }
+  },
   "categorias": {
     "tabla": { "unidad": "lb / in", "etiqueta": "Peso y dimensiones estimadas por categoría", "fuente": "Estimación del arquitecto, NO VERIFICADO; editable por oferta", "confianza": "baja", "valor": [
       { "id": "ropa", "nombre": "Ropa", "palabras": ["shirt", "jacket", "hoodie", "jeans", "pants", "dress", "t shirt", "polo", "blazer", "sweater", "fleece", "boxer", "briefs", "socks", "leggings", "shorts"], "pesoLb": 1, "dims": { "largoIn": 12, "anchoIn": 10, "altoIn": 3 } },
@@ -82,7 +89,7 @@
       { "id": "herramientas", "nombre": "Herramientas", "palabras": ["drill", "dewalt", "milwaukee", "tool", "tools", "impact driver", "screwdriver", "wrench", "saw", "sander", "pruning shears", "dremel"], "pesoLb": 6, "dims": { "largoIn": 16, "anchoIn": 12, "altoIn": 6 } },
       { "id": "morrales", "nombre": "Morrales, maletas y neveras", "palabras": ["backpack", "luggage", "suitcase", "duffel", "cooler", "tote"], "pesoLb": 4, "dims": { "largoIn": 20, "anchoIn": 14, "altoIn": 10 } },
       { "id": "hogar", "nombre": "Hogar y decoración", "palabras": ["air purifier", "humidifier", "comforter", "bedding", "sheets", "pillow", "cushion", "ornament", "christmas", "lights", "lamp", "smart lock", "vacuum cleaner", "flashlight"], "pesoLb": 5, "dims": { "largoIn": 18, "anchoIn": 14, "altoIn": 8 } },
-      { "id": "cuidado", "nombre": "Cuidado personal y perfumes", "palabras": ["perfume", "cologne", "eau de parfum", "eau de toilette", "shaver", "trimmer", "hair dryer", "toothbrush"], "pesoLb": 1.5, "dims": { "largoIn": 8, "anchoIn": 6, "altoIn": 4 } },
+      { "id": "cuidado", "nombre": "Cuidado personal y perfumes", "palabras": ["cleanser", "face wash", "facial", "moisturizer", "serum", "sunscreen", "lotion", "shampoo", "conditioner", "skincare", "makeup", "lipstick", "mascara", "soap", "perfume", "cologne", "eau de parfum", "eau de toilette", "shaver", "trimmer", "hair dryer", "toothbrush"], "pesoLb": 1.5, "dims": { "largoIn": 8, "anchoIn": 6, "altoIn": 4 } },
       { "id": "accesorios-tec", "nombre": "Accesorios de tecnología", "palabras": ["mouse", "keyboard", "photo printer", "printer", "docking station", "dock", "power bank", "charger", "charging station", "usb c", "ssd", "flash drive", "webcam", "router", "mesh wifi", "cable", "hub", "case"], "pesoLb": 1, "dims": { "largoIn": 8, "anchoIn": 6, "altoIn": 3 } },
       { "id": "otros", "nombre": "Otros", "palabras": [], "pesoLb": 3, "dims": { "largoIn": 12, "anchoIn": 10, "altoIn": 6 } }
     ] }

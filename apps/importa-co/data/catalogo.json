@@ -1,0 +1,27 @@
+{
+  "nota": "Catálogo de productos disponibles. Reemplace estos productos de ejemplo por los suyos. disponibilidad: stock (lo tiene ya) o pedido_rapido (lo trae en diasEntrega días). imagen: URL https o /catalogo/archivo.jpg dentro de web/catalogo/.",
+  "productos": [
+    {
+      "id": "ejemplo-jabon-facial",
+      "nombre": "Jabón limpiador facial (ejemplo)",
+      "descripcion": "Producto de ejemplo. Reemplácelo por un producto real de su inventario.",
+      "categoria": "Cuidado personal",
+      "precioCop": 65000,
+      "imagen": null,
+      "disponibilidad": "stock",
+      "unidades": 4,
+      "ejemplo": true
+    },
+    {
+      "id": "ejemplo-tenis",
+      "nombre": "Tenis de running talla 42 (ejemplo)",
+      "descripcion": "Producto de ejemplo. Reemplácelo por un producto real de su inventario.",
+      "categoria": "Calzado",
+      "precioCop": 420000,
+      "imagen": null,
+      "disponibilidad": "pedido_rapido",
+      "diasEntrega": 7,
+      "ejemplo": true
+    }
+  ]
+}

@@ -26,3 +26,6 @@ export const getEstado = () => pedir('/api/estado');
 export const getParametros = () => pedir('/api/parametros');
 export const getReferencia = (q) => pedir(`/api/referencia?q=${encodeURIComponent(q)}`, { timeoutMs: 20000 });
 export const getImagen = (url) => pedir(`/api/imagen?url=${encodeURIComponent(url)}`, { timeoutMs: 20000 });
+export const getProductoCotizacion = (url) => pedir(`/api/cotizacion/producto?url=${encodeURIComponent(url)}`, { timeoutMs: 25000 });
+export const getTienda = () => pedir('/api/tienda');
+export const getCatalogo = () => pedir('/api/catalogo');

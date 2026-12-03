@@ -4,9 +4,14 @@
   "outputDirectory": "vercel-public",
   "functions": {
     "api/index.js": {
-      "includeFiles": "{web,compartido,config,data/ejemplo,fuentes}/**",
+      "includeFiles": "{web/**,compartido/**,config/**,data/ejemplo/**,data/catalogo.json,fuentes/**}",
       "maxDuration": 30
     }
   },
-  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }]
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/index"
+    }
+  ]
 }

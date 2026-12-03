@@ -11,7 +11,7 @@ function arrancarServidor() {
   return new Promise((resolve, reject) => {
     const hijo = spawn(process.execPath, ["servidor/index.js"], {
       cwd: RAIZ,
-      env: { ...process.env, IMPORTA_SIN_RED: "1", PORT: "0" },
+      env: { ...process.env, IMPORTA_SIN_RED: "1", PORT: "0", VENDEDOR_WHATSAPP: "573001234567", TIENDA_NOMBRE: "Tienda de prueba" },
       stdio: ["ignore", "pipe", "pipe"],
     });
     let buf = "";

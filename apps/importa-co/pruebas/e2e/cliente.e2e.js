@@ -1,0 +1,148 @@
+import { tmpdir } from "node:os";
+import { createRequire } from "node:module";
+import { execSync } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+
+const BASE = process.env.E2E_URL;
+const CAPTURAS = process.env.E2E_CAPTURAS ?? join(tmpdir(), "importa-co-e2e");
+mkdirSync(CAPTURAS, { recursive: true });
+
+function cargarPlaywright() {
+  const require = createRequire(import.meta.url);
+  const intentos = [() => require("playwright"), () => require(join(execSync("npm root -g").toString().trim(), "playwright"))];
+  for (const f of intentos) {
+    try { return f(); } catch { /* siguiente */ }
+  }
+  throw new Error("No se encontró el paquete playwright");
+}
+const { chromium } = cargarPlaywright();
+
+const REGEX_COP = /^\$\s?\d{1,3}(\.\d{3})*$/;
+const limpiar = (s) => String(s).replace(/[  ]/g, " ").trim();
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+const PRODUCTO = { url: "https://www.target.com/p/cerave", titulo: "CeraVe Hydrating Facial Cleanser 16 oz", precioUsd: 15.97, imagen: null, tienda: "Target" };
+
+let browser;
+const resultados = [];
+let nombreActual = "";
+
+function afirmar(cond, msg) { if (!cond) throw new Error(msg); }
+
+async function caso(nombre, fn) {
+  nombreActual = nombre;
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(8000);
+  const errores = [];
+  page.on("console", (m) => { if (m.type() === "error") errores.push(`console: ${m.text()}`); });
+  page.on("pageerror", (e) => errores.push(`pageerror: ${e.message}`));
+  await page.addInitScript(() => {
+    window.__abiertos = [];
+    window.open = (u) => { window.__abiertos.push(String(u)); return null; };
+  });
+  try {
+    await fn(page);
+    afirmar(!errores.length, `Errores de consola: ${errores.join(" | ")}`);
+    console.log(`OK     ${nombre}`);
+    resultados.push(true);
+  } catch (e) {
+    await page.screenshot({ path: join(CAPTURAS, `cliente_${nombreActual.replace(/[^\w]+/g, "_")}.png`), fullPage: true }).catch(() => {});
+    console.log(`FALLO  ${nombre}\n       ${String(e.message).split("\n")[0]}`);
+    resultados.push(false);
+  } finally {
+    await ctx.close();
+  }
+}
+
+async function abrir(page, hash = "") {
+  await page.goto(`${BASE}/cotizar${hash}`);
+  await page.waitForFunction(() => document.querySelector("#tipo")?.options.length > 1);
+}
+
+browser = await chromium.launch();
+
+await caso("Cliente: /cotizar carga con nombre de tienda y sin datos del vendedor", async (page) => {
+  await abrir(page);
+  afirmar((await page.locator("#tienda-nombre").textContent()) === "Tienda de prueba", "nombre de tienda no aplicado");
+  afirmar(!(await page.locator("[data-oferta-id], #panel-supuestos").count()), "la página de clientes muestra datos internos");
+  afirmar(await page.locator("#panel-cotizar").isVisible(), "panel de cotizar oculto");
+});
+
+await caso("Cliente: link leído calcula precio en COP y Aceptar abre WhatsApp con la cotización", async (page) => {
+  await page.route("**/api/cotizacion/producto?*", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(PRODUCTO) }));
+  await abrir(page);
+  await page.fill("#link", PRODUCTO.url);
+  await page.click("#btn-leer");
+  await page.waitForSelector('[data-campo="precio-cotizado"]');
+  afirmar((await page.inputValue("#nombre")) === PRODUCTO.titulo, "no llenó el nombre");
+  afirmar((await page.inputValue("#tipo")) === "cuidado", `tipo no estimado: ${await page.inputValue("#tipo")}`);
+  const precio = limpiar(await page.locator('[data-campo="precio-cotizado"]').textContent());
+  afirmar(REGEX_COP.test(precio), `precio con formato inválido: ${precio}`);
+  afirmar(!/\b(null|undefined|NaN)\b/.test(await page.locator("#resultado").textContent()), "la cotización muestra null, undefined o NaN");
+  await page.click('[data-accion="enviar-cotizacion"]');
+  const abiertos = await page.evaluate(() => window.__abiertos);
+  afirmar(abiertos.length === 1 && abiertos[0].startsWith("https://wa.me/573001234567?text="), `enlace inesperado: ${abiertos}`);
+  const texto = decodeURIComponent(abiertos[0].split("text=")[1]);
+  afirmar(/COT-[A-Z2-9]{6}/.test(texto) && texto.includes(PRODUCTO.url) && texto.includes("Acepto la cotización"), "mensaje incompleto");
+  afirmar(limpiar(texto).includes(precio), "el mensaje no incluye el precio mostrado");
+});
+
+await caso("Cliente: cambiar cantidad recalcula el total", async (page) => {
+  await page.route("**/api/cotizacion/producto?*", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(PRODUCTO) }));
+  await abrir(page);
+  await page.fill("#link", PRODUCTO.url);
+  await page.click("#btn-leer");
+  await page.waitForSelector('[data-campo="precio-cotizado"]');
+  await page.fill("#cantidad", "2");
+  await page.waitForSelector(".precio-final .total");
+  afirmar(/Total 2 unidades/.test(await page.locator(".precio-final .total").textContent()), "no muestra el total");
+});
+
+await caso("Cliente: foto sin precio pide cotización por chat", async (page) => {
+  await abrir(page);
+  await page.setInputFiles("#foto", { name: "tenis.png", mimeType: "image/png", buffer: PNG });
+  await page.waitForSelector(".resultado-cab img[src^='blob:']");
+  const btn = page.locator('[data-accion="enviar-cotizacion"]');
+  afirmar((await btn.textContent()).includes("Pedir cotización"), "botón incorrecto sin precio");
+  await page.fill("#nombre", "Tenis Nike Air Max 90 talla 42");
+  await page.fill("#precio", "130");
+  await page.waitForSelector('[data-campo="precio-cotizado"]');
+  afirmar((await page.inputValue("#tipo")) === "calzado", "no estimó calzado");
+});
+
+await caso("Cliente: tienda no soportada muestra mensaje claro", async (page) => {
+  await abrir(page);
+  await page.fill("#link", "https://tienda-desconocida.example/producto");
+  await page.click("#btn-leer");
+  await page.waitForFunction(() => /no está en nuestra lista/.test(document.querySelector("#link-estado").textContent));
+});
+
+await caso("Cliente: pestaña Disponibles con teclado y Lo quiero abre WhatsApp", async (page) => {
+  await abrir(page);
+  await page.focus("#tab-cotizar");
+  await page.keyboard.press("ArrowRight");
+  afirmar(await page.locator("#panel-disponibles").isVisible(), "no cambió de pestaña");
+  await page.waitForSelector("[data-producto-id]");
+  afirmar(await page.locator(".insignia-ejemplo").first().isVisible(), "productos de ejemplo sin marcar");
+  await page.locator('[data-producto-id] [data-accion="lo-quiero"]').first().click();
+  const abiertos = await page.evaluate(() => window.__abiertos);
+  afirmar(abiertos[0]?.startsWith("https://wa.me/573001234567?text="), "no abrió WhatsApp");
+  await page.fill("#buscar-catalogo", "tenis");
+  afirmar((await page.locator("[data-producto-id]").count()) === 1, "el buscador no filtra");
+});
+
+await caso("Cliente: a 375 px no hay scroll horizontal", async (page) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await abrir(page);
+  await page.setInputFiles("#foto", { name: "x.png", mimeType: "image/png", buffer: PNG });
+  await page.fill("#nombre", "Producto");
+  await page.fill("#precio", "50");
+  const d = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+  afirmar(d.sw <= d.cw, `scrollWidth ${d.sw} > clientWidth ${d.cw}`);
+});
+
+await browser.close();
+const fallos = resultados.filter((r) => !r).length;
+console.log(`\n${resultados.length - fallos}/${resultados.length} casos OK`);
+process.exit(fallos ? 1 : 0);

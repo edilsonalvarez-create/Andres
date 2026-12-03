@@ -10,6 +10,9 @@ import { estado } from "./rutas/estado.js";
 import { referencia } from "./rutas/referencia.js";
 import { parametros } from "./rutas/parametros.js";
 import { imagen } from "./rutas/imagen.js";
+import { productoCotizacion } from "./rutas/cotizacion.js";
+import { catalogo } from "./rutas/catalogo.js";
+import { tienda } from "./rutas/tienda.js";
 
 const RUTAS_API = {
   "/api/ofertas": (app) => ofertas(app),
@@ -18,6 +21,9 @@ const RUTAS_API = {
   "/api/referencia": (app, params) => referencia(app, params),
   "/api/parametros": (app) => parametros(app),
   "/api/imagen": (app, params) => imagen(app, params),
+  "/api/cotizacion/producto": (app, params) => productoCotizacion(app, params),
+  "/api/catalogo": (app) => catalogo(app),
+  "/api/tienda": (app) => tienda(app),
 };
 
 const HOSTS_LOCALES = new Set(["localhost", "127.0.0.1", "[::1]"]);

@@ -58,6 +58,27 @@ Endpoints principales: `/api/ofertas`, `/api/trm`, `/api/referencia?q=<texto>`, 
 | TRM (datos.gov.co) | TRM | No (`DATOS_GOV_APP_TOKEN` opcional) | Fuente de la tasa de cambio |
 | MercadoLibre Colombia | Precio de referencia | `MELI_CLIENT_ID` y `MELI_CLIENT_SECRET` (o `MELI_ACCESS_TOKEN`) | Ver nota |
 
+## Página de clientes (`/cotizar`)
+
+Página pública separada del panel del vendedor; no muestra márgenes ni supuestos.
+
+- **Cotizar un producto**: el cliente pega el link de una tienda de EE. UU. o sube una foto. La app lee nombre, precio en USD y foto (JSON-LD, metadatos de la página y, en Amazon, el bloque de precio principal), estima el peso por tipo de producto y calcula el **precio puesto en Colombia** con el margen de `cotizador.margenPct`, redondeado hacia arriba. Con "Aceptar y enviar por WhatsApp" se abre el chat con el vendedor con la cotización completa (código `COT-XXXXXX`, link, cantidad, precio y TRM). En celular, si el cliente subió una foto, se comparte junto con el mensaje.
+- **Disponibles ya**: productos en stock o de pedido rápido que el vendedor carga en `data/catalogo.json`; el botón "Lo quiero" abre WhatsApp con el producto.
+
+Configuración:
+
+| Variable | Uso |
+|---|---|
+| `VENDEDOR_WHATSAPP` | Número con indicativo, solo dígitos (ej.: `573001234567`). Sin él, el botón copia la cotización. |
+| `TIENDA_NOMBRE` | Nombre visible en la página de clientes. |
+| `IMPORTA_CATALOGO` | Ruta alternativa del catálogo (opcional). |
+
+Parámetros en `config/parametros.default.json`, sección `cotizador`: margen, medio de pago, redondeo y días de entrega (los días son un supuesto no verificado; ajústelos a su casillero).
+
+Formato de `data/catalogo.json` (cada producto): `id`, `nombre`, `precioCop` (obligatorios), `descripcion`, `categoria`, `imagen` (URL https o `/catalogo/archivo.jpg` dentro de `web/catalogo/`), `disponibilidad` (`stock` o `pedido_rapido`), `unidades`, `diasEntrega`, `activo` (`false` lo oculta). Reemplace los dos productos de ejemplo.
+
+Tiendas verificadas en vivo el 3 de diciembre de 2026: Nike y Ulta (nombre, precio y foto), Amazon (nombre, precio y foto cuando el producto tiene precio visible). Walmart, Sephora y eBay bloquean la lectura automática desde servidores; en esos casos el cliente escribe nombre y precio o sube la foto. Solo se leen tiendas de la lista en `fuentes/cotizacion/producto.js`, por https.
+
 **eBay.** Sin claves, eBay aparece como "no configurada" y solo muestra datos de ejemplo. Para activarla: cree una cuenta gratuita en developer.ebay.com, cree un keyset de **Production** y copie el App ID (`EBAY_CLIENT_ID`) y el Cert ID (`EBAY_CLIENT_SECRET`) en `.env`. eBay exige además configurar la notificación de eliminación de cuentas de marketplace o solicitar la exención para que el keyset de producción quede activo.
 
 **Imágenes.** Cada tarjeta muestra la foto real del producto, en este orden:

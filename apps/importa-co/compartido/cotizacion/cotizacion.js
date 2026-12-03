@@ -1,0 +1,53 @@
+import { calcularCosto, precioMinimoParaMargen } from '../motor/costos.js';
+
+function redondearArriba(n, paso) {
+  if (!Number.isFinite(paso) || paso <= 0) return Math.ceil(n);
+  return Math.ceil(n / paso) * paso;
+}
+
+export function cotizarProducto({ precioUsd, cantidad = 1, pesoLbUnidad, envioUsaUsd = 0, trm }, valores) {
+  const c = valores?.cotizador ?? {};
+  const unidades = Number.isInteger(cantidad) && cantidad > 0 ? cantidad : 1;
+  const entrada = {
+    precioUsd,
+    cantidad: unidades,
+    envioUsaUsd,
+    pesoLb: Number.isFinite(pesoLbUnidad) ? Math.round(pesoLbUnidad * unidades * 100) / 100 : pesoLbUnidad,
+    trm,
+    precioVentaCop: null,
+    canal: c.canal ?? valores?.venta?.canal,
+  };
+  const base = calcularCosto(entrada, valores);
+  if (!base.valido) return { valido: false, errores: base.errores };
+  const minimo = precioMinimoParaMargen(entrada, valores, c.margenPct ?? 30);
+  if (minimo === null) return { valido: false, errores: [{ campo: 'margen', mensaje: 'No se puede cotizar con ese margen' }] };
+  const precioUnitarioCop = redondearArriba(minimo, c.redondeoCop ?? 1000);
+  const final = calcularCosto({ ...entrada, precioVentaCop: precioUnitarioCop }, valores);
+  return {
+    valido: true,
+    errores: [],
+    cantidad: unidades,
+    precioUnitarioCop,
+    totalCop: precioUnitarioCop * unidades,
+    costoTotalCop: final.costoTotalCop,
+    utilidadCop: final.utilidadCop,
+    margenPct: final.margenPct,
+    impuestosImportacionCop: final.impuestosImportacionCop,
+    exento: final.exento,
+    advertencias: final.advertencias,
+    diasEntrega: { min: c.diasEntregaMin ?? null, max: c.diasEntregaMax ?? null },
+  };
+}
+
+export function codigoCotizacion(aleatorio = () => Math.random()) {
+  const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = '';
+  for (let i = 0; i < 6; i++) s += letras[Math.floor(aleatorio() * letras.length)];
+  return `COT-${s}`;
+}
+
+export function enlaceWhatsapp(numero, texto) {
+  const n = String(numero ?? '').replace(/\D/g, '');
+  const base = n ? `https://wa.me/${n}` : 'https://wa.me/';
+  return `${base}?text=${encodeURIComponent(texto)}`;
+}

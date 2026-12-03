@@ -1,0 +1,332 @@
+import { h, vaciar, urlSegura } from './dom.js';
+import { resolverValores } from '/compartido/parametros/parametros.js';
+import { estimarPeso } from '/compartido/categorias/categorias.js';
+import { formatearCop, formatearTrm } from '/compartido/formato/formato.js';
+import { cotizarProducto, codigoCotizacion, enlaceWhatsapp } from '/compartido/cotizacion/cotizacion.js';
+import * as api from './servicios/cliente.js';
+
+const MAX_FOTO_BYTES = 8 * 1024 * 1024;
+const $ = (s) => document.querySelector(s);
+
+const est = {
+  valores: null,
+  trm: null,
+  tienda: { nombre: 'importa-co', whatsapp: null },
+  catalogo: [],
+  producto: { url: null, imagen: null, tienda: null },
+  foto: null,
+  fotoUrl: null,
+  tipoManual: false,
+  codigo: codigoCotizacion(),
+};
+
+function poner(el, ...nodos) {
+  el.replaceChildren(...nodos.flat().filter((x) => x !== null && x !== undefined && x !== false));
+}
+
+function anunciar(texto) {
+  $('#anuncio').textContent = texto;
+}
+
+function imagenSegura(src) {
+  if (typeof src === 'string' && /^\/catalogo\/[\w.-]+$/.test(src)) return src;
+  return urlSegura(src);
+}
+
+function marcador(nombre) {
+  return h('div', { class: 'producto-img producto-img-vacia', 'aria-hidden': 'true' }, (nombre || '?').trim().charAt(0).toUpperCase());
+}
+
+function imagenProducto(src, nombre, clase = 'producto-img') {
+  const segura = src && src.startsWith('blob:') ? src : imagenSegura(src);
+  if (!segura) return marcador(nombre);
+  const img = h('img', { class: clase, src: segura, alt: nombre || 'Producto', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
+  img.addEventListener('error', () => img.replaceWith(marcador(nombre)));
+  return img;
+}
+
+function categorias() {
+  return est.valores?.categorias?.tabla ?? [];
+}
+
+function poblarTipos() {
+  const sel = $('#tipo');
+  vaciar(sel);
+  for (const c of categorias()) sel.append(h('option', { value: c.id }, c.nombre));
+  sel.value = 'otros';
+}
+
+function categoriaSeleccionada() {
+  return categorias().find((c) => c.id === $('#tipo').value) ?? categorias().find((c) => c.id === 'otros');
+}
+
+function autoTipo() {
+  if (est.tipoManual) return;
+  const nombre = $('#nombre').value.trim();
+  if (!nombre) return;
+  const r = estimarPeso(nombre, categorias());
+  if (r.categoriaId) $('#tipo').value = r.categoriaId;
+}
+
+function leerFormulario() {
+  const precio = Number($('#precio').value);
+  const cantidad = Math.min(6, Math.max(1, Math.trunc(Number($('#cantidad').value) || 1)));
+  return {
+    nombre: $('#nombre').value.trim(),
+    precioUsd: Number.isFinite(precio) && precio > 0 ? precio : null,
+    cantidad,
+    detalles: $('#detalles').value.trim(),
+    categoria: categoriaSeleccionada(),
+  };
+}
+
+function textoEntrega(dias) {
+  if (!dias?.min || !dias?.max) return null;
+  return dias.min === dias.max ? `${dias.min} días hábiles` : `${dias.min} a ${dias.max} días hábiles`;
+}
+
+function mensajeCotizacion(f, cot) {
+  const lineas = [`Hola, quiero cotizar este producto (${est.codigo}):`];
+  lineas.push(`Producto: ${f.nombre || 'ver foto'}`);
+  if (f.detalles) lineas.push(`Detalles: ${f.detalles}`);
+  if (est.producto.url) lineas.push(`Link: ${est.producto.url}`);
+  lineas.push(`Cantidad: ${f.cantidad}`);
+  if (f.precioUsd) lineas.push(`Precio en EE. UU.: USD ${f.precioUsd.toFixed(2)}`);
+  if (cot?.valido) {
+    lineas.push(`Precio puesto en Colombia: ${formatearCop(cot.precioUnitarioCop)} c/u, total ${formatearCop(cot.totalCop)}`);
+    lineas.push(`TRM usada: ${formatearTrm(est.trm?.valor).texto}`);
+    lineas.push('Acepto la cotización.');
+  } else {
+    lineas.push('¿Me puedes dar el precio puesto en Colombia?');
+  }
+  if (est.foto) lineas.push('Te adjunto la foto del producto.');
+  return lineas.join('\n');
+}
+
+async function enviarAlChat(texto) {
+  const numero = est.tienda.whatsapp;
+  if (est.foto && navigator.canShare?.({ files: [est.foto] })) {
+    try {
+      await navigator.share({ files: [est.foto], text: texto });
+      anunciar('Cotización compartida.');
+      return;
+    } catch (e) {
+      if (e?.name === 'AbortError') return;
+    }
+  }
+  if (!numero) {
+    try {
+      await navigator.clipboard.writeText(texto);
+      anunciar('Cotización copiada. Pégala en el chat con el vendedor.');
+    } catch {
+      anunciar('No se pudo copiar la cotización.');
+    }
+    return;
+  }
+  window.open(enlaceWhatsapp(numero, texto), '_blank', 'noopener');
+}
+
+function pintarResultado() {
+  const cuerpo = $('#resultado-cuerpo');
+  const f = leerFormulario();
+  const hayAlgo = f.nombre || f.precioUsd || est.foto || est.producto.url;
+  if (!hayAlgo) {
+    poner(cuerpo, h('p', { class: 'nota' }, 'Pega un link o sube una foto para empezar.'));
+    return;
+  }
+  const imagen = est.fotoUrl || est.producto.imagen;
+  const cabecera = h('div', { class: 'resultado-cab' },
+    imagenProducto(imagen, f.nombre, 'producto-img producto-img-grande'),
+    h('div', null,
+      h('h3', null, f.nombre || 'Producto sin nombre'),
+      est.producto.tienda ? h('p', { class: 'meta' }, est.producto.tienda) : null,
+      f.detalles ? h('p', { class: 'meta' }, f.detalles) : null));
+
+  if (!est.trm?.valor) {
+    poner(cuerpo, cabecera, h('p', { class: 'aviso' }, 'No pudimos obtener la tasa de cambio de hoy. Envíanos el producto y te cotizamos por chat.'), botonEnviar(f, null));
+    return;
+  }
+  if (!f.precioUsd) {
+    poner(cuerpo, cabecera,
+      h('p', { class: 'nota' }, 'Escribe el precio en dólares para ver el valor puesto en Colombia, o pídenos la cotización por chat.'),
+      botonEnviar(f, null));
+    return;
+  }
+  const cot = cotizarProducto({ precioUsd: f.precioUsd, cantidad: f.cantidad, pesoLbUnidad: f.categoria?.pesoLb ?? 3, trm: est.trm.valor }, est.valores);
+  if (!cot.valido) {
+    poner(cuerpo, cabecera, h('p', { class: 'aviso' }, 'No pudimos calcular este producto automáticamente. Envíalo y te cotizamos por chat.'), botonEnviar(f, null));
+    return;
+  }
+  const entrega = textoEntrega(cot.diasEntrega);
+  const avisos = [];
+  if (est.trm.origen === 'ejemplo') avisos.push('Tasa de cambio de referencia: el valor exacto se confirma por chat.');
+  if (cot.advertencias.some((a) => ['valor_max', 'unidades_max', 'peso_max'].includes(a.codigo))) avisos.push('Este pedido supera los límites de envío por courier; lo revisamos contigo por chat.');
+  poner(cuerpo, cabecera,
+    h('div', { class: 'precio-final' },
+      h('span', { class: 'etiqueta' }, f.cantidad > 1 ? `Precio por unidad puesto en Colombia` : 'Precio puesto en Colombia'),
+      h('strong', { 'data-campo': 'precio-cotizado' }, formatearCop(cot.precioUnitarioCop)),
+      f.cantidad > 1 ? h('span', { class: 'total' }, `Total ${f.cantidad} unidades: `, h('strong', null, formatearCop(cot.totalCop))) : null),
+    h('ul', { class: 'incluye' },
+      h('li', null, 'Incluye el producto, el envío a Colombia, los impuestos de importación y nuestra gestión.'),
+      entrega ? h('li', null, `Entrega estimada: ${entrega}.`) : null,
+      h('li', null, `Calculado con la TRM de hoy: ${formatearTrm(est.trm.valor).texto}.`)),
+    avisos.length ? h('ul', { class: 'avisos' }, avisos.map((a) => h('li', null, a))) : null,
+    h('p', { class: 'nota' }, `Cotización ${est.codigo}. Peso estimado ${Math.round((f.categoria?.pesoLb ?? 3) * f.cantidad * 10) / 10} lb; si el producto pesa más, te avisamos antes de comprarlo.`),
+    botonEnviar(f, cot));
+}
+
+function botonEnviar(f, cot) {
+  const etiqueta = cot?.valido ? 'Aceptar y enviar por WhatsApp' : 'Pedir cotización por WhatsApp';
+  const sinNumero = !est.tienda.whatsapp;
+  return h('div', { class: 'acciones' },
+    h('button', {
+      type: 'button', class: 'btn btn-grande', 'data-accion': 'enviar-cotizacion',
+      onclick: () => enviarAlChat(mensajeCotizacion(leerFormulario(), cot?.valido ? cotizarActual() : null)),
+    }, sinNumero ? 'Copiar cotización' : etiqueta),
+    est.foto && !navigator.canShare?.({ files: [est.foto] }) && !sinNumero ? h('p', { class: 'nota' }, 'Al abrir el chat, adjunta la foto del producto.') : null,
+    sinNumero ? h('p', { class: 'nota' }, 'El vendedor aún no configuró su WhatsApp; copia la cotización y envíasela.') : null);
+}
+
+function cotizarActual() {
+  const f = leerFormulario();
+  if (!f.precioUsd || !est.trm?.valor) return null;
+  return cotizarProducto({ precioUsd: f.precioUsd, cantidad: f.cantidad, pesoLbUnidad: f.categoria?.pesoLb ?? 3, trm: est.trm.valor }, est.valores);
+}
+
+const MENSAJES_LINK = {
+  tienda_no_soportada: 'Esa tienda no está en nuestra lista. Sube una foto y escribe el precio.',
+  url_invalida: 'Revisa el link: debe empezar por https://',
+  tienda_no_responde: 'La tienda no respondió. Escribe el nombre y el precio, o sube una foto.',
+  tienda_bloquea: 'Esta tienda no deja leer sus productos automáticamente. Escribe el nombre y el precio, o sube una foto.',
+  sin_datos: 'No pudimos leer el producto. Escribe el nombre y el precio.',
+  sin_red: 'Sin conexión con la tienda. Escribe el nombre y el precio.',
+};
+
+async function leerLink() {
+  const url = $('#link').value.trim();
+  const estado = $('#link-estado');
+  const btn = $('#btn-leer');
+  if (!url) {
+    estado.textContent = 'Pega primero el link del producto.';
+    return;
+  }
+  btn.setAttribute('aria-disabled', 'true');
+  btn.textContent = 'Leyendo…';
+  estado.textContent = 'Consultando la tienda…';
+  try {
+    const p = await api.getProductoCotizacion(url);
+    est.producto = { url: p.url || url, imagen: p.imagen || null, tienda: p.tienda || null };
+    if (p.titulo) $('#nombre').value = p.titulo;
+    if (p.precioUsd) $('#precio').value = String(p.precioUsd);
+    est.tipoManual = false;
+    autoTipo();
+    if (p.motivo) estado.textContent = MENSAJES_LINK[p.motivo] ?? MENSAJES_LINK.sin_datos;
+    else if (!p.precioUsd) estado.textContent = 'Encontramos el producto, pero no el precio. Escríbelo en dólares.';
+    else estado.textContent = 'Producto encontrado. Revisa los datos.';
+  } catch (e) {
+    est.producto = { url, imagen: null, tienda: null };
+    estado.textContent = MENSAJES_LINK[e.codigo] ?? e.message;
+  } finally {
+    btn.removeAttribute('aria-disabled');
+    btn.textContent = 'Leer producto';
+    pintarResultado();
+  }
+}
+
+function onFoto(e) {
+  const archivo = e.target.files?.[0] ?? null;
+  if (est.fotoUrl) URL.revokeObjectURL(est.fotoUrl);
+  est.foto = null;
+  est.fotoUrl = null;
+  if (archivo) {
+    if (!archivo.type.startsWith('image/') || archivo.size > MAX_FOTO_BYTES) {
+      anunciar('La foto debe ser una imagen de máximo 8 MB.');
+      e.target.value = '';
+    } else {
+      est.foto = archivo;
+      est.fotoUrl = URL.createObjectURL(archivo);
+    }
+  }
+  pintarResultado();
+}
+
+function textoDisponibilidad(p) {
+  if (p.disponibilidad === 'pedido_rapido') return p.diasEntrega ? `Pedido rápido: llega en ${p.diasEntrega} días` : 'Pedido rápido';
+  if (p.unidades === 0) return 'Agotado';
+  return p.unidades ? `En stock: ${p.unidades} disponibles` : 'En stock';
+}
+
+function pintarCatalogo() {
+  const cont = $('#catalogo');
+  const q = $('#buscar-catalogo').value.trim().toLowerCase();
+  const items = est.catalogo.filter((p) => !q || `${p.nombre} ${p.categoria ?? ''} ${p.descripcion ?? ''}`.toLowerCase().includes(q));
+  if (!items.length) {
+    cont.replaceChildren(h('p', { class: 'nota' }, est.catalogo.length ? 'No hay productos con esa búsqueda.' : 'Pronto tendremos productos disponibles. Mientras tanto, cotiza el que quieras.'));
+    return;
+  }
+  cont.replaceChildren(...items.map((p) => {
+    const agotado = p.disponibilidad === 'stock' && p.unidades === 0;
+    return h('article', { class: 'tarjeta tarjeta-catalogo', 'data-producto-id': p.id },
+      imagenProducto(p.imagen, p.nombre, 'producto-img producto-img-catalogo'),
+      h('h3', null, p.nombre),
+      p.categoria ? h('p', { class: 'meta' }, p.categoria) : null,
+      p.descripcion ? h('p', null, p.descripcion) : null,
+      h('p', { class: 'precio' }, h('strong', null, formatearCop(p.precioCop))),
+      h('p', { class: `disponibilidad disponibilidad-${agotado ? 'agotado' : p.disponibilidad}` }, textoDisponibilidad(p)),
+      p.ejemplo ? h('span', { class: 'insignia insignia-ejemplo' }, 'Producto de ejemplo') : null,
+      h('button', {
+        type: 'button', class: 'btn', disabled: agotado || null, 'data-accion': 'lo-quiero',
+        'aria-label': `Lo quiero: ${p.nombre}`,
+        onclick: () => enviarAlChat(`Hola, quiero este producto disponible:\n${p.nombre}\nPrecio: ${formatearCop(p.precioCop)}\n${textoDisponibilidad(p)}\nReferencia: ${p.id}`),
+      }, est.tienda.whatsapp ? 'Lo quiero' : 'Copiar pedido'));
+  }));
+}
+
+function activarPestana(id) {
+  for (const t of document.querySelectorAll('[role="tab"]')) {
+    const activa = t.id === id;
+    t.setAttribute('aria-selected', String(activa));
+    t.tabIndex = activa ? 0 : -1;
+    document.getElementById(t.getAttribute('aria-controls')).hidden = !activa;
+  }
+  try { history.replaceState(null, '', id === 'tab-disponibles' ? '#disponibles' : '#cotizar'); } catch { /* sin historial */ }
+}
+
+function enlazarPestanas() {
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  for (const t of tabs) {
+    t.addEventListener('click', () => activarPestana(t.id));
+    t.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const i = tabs.indexOf(t);
+      const sig = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      activarPestana(sig.id);
+      sig.focus();
+    });
+  }
+  if (location.hash === '#disponibles') activarPestana('tab-disponibles');
+}
+
+async function iniciar() {
+  enlazarPestanas();
+  const [rParam, rTrm, rTienda, rCatalogo] = await Promise.allSettled([api.getParametros(), api.getTrm(), api.getTienda(), api.getCatalogo()]);
+  if (rParam.status === 'fulfilled') est.valores = resolverValores(rParam.value);
+  if (rTrm.status === 'fulfilled') est.trm = rTrm.value;
+  if (rTienda.status === 'fulfilled') est.tienda = rTienda.value;
+  if (rCatalogo.status === 'fulfilled') est.catalogo = rCatalogo.value.productos ?? [];
+  $('#tienda-nombre').textContent = est.tienda.nombre;
+  document.title = `${est.tienda.nombre} · Cotiza tu producto de EE. UU.`;
+  poblarTipos();
+
+  $('#btn-leer').addEventListener('click', leerLink);
+  $('#link').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); leerLink(); } });
+  $('#foto').addEventListener('change', onFoto);
+  $('#nombre').addEventListener('input', () => { autoTipo(); pintarResultado(); });
+  $('#tipo').addEventListener('change', () => { est.tipoManual = true; pintarResultado(); });
+  for (const id of ['#precio', '#cantidad', '#detalles']) $(id).addEventListener('input', pintarResultado);
+  $('#buscar-catalogo').addEventListener('input', pintarCatalogo);
+  pintarResultado();
+  pintarCatalogo();
+}
+
+iniciar();

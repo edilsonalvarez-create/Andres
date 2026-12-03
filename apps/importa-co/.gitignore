@@ -3,3 +3,4 @@ data/cache/
 *.log
 .env
 .env.*
+.vercel

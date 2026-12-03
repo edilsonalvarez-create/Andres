@@ -64,14 +64,14 @@ export function pintarSupuestos(contenedor, config, valores, onCambio, onRestabl
       } else if (typeof hoja.valor === 'boolean') {
         control = h('input', { id, type: 'checkbox', checked: actual === true || null, 'aria-describedby': idTip,
           onchange: (e) => onCambio(ruta, e.target.checked) });
-        fila.append(control, h('label', { for: id }, etiqueta));
+        fila.append(h('label', { for: id }, etiqueta), h('div', { class: 'control' }, control));
       } else if (Array.isArray(hoja.opciones)) {
         control = h('select', { id, 'aria-describedby': idTip, onchange: (e) => {
           const crudo = e.target.value;
           const op = hoja.opciones.find((x) => String(x) === crudo);
           onCambio(ruta, op);
         } }, hoja.opciones.map((op) => h('option', { value: String(op), selected: op === actual || null }, String(op))));
-        fila.append(h('label', { for: id }, etiqueta), control);
+        fila.append(h('label', { for: id }, etiqueta), h('div', { class: 'control' }, control));
       } else if (typeof hoja.valor === 'number') {
         control = h('input', { id, type: 'number', inputmode: 'decimal', value: String(actual), min: hoja.min ?? null, max: hoja.max ?? null,
           step: hoja.paso ?? 'any', 'aria-describedby': idTip,
@@ -79,10 +79,9 @@ export function pintarSupuestos(contenedor, config, valores, onCambio, onRestabl
             const n = e.target.value === '' ? NaN : Number(e.target.value);
             onCambio(ruta, n);
           } });
-        fila.append(h('label', { for: id }, etiqueta), control);
-        if (hoja.min !== undefined || hoja.max !== undefined) {
-          fila.append(h('small', { class: 'rango' }, `Rango ${hoja.min ?? '…'} a ${hoja.max ?? '…'}`));
-        }
+        const rango = hoja.min !== undefined || hoja.max !== undefined
+          ? h('small', { class: 'rango' }, `Rango ${hoja.min ?? '…'} a ${hoja.max ?? '…'}`) : null;
+        fila.append(h('label', { for: id }, etiqueta), h('div', { class: 'control' }, control, rango));
       } else {
         fila.append(h('span', null, etiqueta));
       }

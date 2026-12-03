@@ -101,6 +101,9 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--acento); }
 .supuesto { display: grid; grid-template-columns: 1fr; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--borde); }
 .supuesto:last-child { border-bottom: 0; }
 .supuesto-baja { border-left: 4px solid var(--aviso); padding-left: 8px; background: var(--aviso-fondo); }
+.control { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.control input[type=number] { max-width: 160px; }
+.control select { max-width: 220px; }
 .supuesto label { font-size: .9375rem; font-weight: 600; }
 .supuesto input[type=checkbox] { justify-self: start; }
 .rango, .tip { font-size: .8125rem; color: var(--texto-suave); }
@@ -115,7 +118,7 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--acento); }
 
 @media (min-width: 720px) {
   .campos { grid-template-columns: 1fr 1fr; }
-  .supuesto { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+  .supuesto { grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) 150px; align-items: center; gap: 4px 12px; }
   .supuesto .tip { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

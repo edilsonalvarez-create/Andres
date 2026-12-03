@@ -10,7 +10,7 @@ export function h(tag, attrs, ...hijos) {
       else el.setAttribute(k, String(v));
     }
   }
-  for (const c of hijos.flat()) {
+  for (const c of hijos.flat(Infinity)) {
     if (c === null || c === undefined || c === false) continue;
     el.append(c.nodeType ? c : document.createTextNode(String(c)));
   }

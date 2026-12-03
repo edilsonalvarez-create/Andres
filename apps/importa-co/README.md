@@ -14,13 +14,15 @@ Es una estimación. Las tarifas, comisiones e impuestos son supuestos que deben 
 
 ## 2. Requisitos y uso
 
-Requiere Node 22 o superior. No tiene dependencias de npm: no hay paso de instalación.
+Requiere Node 22.9 o superior. No tiene dependencias de npm: no hay paso de instalación.
 
 ```
 npm start
 ```
 
-Sirve la aplicación en http://localhost:3000.
+Sirve la aplicación en http://localhost:3000 (página de clientes: http://localhost:3000/cotizar).
+
+Configuración local: copie `ejemplo.env` como `.env` en esta carpeta y complete `ANTHROPIC_API_KEY`, `VENDEDOR_WHATSAPP` y `TIENDA_NOMBRE`. `npm start` lo lee automáticamente; `.env` no se sube a GitHub.
 
 Modo sin red, que usa solo datos de ejemplo:
 

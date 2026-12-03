@@ -92,7 +92,7 @@ function tarjeta(fila, ctx) {
         ref.url && urlSegura(ref.url) ? [' ', h('a', { href: urlSegura(ref.url), target: '_blank', rel: 'noopener noreferrer' }, 'Ver fuente')] : null,
       ])
     : null;
-  const msgRef = ctx.mensajesRef[id] ? h('p', { class: 'ref-info ref-aviso', role: 'status' }, ctx.mensajesRef[id]) : null;
+  const msgRef = buscando ? h('p', { class: 'ref-info ref-buscando', 'data-estado-ref': 'buscando' }, 'Buscando referencia…') : ctx.mensajesRef[id] ? h('p', { class: 'ref-info ref-aviso', 'data-estado-ref': 'sin' }, ctx.mensajesRef[id]) : null;
 
   let resultado;
   if (!d.valido) {

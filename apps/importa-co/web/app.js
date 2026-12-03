@@ -5,6 +5,7 @@ import { aplicarAjustes, resolverValores } from '/compartido/parametros/parametr
 import { calcularCosto } from '/compartido/motor/costos.js';
 import { rankear } from '/compartido/motor/ranking.js';
 import { normalizarTitulo } from '/compartido/categorias/categorias.js';
+import { formatearCop, formatearPct } from '/compartido/formato/formato.js';
 import { pintarTrm, pintarFuentes, pintarInsignia } from './componentes/estado.js';
 import { pintarRanking } from './componentes/ranking.js';
 import { pintarSupuestos, mostrarErroresSupuestos, sincronizarSupuestos } from './componentes/supuestos.js';
@@ -31,6 +32,23 @@ const est = {
   mensajesRef: {},
 };
 let calc = null;
+let pendientes = 0;
+const sinResultado = new Set();
+
+const RUIDO = new Set(['for', 'with', 'and', 'the', 'of', 'by', 'in', 'to', 'a', 'an', 'new', 'mens', 'men', 'womens', 'women', 'kids', 'pack', 'set', 'bundle',
+  'black', 'white', 'blue', 'red', 'green', 'gray', 'grey', 'silver', 'gold', 'pink', 'purple', 'orange', 'yellow', 'brown', 'beige', 'navy', 'midnight', 'starlight',
+  'free', 'shipping', 'after', 'off', 'sale', 'deal', 'save', 'only', 'wireless', 'bluetooth', 'edition']);
+const TAM = /^\d+(\.\d+)?(oz|inch|in|mm|cm|ml|l|lb|lbs|pk|ct|count|pack|qt|ft|w|v)$/;
+
+export function consultaDesdeTitulo(titulo) {
+  let t = String(titulo ?? '').replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
+    .replace(/\b\d+\s*-?\s*(pack|pk|ct|count)\b/gi, ' ').replace(/\bpack of \d+\b/gi, ' ')
+    .replace(/\b(men|women|kid|boy|girl)'?s\b/gi, ' ').replace(/[$]\s?[\d,.]+/g, ' ')
+    .replace(/<[^>]*>/g, ' ');
+  const palabras = normalizarTitulo(t).split(' ').filter((w) => w && !RUIDO.has(w) && !TAM.test(w) && !/^\d{1,2}$/.test(w));
+  const q = palabras.slice(0, 6).join(' ').slice(0, 100).trim();
+  return q.length >= 2 ? q : normalizarTitulo(titulo).slice(0, 100).trim();
+}
 
 function recalcularValores() {
   const { valores, errores } = aplicarAjustes(est.config, est.ajustes);
@@ -80,6 +98,34 @@ function anunciar(texto) {
   $('#anuncio').textContent = texto;
 }
 
+function pintarOportunidades(filas) {
+  const el = $('#oportunidades');
+  vaciar(el);
+  const conMargen = filas.filter((f) => f.desglose.valido && Number.isFinite(f.desglose.margenPct));
+  const objetivo = est.valores.venta.margenObjetivoPct;
+  const positivos = conMargen.filter((f) => f.desglose.margenPct > 0).length;
+  const bajo = conMargen.filter((f) => f.desglose.margenPct < objetivo).length;
+  const mejor = [...conMargen].sort((a, b) => b.desglose.margenPct - a.desglose.margenPct)[0];
+  el.append(
+    h('span', { 'data-resumen': 'positivos' }, 'Con margen positivo: ', h('strong', null, positivos), ` de ${conMargen.length} con referencia`),
+    h('span', { 'data-resumen': 'bajo-objetivo' }, `Por debajo del margen objetivo (${objetivo}%): `, h('strong', null, bajo)),
+    mejor ? h('span', { 'data-resumen': 'mejor' }, 'Mejor oportunidad: ', h('strong', null, mejor.oferta.titulo), ` (margen ${formatearPct(mejor.desglose.margenPct)}, utilidad ${formatearCop(mejor.desglose.utilidadCop)})`) : null,
+    pendientes ? h('span', { 'data-resumen': 'pendientes' }, `Buscando referencias: ${pendientes} pendientes`) : null);
+}
+
+let timerDiferido = null;
+function pintarDiferido() {
+  clearTimeout(timerDiferido);
+  const a = document.activeElement;
+  if (a && a.closest && a.closest('#ranking') && (a.tagName === 'INPUT') && a.type !== 'checkbox') {
+    timerDiferido = setTimeout(pintarDiferido, 700);
+    return;
+  }
+  const foco = a && a.closest && a.closest('[data-oferta-id]') && a.dataset.campo
+    ? { id: a.closest('[data-oferta-id]').dataset.ofertaId, campo: a.dataset.campo } : undefined;
+  pintar(foco);
+}
+
 function pintar(foco) {
   if (!est.valores) return;
   const filas = filtrar(construirFilas());
@@ -87,6 +133,7 @@ function pintar(foco) {
   ctxRanking.margenObjetivo = est.valores.venta.margenObjetivoPct;
   ctxRanking.hayOfertas = est.ofertas.length > 0;
   pintarRanking($('#ranking'), visibles, ctxRanking);
+  pintarOportunidades(filas);
   const partes = [`${visibles.length} ${visibles.length === 1 ? 'oferta' : 'ofertas'}`];
   if (ocultosNegativos) partes.push(`${ocultosNegativos} con margen negativo ocultas`);
   $('#resumen').textContent = partes.join(' · ');
@@ -121,26 +168,55 @@ function onRefManual(id, crudo) {
   pintar({ id, campo: 'refManual' });
 }
 
-async function onBuscarRef(id) {
+async function buscarReferencia(id) {
   const o = est.ofertas.find((x) => x.id === id);
   if (!o || est.buscando.has(id)) return;
-  const q = normalizarTitulo(o.titulo).split(' ').slice(0, 8).join(' ');
+  const q = consultaDesdeTitulo(o.titulo);
   est.buscando.add(id);
   delete est.mensajesRef[id];
-  pintar();
   try {
     const r = await api.getReferencia(q);
     if (r && Number.isFinite(r.precioCop) && r.precioCop > 0) {
       est.refApi[id] = r;
+      sinResultado.delete(id);
     } else {
-      est.mensajesRef[id] = r?.motivo === 'error' ? 'No se pudo consultar MercadoLibre. Ingrese una referencia manual.' : 'Sin resultados en MercadoLibre. Ingrese una referencia manual.';
+      sinResultado.add(id);
+      est.mensajesRef[id] = 'Sin referencia: ingrese precio';
     }
   } catch (e) {
-    est.mensajesRef[id] = `No se pudo consultar MercadoLibre (${e.message}). Ingrese una referencia manual.`;
+    sinResultado.add(id);
+    est.mensajesRef[id] = 'Sin referencia: ingrese precio';
   } finally {
     est.buscando.delete(id);
-    pintar({ id, campo: 'refManual' });
   }
+}
+
+async function onBuscarRef(id) {
+  const p = buscarReferencia(id);
+  pintar();
+  await p;
+  pintar({ id, campo: 'refManual' });
+}
+
+async function iniciarCola() {
+  const ids = est.ofertas.filter((o) => !est.refManual[o.id] && !est.refApi[o.id] && !sinResultado.has(o.id)).map((o) => o.id);
+  pendientes = ids.length;
+  if (!pendientes) return;
+  let i = 0;
+  const trabajador = async () => {
+    while (i < ids.length) {
+      const id = ids[i++];
+      if (est.refManual[id]) { pendientes--; continue; }
+      const p = buscarReferencia(id);
+      pintarDiferido();
+      await p;
+      pendientes--;
+      pintarDiferido();
+    }
+  };
+  await Promise.all([trabajador(), trabajador(), trabajador()]);
+  pendientes = 0;
+  pintarDiferido();
 }
 
 function onCambioSupuesto(ruta, valor) {
@@ -249,6 +325,7 @@ async function iniciar() {
     return;
   }
   pintar();
+  iniciarCola();
 }
 
 iniciar();

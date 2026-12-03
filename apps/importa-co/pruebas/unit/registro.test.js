@@ -191,3 +191,21 @@ test("ttlMsDe prefiere ctx.valores.cache.ttl*Min y usa adaptador.ttlMin como res
   assert.equal(ttlMsDe({ tipo: "ofertas", ttlMin: 30 }, { valores: { cache: { ttlOfertasMin: "x" } } }), 30 * 60 * 1000);
   assert.equal(ttlMsDe({ tipo: "ofertas" }, {}), undefined);
 });
+
+test("referencia de ejemplo: las 12 ofertas tienen entrada con consultas derivadas del título", () => {
+  const adaptador = { tipo: "referencia", id: "mercadolibre" };
+  const consultas = [
+    "sony wh-1000xm5", "galaxy watch6", "air max 90", "calvin klein eternity", "millennium falcon", "dewalt 20v",
+    "playstation 5", "ps5 slim", "airpods pro", "anker 3 in 1", "echo dot", "adidas ultraboost", "spigen iphone 15",
+    "apple watch", "nike air max 90 sneakers", "lego star wars millennium falcon set",
+  ];
+  for (const q of consultas) {
+    const r = ejemploDe(adaptador, { q });
+    assert.ok(r && r.precioCop > 0, `sin referencia para "${q}"`);
+    assert.equal(r.origen, "ejemplo");
+    assert.equal(r.q, q);
+    assert.ok(r.muestras.every((m) => /\(ejemplo\)/.test(m.titulo) && new URL(m.url).hostname === "example.com"));
+  }
+  assert.equal(ejemploDe(adaptador, { q: "anker 3 in 1 wireless charging station" }).precioCop, 179900);
+  assert.equal(ejemploDe(adaptador, { q: "cosa rara" }), null);
+});

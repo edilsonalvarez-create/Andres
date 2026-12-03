@@ -122,3 +122,8 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--acento); }
   .supuesto .tip { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.oportunidades { margin: 12px 0 0; padding: 10px 14px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 8px; display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: .9375rem; }
+.oportunidades:empty { display: none; }
+.oportunidades strong { font-variant-numeric: tabular-nums; }
+.ref-buscando { color: var(--texto-suave); font-style: italic; }

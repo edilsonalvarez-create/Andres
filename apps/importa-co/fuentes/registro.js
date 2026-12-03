@@ -59,7 +59,18 @@ export function ejemploDe(adaptador, ctx = {}, { dir = DIR_EJEMPLO } = {}) {
     const q = normalizarTitulo(ctx.q);
     if (!ref || !Array.isArray(ref.entradas) || !q) return null;
     const palabrasQ = new Set(q.split(" "));
-    const entrada = ref.entradas.find((e) => (e.palabras || []).length && e.palabras.every((p) => palabrasQ.has(normalizarTitulo(p))));
+    let entrada = null;
+    let mejor = 0;
+    for (const e of ref.entradas) {
+      const conjuntos = [e.palabras, ...(e.alternativas || [])];
+      for (const c of conjuntos) {
+        const ps = (c || []).map(normalizarTitulo).join(" ").split(" ").filter(Boolean);
+        if (ps.length > mejor && ps.every((p) => palabrasQ.has(p))) {
+          mejor = ps.length;
+          entrada = e;
+        }
+      }
+    }
     return entrada ? { ...entrada.datos, q: ctx.q } : null;
   }
   return null;

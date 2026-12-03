@@ -16,10 +16,12 @@ const GRUPOS = {
 
 const esHoja = (x) => x && typeof x === 'object' && !Array.isArray(x) && Object.prototype.hasOwnProperty.call(x, 'valor');
 
+const OCULTOS = new Set(['meta', 'cache', 'referencia']);
+
 function aplanar(config) {
   const grupos = [];
   for (const [clave, nodo] of Object.entries(config)) {
-    if (clave === 'meta' || !nodo || typeof nodo !== 'object') continue;
+    if (OCULTOS.has(clave) || !nodo || typeof nodo !== 'object') continue;
     const hojas = [];
     (function rec(n, ruta) {
       for (const [k, v] of Object.entries(n)) {

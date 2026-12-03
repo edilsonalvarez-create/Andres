@@ -1,5 +1,5 @@
 {
-  "nota": "Precios de referencia de ejemplo para Colombia; no son datos reales de Mercado Libre. Se buscan por palabras contenidas en q.",
+  "nota": "Precios de referencia de ejemplo para Colombia; no son datos reales de Mercado Libre. Se eligen por palabras contenidas en q (gana la coincidencia más específica).",
   "entradas": [
     {
       "palabras": [
@@ -7,25 +7,35 @@
         "wh",
         "1000xm5"
       ],
+      "alternativas": [
+        [
+          "sony",
+          "xm5"
+        ],
+        [
+          "wh",
+          "1000xm5"
+        ]
+      ],
       "datos": {
         "q": "sony wh-1000xm5",
         "precioCop": 1299900,
         "n": 3,
         "muestras": [
           {
-            "titulo": "Audífonos Sony WH-1000XM5 (ejemplo)",
+            "titulo": "Audífonos Sony WH-1000XM5 A (ejemplo)",
             "precioCop": 1299900,
-            "url": "https://example.com/ejemplo/referencia/sony-1"
+            "url": "https://example.com/ejemplo/referencia/sony-wh-1000xm5-1"
           },
           {
-            "titulo": "Audífonos Sony WH-1000XM5 Negro (ejemplo)",
-            "precioCop": 1349900,
-            "url": "https://example.com/ejemplo/referencia/sony-2"
+            "titulo": "Audífonos Sony WH-1000XM5 B (ejemplo)",
+            "precioCop": 1351900,
+            "url": "https://example.com/ejemplo/referencia/sony-wh-1000xm5-2"
           },
           {
-            "titulo": "Audífonos Sony WH-1000XM5 Plata (ejemplo)",
-            "precioCop": 1249900,
-            "url": "https://example.com/ejemplo/referencia/sony-3"
+            "titulo": "Audífonos Sony WH-1000XM5 C (ejemplo)",
+            "precioCop": 1247900,
+            "url": "https://example.com/ejemplo/referencia/sony-wh-1000xm5-3"
           }
         ],
         "fuente": "mercadolibre (ejemplo)",
@@ -39,25 +49,71 @@
         "galaxy",
         "watch6"
       ],
+      "alternativas": [
+        [
+          "samsung",
+          "watch6"
+        ]
+      ],
       "datos": {
         "q": "samsung galaxy watch6",
-        "precioCop": 899900,
+        "precioCop": 1149900,
         "n": 3,
         "muestras": [
           {
-            "titulo": "Samsung Galaxy Watch6 40mm (ejemplo)",
-            "precioCop": 899900,
-            "url": "https://example.com/ejemplo/referencia/gw6-1"
+            "titulo": "Samsung Galaxy Watch6 40mm A (ejemplo)",
+            "precioCop": 1149900,
+            "url": "https://example.com/ejemplo/referencia/samsung-galaxy-watch6-1"
           },
           {
-            "titulo": "Samsung Galaxy Watch6 40mm Oro (ejemplo)",
-            "precioCop": 929900,
-            "url": "https://example.com/ejemplo/referencia/gw6-2"
+            "titulo": "Samsung Galaxy Watch6 40mm B (ejemplo)",
+            "precioCop": 1195900,
+            "url": "https://example.com/ejemplo/referencia/samsung-galaxy-watch6-2"
           },
           {
-            "titulo": "Samsung Galaxy Watch6 40mm Grafito (ejemplo)",
-            "precioCop": 869900,
-            "url": "https://example.com/ejemplo/referencia/gw6-3"
+            "titulo": "Samsung Galaxy Watch6 40mm C (ejemplo)",
+            "precioCop": 1103900,
+            "url": "https://example.com/ejemplo/referencia/samsung-galaxy-watch6-3"
+          }
+        ],
+        "fuente": "mercadolibre (ejemplo)",
+        "url": "https://example.com/ejemplo/referencia",
+        "origen": "ejemplo",
+        "consultadoEn": "2026-12-03T14:00:00.000Z"
+      }
+    },
+    {
+      "palabras": [
+        "air",
+        "max",
+        "90"
+      ],
+      "alternativas": [
+        [
+          "nike",
+          "air",
+          "max"
+        ]
+      ],
+      "datos": {
+        "q": "nike air max 90",
+        "precioCop": 599900,
+        "n": 3,
+        "muestras": [
+          {
+            "titulo": "Tenis Nike Air Max 90 A (ejemplo)",
+            "precioCop": 599900,
+            "url": "https://example.com/ejemplo/referencia/nike-air-max-90-1"
+          },
+          {
+            "titulo": "Tenis Nike Air Max 90 B (ejemplo)",
+            "precioCop": 623900,
+            "url": "https://example.com/ejemplo/referencia/nike-air-max-90-2"
+          },
+          {
+            "titulo": "Tenis Nike Air Max 90 C (ejemplo)",
+            "precioCop": 575900,
+            "url": "https://example.com/ejemplo/referencia/nike-air-max-90-3"
           }
         ],
         "fuente": "mercadolibre (ejemplo)",
@@ -70,25 +126,31 @@
       "palabras": [
         "eternity"
       ],
+      "alternativas": [
+        [
+          "calvin",
+          "klein"
+        ]
+      ],
       "datos": {
         "q": "calvin klein eternity",
-        "precioCop": 219900,
+        "precioCop": 279900,
         "n": 3,
         "muestras": [
           {
-            "titulo": "Perfume Calvin Klein Eternity 100 ml (ejemplo)",
-            "precioCop": 219900,
-            "url": "https://example.com/ejemplo/referencia/ck-1"
+            "titulo": "Perfume Calvin Klein Eternity 100 ml A (ejemplo)",
+            "precioCop": 279900,
+            "url": "https://example.com/ejemplo/referencia/calvin-klein-eternity-1"
           },
           {
-            "titulo": "Perfume Calvin Klein Eternity Mujer (ejemplo)",
-            "precioCop": 239900,
-            "url": "https://example.com/ejemplo/referencia/ck-2"
+            "titulo": "Perfume Calvin Klein Eternity 100 ml B (ejemplo)",
+            "precioCop": 291100,
+            "url": "https://example.com/ejemplo/referencia/calvin-klein-eternity-2"
           },
           {
-            "titulo": "Perfume Calvin Klein Eternity EDP (ejemplo)",
-            "precioCop": 199900,
-            "url": "https://example.com/ejemplo/referencia/ck-3"
+            "titulo": "Perfume Calvin Klein Eternity 100 ml C (ejemplo)",
+            "precioCop": 268700,
+            "url": "https://example.com/ejemplo/referencia/calvin-klein-eternity-3"
           }
         ],
         "fuente": "mercadolibre (ejemplo)",
@@ -102,25 +164,36 @@
         "millennium",
         "falcon"
       ],
+      "alternativas": [
+        [
+          "lego",
+          "star",
+          "wars"
+        ],
+        [
+          "halcon",
+          "milenario"
+        ]
+      ],
       "datos": {
-        "q": "lego star wars millennium falcon",
+        "q": "lego millennium falcon",
         "precioCop": 349900,
         "n": 3,
         "muestras": [
           {
-            "titulo": "LEGO Star Wars Halcón Milenario (ejemplo)",
+            "titulo": "LEGO Star Wars Millennium Falcon A (ejemplo)",
             "precioCop": 349900,
-            "url": "https://example.com/ejemplo/referencia/lego-1"
+            "url": "https://example.com/ejemplo/referencia/lego-millennium-falcon-1"
           },
           {
-            "titulo": "LEGO Millennium Falcon Set (ejemplo)",
-            "precioCop": 369900,
-            "url": "https://example.com/ejemplo/referencia/lego-2"
+            "titulo": "LEGO Star Wars Millennium Falcon B (ejemplo)",
+            "precioCop": 363900,
+            "url": "https://example.com/ejemplo/referencia/lego-millennium-falcon-2"
           },
           {
-            "titulo": "LEGO Star Wars Falcon 75375 (ejemplo)",
-            "precioCop": 329900,
-            "url": "https://example.com/ejemplo/referencia/lego-3"
+            "titulo": "LEGO Star Wars Millennium Falcon C (ejemplo)",
+            "precioCop": 335900,
+            "url": "https://example.com/ejemplo/referencia/lego-millennium-falcon-3"
           }
         ],
         "fuente": "mercadolibre (ejemplo)",
@@ -131,28 +204,82 @@
     },
     {
       "palabras": [
-        "playstation",
-        "5"
+        "dewalt",
+        "20v"
+      ],
+      "alternativas": [
+        [
+          "dewalt",
+          "drill"
+        ],
+        [
+          "dewalt"
+        ]
       ],
       "datos": {
-        "q": "playstation 5 slim digital",
+        "q": "dewalt 20v drill",
+        "precioCop": 899900,
+        "n": 3,
+        "muestras": [
+          {
+            "titulo": "Taladro DeWalt 20V MAX A (ejemplo)",
+            "precioCop": 899900,
+            "url": "https://example.com/ejemplo/referencia/dewalt-20v-drill-1"
+          },
+          {
+            "titulo": "Taladro DeWalt 20V MAX B (ejemplo)",
+            "precioCop": 935900,
+            "url": "https://example.com/ejemplo/referencia/dewalt-20v-drill-2"
+          },
+          {
+            "titulo": "Taladro DeWalt 20V MAX C (ejemplo)",
+            "precioCop": 863900,
+            "url": "https://example.com/ejemplo/referencia/dewalt-20v-drill-3"
+          }
+        ],
+        "fuente": "mercadolibre (ejemplo)",
+        "url": "https://example.com/ejemplo/referencia",
+        "origen": "ejemplo",
+        "consultadoEn": "2026-12-03T14:00:00.000Z"
+      }
+    },
+    {
+      "palabras": [
+        "ps5",
+        "slim"
+      ],
+      "alternativas": [
+        [
+          "playstation",
+          "5"
+        ],
+        [
+          "playstation",
+          "slim"
+        ],
+        [
+          "ps5"
+        ]
+      ],
+      "datos": {
+        "q": "playstation 5 slim",
         "precioCop": 2399900,
         "n": 3,
         "muestras": [
           {
-            "titulo": "Consola PlayStation 5 Slim Digital (ejemplo)",
+            "titulo": "Consola PlayStation 5 Slim Digital A (ejemplo)",
             "precioCop": 2399900,
-            "url": "https://example.com/ejemplo/referencia/ps5-1"
+            "url": "https://example.com/ejemplo/referencia/playstation-5-slim-1"
           },
           {
-            "titulo": "PS5 Slim Digital 1TB (ejemplo)",
-            "precioCop": 2449900,
-            "url": "https://example.com/ejemplo/referencia/ps5-2"
+            "titulo": "Consola PlayStation 5 Slim Digital B (ejemplo)",
+            "precioCop": 2495900,
+            "url": "https://example.com/ejemplo/referencia/playstation-5-slim-2"
           },
           {
-            "titulo": "Consola PS5 Slim Digital Edition (ejemplo)",
-            "precioCop": 2349900,
-            "url": "https://example.com/ejemplo/referencia/ps5-3"
+            "titulo": "Consola PlayStation 5 Slim Digital C (ejemplo)",
+            "precioCop": 2303900,
+            "url": "https://example.com/ejemplo/referencia/playstation-5-slim-3"
           }
         ],
         "fuente": "mercadolibre (ejemplo)",
@@ -166,25 +293,113 @@
         "airpods",
         "pro"
       ],
+      "alternativas": [
+        [
+          "apple",
+          "airpods"
+        ]
+      ],
       "datos": {
-        "q": "apple airpods pro 2",
-        "precioCop": 949900,
+        "q": "airpods pro",
+        "precioCop": 1149900,
         "n": 3,
         "muestras": [
           {
-            "titulo": "Apple AirPods Pro 2 (ejemplo)",
-            "precioCop": 949900,
-            "url": "https://example.com/ejemplo/referencia/ap-1"
+            "titulo": "Apple AirPods Pro 2 A (ejemplo)",
+            "precioCop": 1149900,
+            "url": "https://example.com/ejemplo/referencia/airpods-pro-1"
           },
           {
-            "titulo": "AirPods Pro 2da Generación (ejemplo)",
-            "precioCop": 979900,
-            "url": "https://example.com/ejemplo/referencia/ap-2"
+            "titulo": "Apple AirPods Pro 2 B (ejemplo)",
+            "precioCop": 1195900,
+            "url": "https://example.com/ejemplo/referencia/airpods-pro-2"
           },
           {
-            "titulo": "AirPods Pro 2 USB-C (ejemplo)",
-            "precioCop": 929900,
-            "url": "https://example.com/ejemplo/referencia/ap-3"
+            "titulo": "Apple AirPods Pro 2 C (ejemplo)",
+            "precioCop": 1103900,
+            "url": "https://example.com/ejemplo/referencia/airpods-pro-3"
+          }
+        ],
+        "fuente": "mercadolibre (ejemplo)",
+        "url": "https://example.com/ejemplo/referencia",
+        "origen": "ejemplo",
+        "consultadoEn": "2026-12-03T14:00:00.000Z"
+      }
+    },
+    {
+      "palabras": [
+        "anker",
+        "3",
+        "in",
+        "1"
+      ],
+      "alternativas": [
+        [
+          "anker",
+          "charging"
+        ],
+        [
+          "anker",
+          "wireless"
+        ]
+      ],
+      "datos": {
+        "q": "anker 3 in 1",
+        "precioCop": 179900,
+        "n": 3,
+        "muestras": [
+          {
+            "titulo": "Cargador inalámbrico Anker 3 en 1 A (ejemplo)",
+            "precioCop": 179900,
+            "url": "https://example.com/ejemplo/referencia/anker-3-in-1-1"
+          },
+          {
+            "titulo": "Cargador inalámbrico Anker 3 en 1 B (ejemplo)",
+            "precioCop": 187100,
+            "url": "https://example.com/ejemplo/referencia/anker-3-in-1-2"
+          },
+          {
+            "titulo": "Cargador inalámbrico Anker 3 en 1 C (ejemplo)",
+            "precioCop": 172700,
+            "url": "https://example.com/ejemplo/referencia/anker-3-in-1-3"
+          }
+        ],
+        "fuente": "mercadolibre (ejemplo)",
+        "url": "https://example.com/ejemplo/referencia",
+        "origen": "ejemplo",
+        "consultadoEn": "2026-12-03T14:00:00.000Z"
+      }
+    },
+    {
+      "palabras": [
+        "echo",
+        "dot"
+      ],
+      "alternativas": [
+        [
+          "alexa",
+          "echo"
+        ]
+      ],
+      "datos": {
+        "q": "echo dot",
+        "precioCop": 249900,
+        "n": 3,
+        "muestras": [
+          {
+            "titulo": "Amazon Echo Dot 5ta Gen A (ejemplo)",
+            "precioCop": 249900,
+            "url": "https://example.com/ejemplo/referencia/echo-dot-1"
+          },
+          {
+            "titulo": "Amazon Echo Dot 5ta Gen B (ejemplo)",
+            "precioCop": 259900,
+            "url": "https://example.com/ejemplo/referencia/echo-dot-2"
+          },
+          {
+            "titulo": "Amazon Echo Dot 5ta Gen C (ejemplo)",
+            "precioCop": 239900,
+            "url": "https://example.com/ejemplo/referencia/echo-dot-3"
           }
         ],
         "fuente": "mercadolibre (ejemplo)",
@@ -197,25 +412,106 @@
       "palabras": [
         "ultraboost"
       ],
+      "alternativas": [
+        [
+          "adidas",
+          "ultraboost"
+        ]
+      ],
       "datos": {
         "q": "adidas ultraboost",
-        "precioCop": 429900,
+        "precioCop": 679900,
         "n": 3,
         "muestras": [
           {
-            "titulo": "Tenis Adidas Ultraboost Light (ejemplo)",
-            "precioCop": 429900,
-            "url": "https://example.com/ejemplo/referencia/ub-1"
+            "titulo": "Tenis Adidas Ultraboost Light A (ejemplo)",
+            "precioCop": 679900,
+            "url": "https://example.com/ejemplo/referencia/adidas-ultraboost-1"
           },
           {
-            "titulo": "Zapatillas Adidas Ultraboost (ejemplo)",
-            "precioCop": 449900,
-            "url": "https://example.com/ejemplo/referencia/ub-2"
+            "titulo": "Tenis Adidas Ultraboost Light B (ejemplo)",
+            "precioCop": 707100,
+            "url": "https://example.com/ejemplo/referencia/adidas-ultraboost-2"
           },
           {
-            "titulo": "Tenis Adidas Ultraboost 23 (ejemplo)",
-            "precioCop": 409900,
-            "url": "https://example.com/ejemplo/referencia/ub-3"
+            "titulo": "Tenis Adidas Ultraboost Light C (ejemplo)",
+            "precioCop": 652700,
+            "url": "https://example.com/ejemplo/referencia/adidas-ultraboost-3"
+          }
+        ],
+        "fuente": "mercadolibre (ejemplo)",
+        "url": "https://example.com/ejemplo/referencia",
+        "origen": "ejemplo",
+        "consultadoEn": "2026-12-03T14:00:00.000Z"
+      }
+    },
+    {
+      "palabras": [
+        "spigen",
+        "iphone",
+        "15"
+      ],
+      "alternativas": [
+        [
+          "spigen",
+          "tough",
+          "armor"
+        ],
+        [
+          "spigen"
+        ]
+      ],
+      "datos": {
+        "q": "spigen iphone 15",
+        "precioCop": 89900,
+        "n": 3,
+        "muestras": [
+          {
+            "titulo": "Estuche Spigen Tough Armor iPhone 15 A (ejemplo)",
+            "precioCop": 89900,
+            "url": "https://example.com/ejemplo/referencia/spigen-iphone-15-1"
+          },
+          {
+            "titulo": "Estuche Spigen Tough Armor iPhone 15 B (ejemplo)",
+            "precioCop": 93500,
+            "url": "https://example.com/ejemplo/referencia/spigen-iphone-15-2"
+          },
+          {
+            "titulo": "Estuche Spigen Tough Armor iPhone 15 C (ejemplo)",
+            "precioCop": 86300,
+            "url": "https://example.com/ejemplo/referencia/spigen-iphone-15-3"
+          }
+        ],
+        "fuente": "mercadolibre (ejemplo)",
+        "url": "https://example.com/ejemplo/referencia",
+        "origen": "ejemplo",
+        "consultadoEn": "2026-12-03T14:00:00.000Z"
+      }
+    },
+    {
+      "palabras": [
+        "apple",
+        "watch"
+      ],
+      "datos": {
+        "q": "apple watch",
+        "precioCop": 1099900,
+        "n": 3,
+        "muestras": [
+          {
+            "titulo": "Apple Watch SE 2da Gen A (ejemplo)",
+            "precioCop": 1099900,
+            "url": "https://example.com/ejemplo/referencia/apple-watch-1"
+          },
+          {
+            "titulo": "Apple Watch SE 2da Gen B (ejemplo)",
+            "precioCop": 1143900,
+            "url": "https://example.com/ejemplo/referencia/apple-watch-2"
+          },
+          {
+            "titulo": "Apple Watch SE 2da Gen C (ejemplo)",
+            "precioCop": 1055900,
+            "url": "https://example.com/ejemplo/referencia/apple-watch-3"
           }
         ],
         "fuente": "mercadolibre (ejemplo)",

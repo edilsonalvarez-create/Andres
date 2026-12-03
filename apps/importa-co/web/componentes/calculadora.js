@@ -43,6 +43,7 @@ export function crearCalculadora(contenedor, ctx) {
     return v === '' ? null : Number(v);
   }
 
+  let tocado = false;
   function recalcular() {
     const valores = ctx.valores();
     const trm = ctx.trm();
@@ -61,7 +62,8 @@ export function crearCalculadora(contenedor, ctx) {
     }
     vaciar(salida);
     if (msgs.length) {
-      mostrar(msgs);
+      mostrar(tocado ? msgs : []);
+      if (!tocado) salida.append(h('p', { class: 'nota' }, 'Complete precio y peso para ver el desglose.'));
       return;
     }
     const entrada = {
@@ -90,8 +92,8 @@ export function crearCalculadora(contenedor, ctx) {
     for (const inp of Object.values(entradas)) inp.removeAttribute('aria-invalid');
   }
 
-  form.addEventListener('input', recalcular);
-  selCanal.addEventListener('change', recalcular);
+  form.addEventListener('input', () => { tocado = true; recalcular(); });
+  selCanal.addEventListener('change', () => { tocado = true; recalcular(); });
   recalcular();
   return { recalcular, fijarCanal(c) { if ([...selCanal.options].some((o) => o.value === c)) { selCanal.value = c; recalcular(); } } };
 }

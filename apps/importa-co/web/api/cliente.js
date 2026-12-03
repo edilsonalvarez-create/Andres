@@ -1,0 +1,27 @@
+async function pedir(ruta, { timeoutMs = 15000 } = {}) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const r = await fetch(ruta, { signal: ctl.signal, headers: { Accept: 'application/json' } });
+    let cuerpo = null;
+    try { cuerpo = await r.json(); } catch { cuerpo = null; }
+    if (!r.ok) {
+      const msg = cuerpo?.error?.mensaje || `Error HTTP ${r.status}`;
+      const e = new Error(msg);
+      e.codigo = cuerpo?.error?.codigo || `http_${r.status}`;
+      throw e;
+    }
+    return cuerpo;
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('Tiempo de espera agotado');
+    throw e;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+export const getOfertas = () => pedir('/api/ofertas');
+export const getTrm = () => pedir('/api/trm');
+export const getEstado = () => pedir('/api/estado');
+export const getParametros = () => pedir('/api/parametros');
+export const getReferencia = (q) => pedir(`/api/referencia?q=${encodeURIComponent(q)}`, { timeoutMs: 20000 });

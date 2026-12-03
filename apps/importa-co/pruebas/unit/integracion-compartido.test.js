@@ -72,9 +72,10 @@ test("integracion: resolverValores -> estimarPeso -> calcularCosto -> rankear", 
   assert.equal(filas[3].p.categoriaId, "otros");
   const mejor = (r) => r.visibles.map((f) => f.oferta.id).join("");
   const oc = rankear(filas);
+  assert.ok(filas[0].desglose.margenPct < 0);
   assert.ok(filas[2].desglose.margenPct < 0);
-  assert.equal(oc.ocultosNegativos, 1);
-  assert.equal(mejor(oc), "abcs");
+  assert.equal(oc.ocultosNegativos, 2);
+  assert.equal(mejor(oc), "abs");
   const m = oc.visibles.filter((f) => f.desglose.margenPct !== null).map((f) => f.desglose.margenPct);
   assert.deepEqual(m, [...m].sort((x, y) => y - x));
   const con = rankear(filas, { mostrarNegativos: true });

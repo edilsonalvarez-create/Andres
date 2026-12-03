@@ -7,7 +7,7 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "start": "node servidor/index.js",
-    "test": "node --test pruebas/unit/",
+    "test": "node --test \"pruebas/unit/*.test.js\"",
     "e2e": "node pruebas/e2e/correr.js"
   }
 }

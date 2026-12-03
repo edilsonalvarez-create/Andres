@@ -132,16 +132,17 @@ await caso("CA6: cambiar tarifa del courier recalcula, persiste y Restablecer re
   const campo = page.locator('[data-ruta="courier.tarifaLbUsd"] input');
   const original = await campo.inputValue();
   const m0 = await primerMargen(page);
-  const nuevo = String(Number(original) + 3);
+  const nuevo = Number(original) >= 3.5 ? "2.5" : "3.5";
+  const textoAntes = await page.locator('[data-oferta-id] [data-campo="margenPct"]').first().textContent();
   const urlAntes = page.url();
   let recargas = 0;
   page.on("load", () => recargas++);
   await campo.fill(nuevo);
-  await campo.dispatchEvent("change");
+  await campo.press("Tab");
   await page.waitForFunction((m) => {
     const e = document.querySelector('[data-oferta-id] [data-campo="margenPct"]');
     return e && e.textContent !== m;
-  }, await page.locator('[data-oferta-id] [data-campo="margenPct"]').first().textContent());
+  }, textoAntes);
   const m1 = await primerMargen(page);
   afirmar(m1 !== m0, `margen no cambió (${m0})`);
   afirmar(recargas === 0 && page.url() === urlAntes, "la página se recargó");
@@ -231,13 +232,13 @@ await caso("Referencia manual: cambia el margen y persiste tras recargar", async
   const t = page.locator(`[data-oferta-id="${objetivo}"]`);
   afirmar((await t.locator('[data-campo="margenPct"]').count()) === 0, "la tarjeta ya tenía margen");
   await t.locator('[data-campo="refManual"]').fill("3000000");
-  await t.locator('[data-campo="refManual"]').dispatchEvent("change");
+  await t.locator('[data-campo="refManual"]').press("Tab");
   await page.locator(`[data-oferta-id="${objetivo}"] [data-campo="margenPct"]`).waitFor();
   await page.locator("#mostrar-negativos").check();
   const m1 = pct(await page.locator(`[data-oferta-id="${objetivo}"] [data-campo="margenPct"]`).textContent());
   afirmar(Number.isFinite(m1), "margen no numérico");
-  await page.locator('[data-campo="refManual"]').first().fill("6000000");
-  await page.locator('[data-campo="refManual"]').first().dispatchEvent("change");
+  await page.locator(`[data-oferta-id="${objetivo}"] [data-campo="refManual"]`).fill("6000000");
+  await page.locator(`[data-oferta-id="${objetivo}"] [data-campo="refManual"]`).press("Tab");
   await page.waitForTimeout(400);
   const m2 = pct(await page.locator(`[data-oferta-id="${objetivo}"] [data-campo="margenPct"]`).textContent());
   afirmar(m2 !== m1, `el margen no cambió al cambiar la referencia (${m1})`);

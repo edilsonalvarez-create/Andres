@@ -1,0 +1,133 @@
+# importa-co
+
+Detecta ofertas en EE. UU., estima cuánto cuesta cada una puesta en Colombia (vía casillero en Miami) y calcula el margen de reventa por canal. Las ofertas se ordenan por margen.
+
+Es una estimación. Las tarifas, comisiones e impuestos son supuestos que deben verificarse (sección 4).
+
+## 1. Qué hace
+
+- Lee ofertas de EE. UU. desde fuentes públicas (RSS) y, si hay claves, desde APIs (Best Buy, eBay).
+- Calcula el costo puesto en Colombia por unidad: compra con spread de tarjeta, sales tax, flete por libra con peso volumétrico, seguro, cargo fijo por guía, arancel e IVA cuando el valor FOB supera el umbral de exención (USD 200 por defecto).
+- Calcula el margen de reventa por canal: MercadoLibre Clásica y Premium (comisión, cargo fijo por unidad, envío gratis y retenciones), Wompi y Mercado Pago.
+- Toma como precio de referencia en Colombia la mediana de resultados de MercadoLibre, o un precio que se ingresa a mano en la tarjeta.
+- Ordena las ofertas por margen. Por defecto oculta los márgenes negativos (casilla `#mostrar-negativos`). Las ofertas sin referencia quedan al final.
+
+## 2. Requisitos y uso
+
+Requiere Node 22 o superior. No tiene dependencias de npm: no hay paso de instalación.
+
+```
+npm start
+```
+
+Sirve la aplicación en http://localhost:3000.
+
+Modo sin red, que usa solo datos de ejemplo:
+
+```
+IMPORTA_SIN_RED=1 npm start
+```
+
+Variables de entorno (se leen solo en el servidor):
+
+| Variable | Uso | Por defecto |
+|---|---|---|
+| `PORT` | Puerto de escucha. `0` elige uno libre e imprime `ESCUCHANDO <puerto>` | `3000` |
+| `HOST` | Interfaz de escucha | `127.0.0.1` |
+| `ALLOWED_HOSTS` | Hosts adicionales aceptados en la cabecera `Host`, separados por coma. Otros reciben 421 | Solo `localhost`, `127.0.0.1` y `[::1]` |
+| `IMPORTA_SIN_RED` | `1` desactiva las consultas de red y usa datos de ejemplo | Desactivado |
+| `IMPORTA_RECIENTE_MS` | Milisegundos durante los que una consulta idéntica reutiliza el resultado | `5000` |
+| `BESTBUY_API_KEY` | Activa la fuente Best Buy | Sin valor |
+| `EBAY_CLIENT_ID` y `EBAY_CLIENT_SECRET` | Ambas son necesarias para activar eBay | Sin valor |
+| `MELI_ACCESS_TOKEN` | Si existe, se envía como `Authorization: Bearer` a MercadoLibre | Sin valor |
+| `DATOS_GOV_APP_TOKEN` | Si existe, se envía como `X-App-Token` a datos.gov.co | Sin valor |
+
+Las claves nunca aparecen en logs ni en `/api/estado`, que solo informa "configurada" o "no configurada".
+
+Endpoints principales: `/api/ofertas`, `/api/trm`, `/api/referencia?q=<texto>`, `/api/parametros` y `/api/estado`.
+
+## 3. Fuentes de datos
+
+| Fuente | Tipo | Clave | Notas |
+|---|---|---|---|
+| Slickdeals (RSS) | Ofertas | No | |
+| DealNews (RSS) | Ofertas | No | Cada oferta lleva la atribución "Ofertas vía DealNews" |
+| Best Buy | Ofertas | `BESTBUY_API_KEY` | |
+| eBay | Ofertas | `EBAY_CLIENT_ID` y `EBAY_CLIENT_SECRET` | OAuth; solo precios en USD |
+| TRM (datos.gov.co) | TRM | No (`DATOS_GOV_APP_TOKEN` opcional) | Fuente de la tasa de cambio |
+| MercadoLibre Colombia | Precio de referencia | No (`MELI_ACCESS_TOKEN` opcional) | Ver nota |
+
+**MercadoLibre.** El adaptador consulta la API de búsqueda sin token. Si la API responde 401 o 403, la consulta falla con el mensaje "MercadoLibre requiere token; ingrese el precio manualmente", y el precio de referencia se ingresa a mano en la tarjeta. Este comportamiento está en `fuentes/referencia/mercadolibre.js`. No se pudo comprobar la respuesta real de la API desde el entorno de desarrollo, que no tiene salida de red a esos hosts.
+
+**Datos de ejemplo frente a datos reales.**
+
+- Cada dato lleva el campo `origen`: `real` si viene de una fuente o de la caché, `ejemplo` si viene de `data/ejemplo/`.
+- El orden de respaldo es: caché vigente, consulta real, caché vencida (con estado `error`) y, si no hay nada, datos de ejemplo. Un adaptador que devuelva datos de ejemplo se rechaza. Lógica en `fuentes/registro.js`.
+- La interfaz muestra la insignia "Datos de ejemplo" y las tarjetas llevan `data-origen="ejemplo"`.
+- `/api/estado` informa el estado de cada fuente: `ok`, `error`, `no configurada` o `sin red`.
+- La caché vive en `data/cache/` y no se versiona. Vigencias por defecto: ofertas 30 min, TRM 360 min y referencia 1440 min (sección `cache` de `config/parametros.default.json`).
+
+## 4. Supuestos por defecto
+
+Fuente: `config/parametros.default.json`. Todos los valores son editables en el panel de supuestos de la interfaz o en ese archivo.
+
+| Supuesto | Valor | Fuente | Confianza |
+|---|---|---|---|
+| Umbral de exención courier (FOB) | USD 200 | ET art. 428 lit. j; Decreto 1090 de 2020; Sentencia C-079 de 2026 (según config) | Media |
+| Arancel courier sobre CIF | 10% | Decreto 1090 de 2020 | Alta |
+| IVA de importación sobre CIF más arancel | 19% | ET art. 468 | Alta |
+| Flete por libra | USD 3,00/lb, mínimo 1 lb | Tarifas públicas de casilleros | Media |
+| Divisor de peso volumétrico | 166 in³/lb | Estándar courier | Alta |
+| Cargo fijo por guía | USD 10 | Tarifas públicas de casilleros | Media |
+| Seguro | 1% del FOB, mínimo USD 3 | Tarifas públicas de casilleros | Media |
+| Sales tax (casillero en Miami) | 7% | Miami-Dade | Alta |
+| Spread de tarjeta sobre la TRM | 3% | Supuesto | Media |
+| Comisión MercadoLibre Clásica / Premium | 12% / 17% | Tarifas investigadas; varía por categoría | Media |
+| Cargo fijo MercadoLibre por unidad | COP 2.500 hasta 30.000; COP 4.000 hasta 60.000; 0 desde ahí | Fuentes en conflicto | Media |
+| Envío gratis a cargo del vendedor | COP 12.000, desde COP 60.000 | No verificado | Baja |
+| Retención en la fuente / ReteICA | 1,5% / 0,414% | Investigación; ReteICA depende del municipio | Media |
+| Wompi | 2,65% + COP 700, más IVA | Tarifas públicas | Media |
+| Mercado Pago | 3,29%, más IVA | Tarifas públicas | Media |
+| Responsable de IVA en la venta | No (no se genera IVA en la venta) | ET art. 437 par. 3 (3.500 UVT) | Alta |
+| Última milla en Colombia | COP 0 | No verificado | Baja |
+| Peso y dimensiones por categoría | Por ejemplo, audífonos 1 lb | Estimación, no verificado | Baja |
+| Margen objetivo | 30% | Decisión de diseño | Alta |
+
+**Advertencia.** Es una estimación. Las tarifas del casillero, las comisiones de cada canal y los cargos fijos deben verificarse con el casillero y con las tarifas vigentes. El tratamiento de impuestos debe confirmarse con la DIAN y la normativa vigente.
+
+**Riesgo legislativo.** El umbral de USD 200 es configurable (la config lista las opciones 200, 50 y 0). Si baja, las compras de entre ese valor y USD 200 empezarían a pagar arancel e IVA, y el margen cambiaría. Cambiarlo en el panel de supuestos o en `config/parametros.default.json`.
+
+## 5. Hallazgos con los datos de ejemplo
+
+Cifras obtenidas con `data/ejemplo/ofertas.json`, TRM de ejemplo COP 4.000, supuestos por defecto y canal MercadoLibre Clásica. Los precios de referencia se asignaron a cada oferta por término de búsqueda para este cálculo; son de ejemplo y no son precios reales de MercadoLibre.
+
+- **Ofertas de menos de USD 40 con margen negativo.** Spigen (USD 12,99): -64,29%. Anker (USD 39,99): -55,22%. Calvin Klein (USD 34,99): -14,53%. Echo Dot (USD 22,99): -5,43%. Cada envío carga al menos USD 16 fijos: flete de 1 lb más guía (USD 3 + USD 10) y seguro mínimo de USD 3. En productos baratos, esa carga se come el margen.
+- **Ofertas de más de USD 200 con impuestos cercanos al 31%.** Sony WH-1000XM5 (USD 279,99) y PlayStation 5 Slim (USD 349,99): arancel e IVA suman 30,90% del CIF, porque se aplican sobre todo el valor y no solo sobre el exceso de USD 200. Sus márgenes son -45,10% y -9,74%.
+- **Ninguna oferta llega al margen objetivo de 30%.** De las 12 ofertas de ejemplo, 7 tienen margen negativo. La mejor es DeWalt 20V (USD 99) con 20,69%, seguida de Adidas Ultraboost (9,65%), Nike Air Max 90 (6,07%), AirPods Pro (5,40%) y Galaxy Watch6 (2,64%).
+
+## 6. Pruebas
+
+- `npm test`: pruebas unitarias con `node --test`. Verificado: 146 pruebas, 146 pasan, sin red.
+- `npm run e2e`: 13 casos con Playwright contra el servidor en modo sin red, en un puerto libre. Verificado: 13/13 casos OK.
+
+El E2E requiere el paquete `playwright`, que no está en `package.json`. El script lo busca primero desde el proyecto y luego en la carpeta global de npm. También requiere el navegador que Playwright usa.
+
+## 7. Estructura de carpetas
+
+```
+compartido/    Lógica pura (motor de costos, ranking, categorías, parámetros, formato). La usan servidor y navegador.
+config/        parametros.default.json: supuestos con valor, fuente y confianza.
+data/ejemplo/  Datos de ejemplo para el modo sin red.
+data/cache/    Caché en disco (se crea sola; ignorada por git).
+fuentes/       Adaptadores de ofertas, TRM y referencia; registro.js con caché, respaldo y marca de ejemplo.
+servidor/      Servidor HTTP, rutas /api/* y archivos estáticos.
+web/           Interfaz en JavaScript sin dependencias.
+pruebas/       unit/, e2e/ y fixtures/.
+docs/          Documentación técnica.
+```
+
+Documentación técnica:
+
+- [Arquitectura](docs/arquitectura.md)
+- [Contratos](docs/contratos.md)
+- [Mapa de funcionalidades](docs/feature-map.md)

@@ -14,8 +14,8 @@ Verificado contra el código el 2026-12-03. Las comprobaciones de UI indicadas c
   - `EBAY_CLIENT_ID` y `EBAY_CLIENT_SECRET`: ambas son necesarias para activar ebay.
   - `MELI_ACCESS_TOKEN`: si existe, se envía como `Authorization` a MercadoLibre. Sin él la consulta sigue sin esa cabecera.
   - `DATOS_GOV_APP_TOKEN`: si existe, se envía como `X-App-Token` a datos.gov.co.
-- Pruebas unitarias: `npm test` -> 130 pruebas, 130 pasan, sin red (verificado).
-- Pruebas E2E: `npm run e2e` FALLA (verificado): `pruebas/e2e/` no existe y `node pruebas/e2e/correr.js` responde `MODULE_NOT_FOUND`. No hay casos E2E que documentar. Hasta que existan, la verificación de UI es manual, como se indica en cada sección.
+- Pruebas unitarias: `npm test` -> 146 pruebas, 146 pasan, sin red (verificado el 2026-12-03).
+- Pruebas E2E: `npm run e2e` -> 13 casos, 13 OK (verificado el 2026-12-03). Casos en `pruebas/e2e/app.e2e.js`; `pruebas/e2e/correr.js` arranca el servidor con `IMPORTA_SIN_RED=1` en un puerto libre. Requiere el paquete `playwright` y su navegador: no está en `package.json`; el script lo busca desde el proyecto y luego en la carpeta global de npm. Las capturas de fallo se escriben en la ruta fija `CAPTURAS` de `app.e2e.js`. Las comprobaciones marcadas como "manual" en cada sección siguen siendo manuales, salvo que un caso E2E las cubra.
 
 ## Funcionalidades
 

@@ -1,10 +1,11 @@
+import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 const BASE = process.env.E2E_URL;
-const CAPTURAS = "/tmp/claude-0/-home-user-Andres/894eea48-c77c-5f02-884c-8d8779fadcc5/scratchpad/e2e";
+const CAPTURAS = process.env.E2E_CAPTURAS ?? join(tmpdir(), "importa-co-e2e");
 mkdirSync(CAPTURAS, { recursive: true });
 
 function cargarPlaywright() {

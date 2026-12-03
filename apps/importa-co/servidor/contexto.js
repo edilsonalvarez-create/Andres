@@ -36,12 +36,25 @@ export function crearContexto({ env = {}, fetch: fetchInyectado, dirCache, ahora
     }
   }
 
+  const RECIENTE_MS = Number.isFinite(Number(env.IMPORTA_RECIENTE_MS)) && env.IMPORTA_RECIENTE_MS !== undefined && env.IMPORTA_RECIENTE_MS !== "" ? Number(env.IMPORTA_RECIENTE_MS) : 5000;
+
   function consultar(adaptador, extra = {}) {
     const clave = extra.q ? `${adaptador.id}\u0000${String(extra.q).toLowerCase()}` : adaptador.id;
-    if (enVuelo.has(clave)) return enVuelo.get(clave);
-    const p = conSemaforo(() => consultarSinDedupe(adaptador, extra)).finally(() => enVuelo.delete(clave));
-    enVuelo.set(clave, p);
-    return p;
+    const previo = enVuelo.get(clave);
+    if (previo && (previo.expira === null || previo.expira > Date.now())) return previo.p;
+    const entrada = { p: null, expira: null };
+    entrada.p = conSemaforo(() => consultarSinDedupe(adaptador, extra)).then(
+      (r) => {
+        entrada.expira = Date.now() + RECIENTE_MS;
+        return r;
+      },
+      (e) => {
+        if (enVuelo.get(clave) === entrada) enVuelo.delete(clave);
+        throw e;
+      },
+    );
+    enVuelo.set(clave, entrada);
+    return entrada.p;
   }
 
   async function consultarSinDedupe(adaptador, extra) {

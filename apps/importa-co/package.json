@@ -1,0 +1,13 @@
+{
+  "name": "importa-co",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Ofertas en EE. UU. con costo puesto y margen estimado de reventa en Colombia",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node servidor/index.js",
+    "test": "node --test pruebas/unit/",
+    "e2e": "node pruebas/e2e/correr.js"
+  }
+}

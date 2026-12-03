@@ -1,0 +1,11 @@
+{
+  "archivos_protegidos": [
+    {
+      "id": "importa-web-api",
+      "glob": ["apps/importa-co/web/api/*", "*/apps/importa-co/web/api/*"],
+      "excepto": [],
+      "mensaje": "El servidor de importa-co enruta todo /api/* a la API: un archivo en web/api/ daría 404 en el navegador. Usa web/servicios/."
+    }
+  ],
+  "desactivar": []
+}

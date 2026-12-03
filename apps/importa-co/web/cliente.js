@@ -16,6 +16,7 @@ const est = {
   catalogo: [],
   producto: { url: null, imagen: null, tienda: null },
   foto: null,
+  referenciaCop: null,
   fotoUrl: null,
   tipoManual: false,
   codigo: codigoCotizacion(),
@@ -147,10 +148,14 @@ function pintarResultado() {
     poner(cuerpo, cabecera, h('p', { class: 'aviso' }, 'No pudimos obtener la tasa de cambio de hoy. Envíanos el producto y te cotizamos por chat.'), botonEnviar(f, null));
     return;
   }
+  const comparacion = est.referenciaCop
+    ? h('p', { class: 'nota', 'data-campo': 'referencia-cop' }, `En ${est.referenciaCop.tienda} (Colombia) lo venden a ${formatearCop(est.referenciaCop.valor)}.`)
+    : null;
   if (!f.precioUsd) {
     const falta = [!f.nombre ? 'el nombre' : null, 'el precio en dólares que ves en la tienda'].filter(Boolean).join(' y ');
     poner(cuerpo, cabecera,
       h('p', { class: 'aviso', 'data-campo': 'falta-precio' }, `Para darte el precio al instante escribe ${falta} en el formulario. Si no lo tienes, pídenos la cotización por chat.`),
+      comparacion,
       botonEnviar(f, null));
     return;
   }
@@ -172,6 +177,11 @@ function pintarResultado() {
       h('li', null, 'Incluye el producto, el envío a Colombia, los impuestos de importación y nuestra gestión.'),
       entrega ? h('li', null, `Entrega estimada: ${entrega}.`) : null,
       h('li', null, `Calculado con la TRM de hoy: ${formatearTrm(est.trm.valor).texto}.`)),
+    est.referenciaCop
+      ? h('p', { class: 'ahorro', 'data-campo': 'referencia-cop' }, est.referenciaCop.valor > cot.precioUnitarioCop
+        ? `Ahorras ${formatearCop(est.referenciaCop.valor - cot.precioUnitarioCop)} frente a ${est.referenciaCop.tienda} (${formatearCop(est.referenciaCop.valor)}).`
+        : `En ${est.referenciaCop.tienda} (Colombia) está a ${formatearCop(est.referenciaCop.valor)}.`)
+      : null,
     avisos.length ? h('ul', { class: 'avisos' }, avisos.map((a) => h('li', null, a))) : null,
     h('p', { class: 'nota' }, `Cotización ${est.codigo}. Peso estimado ${Math.round((f.categoria?.pesoLb ?? 3) * f.cantidad * 10) / 10} lb; si el producto pesa más, te avisamos antes de comprarlo.`),
     botonEnviar(f, cot));
@@ -313,9 +323,11 @@ async function analizarFoto(archivo) {
       } else {
         autoTipo();
       }
-      estado.textContent = p.precioUsd
-        ? 'Leímos la foto. Revisa el nombre y el precio antes de enviar.'
-        : 'Reconocimos el producto, pero no vemos el precio en la foto. Escríbelo en dólares.';
+      est.referenciaCop = p.precioCop ? { valor: p.precioCop, tienda: p.tienda || 'una tienda en Colombia' } : null;
+      if (p.precioUsd) estado.textContent = 'Leímos la foto. Revisa el nombre y el precio antes de enviar.';
+      else if (p.precioCop) estado.textContent = `Esta captura es de ${est.referenciaCop.tienda} en Colombia (${formatearCop(p.precioCop)}). Para traerlo de EE. UU. escribe el precio en dólares o pega el link de una tienda de EE. UU.; te mostramos cuánto ahorras.`;
+      else if (p.otraMoneda) estado.textContent = 'El precio de la foto no está en dólares. Escribe el precio en dólares de la tienda de EE. UU.';
+      else estado.textContent = 'Reconocimos el producto, pero no vemos el precio en la foto. Escríbelo en dólares.';
     }
   } catch (e) {
     if (est.foto === archivo) estado.textContent = MENSAJES_FOTO[e.codigo] ?? 'No pudimos leer la foto. Escribe el nombre y el precio.';
@@ -332,6 +344,7 @@ function onFoto(e) {
   if (est.fotoUrl) URL.revokeObjectURL(est.fotoUrl);
   est.foto = null;
   est.fotoUrl = null;
+  est.referenciaCop = null;
   if (archivo) {
     if (!archivo.type.startsWith('image/') || archivo.size > MAX_FOTO_BYTES) {
       anunciar('La foto debe ser una imagen de máximo 8 MB.');

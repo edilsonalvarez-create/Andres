@@ -10,7 +10,7 @@ import { crearCache } from "../../fuentes/comun/cache.js";
 
 const CLAVE = "sk-ant-prueba-secreta";
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
-const RESPUESTA = { es_producto: true, nombre: "Air Force 1 '07", marca: "Nike", precio_usd: 115, tienda: "Nike", categoria: "calzado", detalles: "Talla 10" };
+const RESPUESTA = { es_producto: true, nombre: "Air Force 1 '07", marca: "Nike", precio: 115, moneda: "USD", tienda: "Nike", categoria: "calzado", detalles: "Talla 10" };
 
 function apiFalsa(datos = RESPUESTA, { status = 200, stop = "end_turn" } = {}) {
   const llamadas = [];
@@ -25,7 +25,7 @@ function apiFalsa(datos = RESPUESTA, { status = 200, stop = "end_turn" } = {}) {
 test("productoDeFoto envía la imagen con salida JSON estricta y normaliza la respuesta", async () => {
   const { fetch, llamadas } = apiFalsa();
   const r = await productoDeFoto({ base64: PNG, tipo: "image/png", apiKey: CLAVE, categorias: ["calzado", "otros"], fetch });
-  assert.deepEqual(r, { esProducto: true, nombre: "Air Force 1 '07", marca: "Nike", precioUsd: 115, tienda: "Nike", categoria: "calzado", detalles: "Talla 10" });
+  assert.deepEqual(r, { esProducto: true, nombre: "Air Force 1 '07", marca: "Nike", precioUsd: 115, precioCop: null, otraMoneda: false, tienda: "Nike", categoria: "calzado", detalles: "Talla 10" });
   const { url, init, cuerpo } = llamadas[0];
   assert.equal(url, "https://api.anthropic.com/v1/messages");
   assert.equal(init.headers["x-api-key"], CLAVE);
@@ -50,10 +50,17 @@ test("productoDeFoto: modelo configurable y errores tipificados", async () => {
 });
 
 test("normalizarRespuesta descarta precios y categorias invalidas", () => {
-  const r = normalizarRespuesta({ ...RESPUESTA, precio_usd: -3, categoria: "inventada" }, ["calzado"]);
+  const r = normalizarRespuesta({ ...RESPUESTA, precio: -3, categoria: "inventada" }, ["calzado"]);
   assert.equal(r.precioUsd, null);
   assert.equal(r.categoria, null);
-  assert.equal(normalizarRespuesta({ ...RESPUESTA, precio_usd: 19.999 }).precioUsd, 20);
+  assert.equal(normalizarRespuesta({ ...RESPUESTA, precio: 19.999 }).precioUsd, 20);
+  const cop = normalizarRespuesta({ ...RESPUESTA, precio: 2172513, moneda: "COP" });
+  assert.equal(cop.precioUsd, null);
+  assert.equal(cop.precioCop, 2172513);
+  const eur = normalizarRespuesta({ ...RESPUESTA, precio: 99, moneda: "OTRA" });
+  assert.equal(eur.precioUsd, null);
+  assert.equal(eur.otraMoneda, true);
+  assert.equal(normalizarRespuesta({ ...RESPUESTA, precio: 250000, moneda: "USD" }).precioUsd, null);
   const noProducto = normalizarRespuesta({ ...RESPUESTA, es_producto: false });
   assert.equal(noProducto.esProducto, false);
   assert.equal(noProducto.nombre, null);

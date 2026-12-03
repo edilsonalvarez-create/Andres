@@ -154,6 +154,25 @@ await caso("Cliente: con lectura de fotos activa, la foto llena nombre, precio y
   afirmar(/Revisa el nombre y el precio/.test(await page.locator("#foto-estado").textContent()), "sin mensaje de foto leída");
 });
 
+await caso("Cliente: captura de tienda colombiana explica el precio en pesos y muestra el ahorro", async (page) => {
+  await page.route("**/api/tienda", async (r) => {
+    const real = await (await r.fetch()).json();
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...real, leerFotos: true }) });
+  });
+  await page.route("**/api/cotizacion/foto", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ esProducto: true, nombre: "Consola Switch 2 Bundle + Mario Kart World", marca: "Nintendo", precioUsd: null, precioCop: 2172513, otraMoneda: false, tienda: "Mercado Libre", categoria: "consola", detalles: "Color: Negro" }) }));
+  await abrir(page);
+  await page.setInputFiles("#foto", { name: "meli.png", mimeType: "image/png", buffer: PNG });
+  await page.waitForFunction(() => /Mercado Libre en Colombia/.test(document.querySelector("#foto-estado").textContent));
+  afirmar((await page.inputValue("#precio")) === "", "llenó el precio en dólares con pesos");
+  afirmar((await page.inputValue("#tipo")) === "consola", "no tomó la categoría");
+  afirmar(/2\.172\.513/.test(await page.locator('[data-campo="referencia-cop"]').textContent()), "no muestra el precio de referencia");
+  await page.fill("#precio", "200");
+  await page.waitForSelector('[data-campo="precio-cotizado"]');
+  afirmar(/Ahorras/.test(await page.locator('[data-campo="referencia-cop"]').textContent()), "no muestra el ahorro");
+  await page.fill("#precio", "900");
+  await page.waitForFunction(() => /está a/.test(document.querySelector('[data-campo="referencia-cop"]').textContent));
+});
+
 await caso("Cliente: si el lector de fotos falla, pide nombre y precio", async (page) => {
   await page.route("**/api/tienda", async (r) => {
     const real = await (await r.fetch()).json();

@@ -13,12 +13,13 @@ function esquema(categorias) {
       es_producto: { type: "boolean" },
       nombre: nulable("string"),
       marca: nulable("string"),
-      precio_usd: nulable("number"),
+      precio: nulable("number"),
+      moneda: { anyOf: [{ type: "string", enum: ["USD", "COP", "OTRA"] }, { type: "null" }] },
       tienda: nulable("string"),
       categoria: categorias.length ? { anyOf: [{ type: "string", enum: categorias }, { type: "null" }] } : nulable("string"),
       detalles: nulable("string"),
     },
-    required: ["es_producto", "nombre", "marca", "precio_usd", "tienda", "categoria", "detalles"],
+    required: ["es_producto", "nombre", "marca", "precio", "moneda", "tienda", "categoria", "detalles"],
     additionalProperties: false,
   };
 }
@@ -27,7 +28,8 @@ function instrucciones(categorias) {
   return [
     "Analiza la foto o captura de pantalla de un producto que un cliente en Colombia quiere comprar en una tienda de Estados Unidos.",
     "Devuelve el nombre comercial del producto en el idioma en que aparece, incluyendo modelo, tamaño o presentación si se ven.",
-    "precio_usd: solo el precio de venta en dólares estadounidenses que se vea claramente en la imagen (el precio actual, no el tachado ni el precio por unidad de medida). Si no hay precio visible o no está en USD, devuelve null. No lo estimes.",
+    "precio: el precio de venta actual que se vea claramente en la imagen (no el tachado, ni cuotas, ni con cupón, ni precio por unidad de medida), como número sin separadores. Si no hay precio visible, null. No lo estimes.",
+    "moneda: USD si el precio está en dólares estadounidenses (tiendas de EE. UU., formato como $19.99 o $1,299.00). COP si está en pesos colombianos (tiendas o sitios de Colombia como Mercado Libre Colombia, Falabella o Éxito; formato con puntos de miles como $ 2.172.513). OTRA para cualquier otra moneda. null si no hay precio. Ojo: un precio de $ 2.172.513 son 2172513 pesos, no dólares.",
     "tienda: el nombre de la tienda si se reconoce (Amazon, Walmart, Nike, etc.), si no null.",
     categorias.length ? `categoria: elige una de: ${categorias.join(", ")}. Usa "otros" si ninguna aplica.` : "categoria: una palabra que describa el tipo de producto.",
     "detalles: talla, color o variante seleccionada si se ven, si no null.",
@@ -41,8 +43,9 @@ function texto(v, max) {
 }
 
 export function normalizarRespuesta(datos, categorias = []) {
-  const precio = typeof datos?.precio_usd === "number" && Number.isFinite(datos.precio_usd) && datos.precio_usd > 0 && datos.precio_usd < 100000
-    ? Math.round(datos.precio_usd * 100) / 100 : null;
+  const valor = typeof datos?.precio === "number" && Number.isFinite(datos.precio) && datos.precio > 0 ? datos.precio : null;
+  const precio = valor !== null && datos.moneda === "USD" && valor < 100000 ? Math.round(valor * 100) / 100 : null;
+  const precioCop = valor !== null && datos.moneda === "COP" && valor >= 1000 && valor < 1e10 ? Math.round(valor) : null;
   const categoria = typeof datos?.categoria === "string" && (!categorias.length || categorias.includes(datos.categoria)) ? datos.categoria : null;
   const esProducto = datos?.es_producto !== false;
   return {
@@ -50,6 +53,8 @@ export function normalizarRespuesta(datos, categorias = []) {
     nombre: esProducto ? texto(datos?.nombre, 300) : null,
     marca: esProducto ? texto(datos?.marca, 80) : null,
     precioUsd: esProducto ? precio : null,
+    precioCop: esProducto ? precioCop : null,
+    otraMoneda: esProducto && valor !== null && datos.moneda === "OTRA",
     tienda: esProducto ? texto(datos?.tienda, 60) : null,
     categoria: esProducto ? categoria : null,
     detalles: esProducto ? texto(datos?.detalles, 200) : null,

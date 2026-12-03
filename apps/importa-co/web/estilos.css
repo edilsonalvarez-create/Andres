@@ -157,6 +157,7 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--acento); }
 .resultado-cab { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: start; }
 .producto-img-grande { width: 120px; height: 120px; }
 .precio-final { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 8px; background: var(--pos-fondo); color: var(--pos); }
+.ahorro { margin: 8px 0 0; font-weight: 600; color: var(--pos); }
 .precio-final strong { font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .precio-final .total { color: var(--texto); }
 .incluye, .avisos { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }

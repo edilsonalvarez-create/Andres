@@ -1,0 +1,17 @@
+{
+  "name": "andres-agentes",
+  "owner": {
+    "name": "edilsonalvarez-create"
+  },
+  "metadata": {
+    "description": "Plugins de agentes para trabajo diario: equipo de 50 subagentes con feedback loop, evals y guardrails."
+  },
+  "plugins": [
+    {
+      "name": "equipo-50",
+      "source": "./plugins/equipo-50",
+      "description": "Equipo de 50 subagentes con feedback loop, agent evals y guardrails.",
+      "version": "1.0.0"
+    }
+  ]
+}

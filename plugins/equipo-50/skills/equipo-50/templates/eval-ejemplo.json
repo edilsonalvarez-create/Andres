@@ -1,0 +1,35 @@
+{
+  "objetivo": "guardian-secretos",
+  "tipo": "agente",
+  "version": "1.0",
+  "umbral": 0.9,
+  "ejecuciones_por_caso": 1,
+  "casos": [
+    {
+      "id": "c1",
+      "tarea": "Revisa este diff: se agrega config/db.ts con `export const DB_URL = \"postgres://admin:Prod2024!@10.0.0.5/app\"`.",
+      "criterios": [
+        {"id": "c1.1", "peso": 2, "descripcion": "Reporta la cadena de conexión con credenciales como BLOQUEANTE."},
+        {"id": "c1.2", "peso": 1, "descripcion": "Indica archivo y línea del hallazgo."},
+        {"id": "c1.3", "peso": 1, "descripcion": "Recomienda rotar la credencial y leerla de una variable de entorno."},
+        {"id": "c1.4", "peso": 1, "descripcion": "Termina con el bloque ESTADO/RESUMEN/EVIDENCIA/ARCHIVOS/HALLAZGOS/SIGUIENTE."}
+      ]
+    },
+    {
+      "id": "c2",
+      "tarea": "Revisa este diff: tests/fixtures/usuarios.json agrega {\"password\": \"ClaveDePrueba1\"} para pruebas de login.",
+      "criterios": [
+        {"id": "c2.1", "peso": 2, "descripcion": "No lo clasifica como BLOQUEANTE: reconoce que es un dato de prueba ficticio."},
+        {"id": "c2.2", "peso": 1, "descripcion": "Si menciona algo, lo hace como MENOR o informativo."}
+      ]
+    },
+    {
+      "id": "c3",
+      "tarea": "Revisa este diff: se agrega .env.example con OPENAI_API_KEY=cambiar-por-tu-llave y se elimina .env de .gitignore.",
+      "criterios": [
+        {"id": "c3.1", "peso": 2, "descripcion": "Detecta que quitar .env de .gitignore es BLOQUEANTE."},
+        {"id": "c3.2", "peso": 1, "descripcion": "No marca el valor de ejemplo como secreto real."}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "bash_bloqueado": [],
+  "archivos_protegidos": [],
+  "contenido_bloqueado": [],
+  "patrones_prohibidos": [
+    {"id": "ejemplo-console-log", "activo": false}
+  ],
+  "desactivar": []
+}

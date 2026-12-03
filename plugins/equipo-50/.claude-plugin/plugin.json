@@ -1,0 +1,9 @@
+{
+  "name": "equipo-50",
+  "version": "1.0.0",
+  "description": "Equipo de 50 subagentes con feedback loop, agent evals y guardrails para trabajar en paralelo sin supervisar cada paso.",
+  "author": {
+    "name": "edilsonalvarez-create"
+  },
+  "keywords": ["agentes", "multi-agente", "evals", "guardrails", "qa"]
+}

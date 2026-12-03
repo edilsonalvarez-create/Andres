@@ -1,0 +1,30 @@
+{
+  "bash_bloqueado": [
+    {"id": "push-force", "regex": "git\\s+push\\b.*(--force(?!-with-lease)|\\s-f\\b)", "mensaje": "Push forzado prohibido. Usa --force-with-lease solo en tu propia rama o crea un commit nuevo."},
+    {"id": "no-verify", "regex": "--no-verify\\b", "mensaje": "Saltarse hooks de git con --no-verify está prohibido. Corrige lo que el hook reporta."},
+    {"id": "rm-raiz", "regex": "rm\\s+-[a-zA-Z]*r[a-zA-Z]*f?[a-zA-Z]*\\s+(/|~|\\$HOME|\\*)(\\s|$)", "mensaje": "Borrado recursivo de raíz, home o comodín global prohibido."},
+    {"id": "reset-hard", "regex": "git\\s+reset\\s+--hard", "mensaje": "git reset --hard descarta trabajo. Usa git stash o pide aprobación humana."},
+    {"id": "drop-sql", "regex": "(?i)\\b(drop\\s+(database|schema|table)|truncate\\s+table)\\b", "mensaje": "Operación SQL destructiva. Escribe una migración reversible y pide aprobación."},
+    {"id": "curl-sh", "regex": "(curl|wget)[^|]*\\|\\s*(sudo\\s+)?(ba|z)?sh\\b", "mensaje": "Ejecutar scripts remotos directamente está prohibido. Descarga, revisa y luego ejecuta."},
+    {"id": "chmod-777", "regex": "chmod\\s+(-R\\s+)?777", "mensaje": "Permisos 777 prohibidos. Usa el mínimo necesario."}
+  ],
+  "archivos_protegidos": [
+    {"id": "env", "glob": ["**/.env", "**/.env.*", ".env", ".env.*"], "excepto": ["*.example", "*.sample", "*.template"], "mensaje": "No se editan archivos .env. Usa .env.example con valores ficticios."},
+    {"id": "llaves", "glob": ["**/*.pem", "**/*.key", "**/id_rsa*", "**/id_ed25519*", "*.pem", "*.key", "id_rsa*", "id_ed25519*"], "excepto": [], "mensaje": "No se escriben llaves privadas en el repositorio."},
+    {"id": "lockfiles", "glob": ["**/package-lock.json", "**/pnpm-lock.yaml", "**/yarn.lock", "**/poetry.lock", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "poetry.lock"], "excepto": [], "mensaje": "Los lockfiles se regeneran con el gestor de paquetes, no se editan a mano."}
+  ],
+  "contenido_bloqueado": [
+    {"id": "aws-key", "regex": "AKIA[0-9A-Z]{16}", "mensaje": "Llave de AWS detectada. Usa variables de entorno o un gestor de secretos."},
+    {"id": "llave-privada", "regex": "-----BEGIN ([A-Z]+ )?PRIVATE KEY-----", "mensaje": "Llave privada detectada en el contenido."},
+    {"id": "token-github", "regex": "\\bgh[pousr]_[A-Za-z0-9]{36,}\\b", "mensaje": "Token de GitHub detectado."},
+    {"id": "token-slack", "regex": "\\bxox[abprs]-[A-Za-z0-9-]{10,}", "mensaje": "Token de Slack detectado."},
+    {"id": "token-anthropic-openai", "regex": "\\bsk-(ant-)?[A-Za-z0-9_-]{20,}", "mensaje": "API key de proveedor de IA detectada."},
+    {"id": "secreto-literal", "regex": "(?i)\\b(password|passwd|contrasena|contraseña|secret|api_?key|access_?token|client_?secret)\\b[\"']?\\s*[:=]\\s*[\"'][^\"'\\s${}<>]{8,}[\"']", "mensaje": "Secreto en texto plano. Léelo de una variable de entorno.", "excepto_archivos": ["*test*", "*spec*", "*fixture*", "*mock*", "*.md"]}
+  ],
+  "patrones_prohibidos": [
+    {"id": "ejemplo-useeffect", "activo": false, "archivos": ["*.tsx", "*.jsx"], "regex": "\\buseEffect\\s*\\(", "mensaje": "useEffect está prohibido en este proyecto. Usa el patrón de datos definido por el arquitecto."},
+    {"id": "ejemplo-console-log", "activo": false, "archivos": ["*.ts", "*.tsx", "*.js", "*.jsx"], "regex": "console\\.log\\(", "mensaje": "console.log no se integra. Usa el logger del proyecto."},
+    {"id": "ejemplo-print", "activo": false, "archivos": ["*.py"], "regex": "^\\s*print\\(", "mensaje": "print no se integra. Usa logging."}
+  ],
+  "desactivar": []
+}

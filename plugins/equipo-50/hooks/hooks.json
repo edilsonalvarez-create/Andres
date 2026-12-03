@@ -1,0 +1,17 @@
+{
+  "description": "Guardrails del Equipo 50: bloquean comandos peligrosos, secretos y patrones prohibidos antes de ejecutarse.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/guardrails.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

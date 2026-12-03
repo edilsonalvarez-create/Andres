@@ -1,0 +1,3 @@
+__pycache__/
+*.pyc
+.equipo50/guardrails.log.jsonl

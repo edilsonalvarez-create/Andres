@@ -2,7 +2,7 @@ import { h, vaciar, urlSegura } from './dom.js';
 import { resolverValores } from '/compartido/parametros/parametros.js';
 import { estimarPeso } from '/compartido/categorias/categorias.js';
 import { formatearCop, formatearTrm } from '/compartido/formato/formato.js';
-import { cotizarProducto, codigoCotizacion, enlaceWhatsapp } from '/compartido/cotizacion/cotizacion.js';
+import { cotizarProducto, codigoCotizacion, enlaceWhatsapp, extraerUrl } from '/compartido/cotizacion/cotizacion.js';
 import * as api from './servicios/cliente.js';
 
 const MAX_FOTO_BYTES = 8 * 1024 * 1024;
@@ -147,8 +147,9 @@ function pintarResultado() {
     return;
   }
   if (!f.precioUsd) {
+    const falta = [!f.nombre ? 'el nombre' : null, 'el precio en dólares que ves en la tienda'].filter(Boolean).join(' y ');
     poner(cuerpo, cabecera,
-      h('p', { class: 'nota' }, 'Escribe el precio en dólares para ver el valor puesto en Colombia, o pídenos la cotización por chat.'),
+      h('p', { class: 'aviso', 'data-campo': 'falta-precio' }, `Para darte el precio al instante escribe ${falta} en el formulario. Si no lo tienes, pídenos la cotización por chat.`),
       botonEnviar(f, null));
     return;
   }
@@ -195,21 +196,35 @@ function cotizarActual() {
 
 const MENSAJES_LINK = {
   tienda_no_soportada: 'Esa tienda no está en nuestra lista. Sube una foto y escribe el precio.',
-  url_invalida: 'Revisa el link: debe empezar por https://',
+  url_invalida: 'No encontramos un link válido. Copia la dirección completa del producto (por ejemplo https://www.amazon.com/...).',
   tienda_no_responde: 'La tienda no respondió. Escribe el nombre y el precio, o sube una foto.',
   tienda_bloquea: 'Esta tienda no deja leer sus productos automáticamente. Escribe el nombre y el precio, o sube una foto.',
   sin_datos: 'No pudimos leer el producto. Escribe el nombre y el precio.',
   sin_red: 'Sin conexión con la tienda. Escribe el nombre y el precio.',
 };
 
+let ultimoLeido = null;
+
 async function leerLink() {
-  const url = $('#link').value.trim();
+  const campo = $('#link');
   const estado = $('#link-estado');
   const btn = $('#btn-leer');
-  if (!url) {
-    estado.textContent = 'Pega primero el link del producto.';
+  const texto = campo.value.trim();
+  if (!texto) {
+    estado.textContent = est.foto
+      ? 'Con la foto ya puedes cotizar: escribe abajo el nombre y el precio en dólares. El link es opcional.'
+      : 'Pega primero el link del producto.';
+    if (est.foto) enfocarFaltante();
     return;
   }
+  const url = extraerUrl(texto);
+  if (!url) {
+    estado.textContent = MENSAJES_LINK.url_invalida;
+    return;
+  }
+  campo.value = url;
+  if (btn.getAttribute('aria-disabled') === 'true') return;
+  ultimoLeido = url;
   btn.setAttribute('aria-disabled', 'true');
   btn.textContent = 'Leyendo…';
   estado.textContent = 'Consultando la tienda…';
@@ -233,6 +248,19 @@ async function leerLink() {
   }
 }
 
+function enfocarFaltante() {
+  const f = leerFormulario();
+  const campo = !f.nombre ? $('#nombre') : !f.precioUsd ? $('#precio') : null;
+  campo?.focus();
+}
+
+function leerAlPegar() {
+  setTimeout(() => {
+    const url = extraerUrl($('#link').value);
+    if (url && url !== ultimoLeido) leerLink();
+  }, 0);
+}
+
 function onFoto(e) {
   const archivo = e.target.files?.[0] ?? null;
   if (est.fotoUrl) URL.revokeObjectURL(est.fotoUrl);
@@ -248,6 +276,7 @@ function onFoto(e) {
     }
   }
   pintarResultado();
+  if (est.foto) enfocarFaltante();
 }
 
 function textoDisponibilidad(p) {
@@ -320,6 +349,8 @@ async function iniciar() {
 
   $('#btn-leer').addEventListener('click', leerLink);
   $('#link').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); leerLink(); } });
+  $('#link').addEventListener('paste', leerAlPegar);
+  $('#link').addEventListener('change', leerAlPegar);
   $('#foto').addEventListener('change', onFoto);
   $('#nombre').addEventListener('input', () => { autoTipo(); pintarResultado(); });
   $('#tipo').addEventListener('change', () => { est.tipoManual = true; pintarResultado(); });

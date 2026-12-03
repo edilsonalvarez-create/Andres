@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { resolverValores } from "../../compartido/parametros/parametros.js";
 import { calcularCosto } from "../../compartido/motor/costos.js";
-import { cotizarProducto, codigoCotizacion, enlaceWhatsapp } from "../../compartido/cotizacion/cotizacion.js";
+import { cotizarProducto, codigoCotizacion, enlaceWhatsapp, extraerUrl } from "../../compartido/cotizacion/cotizacion.js";
 import { extraerProducto, tiendaPermitida, nombreTienda, productoDeLink } from "../../fuentes/cotizacion/producto.js";
 import { normalizarCatalogo, catalogo } from "../../servidor/rutas/catalogo.js";
 import { whatsappValido, tienda } from "../../servidor/rutas/tienda.js";
@@ -130,4 +130,27 @@ test("extraerProducto: pagina anti-robots se marca como bloqueada", () => {
   const p = extraerProducto("<html><head><title>Robot or human?</title></head></html>", "https://www.walmart.com/blocked?x=1");
   assert.equal(p.bloqueado, true);
   assert.equal(p.titulo, null);
+});
+
+test("extraerUrl: toma el link de un texto compartido, agrega https y quita puntuacion final", () => {
+  assert.equal(extraerUrl("CeraVe Hydrating Facial Cleanser https://a.co/d/6x2Yh1Z"), "https://a.co/d/6x2Yh1Z");
+  assert.equal(extraerUrl("Mira esto en Amazon:\nhttps://www.amazon.com/dp/B01MSSDEPK)."), "https://www.amazon.com/dp/B01MSSDEPK");
+  assert.equal(extraerUrl("www.amazon.com/dp/B01MSSDEPK"), "https://www.amazon.com/dp/B01MSSDEPK");
+  assert.equal(extraerUrl("amazon.com/dp/B01MSSDEPK"), "https://amazon.com/dp/B01MSSDEPK");
+  assert.equal(extraerUrl("http://www.nike.com/t/air-max-90"), "https://www.nike.com/t/air-max-90");
+  assert.equal(extraerUrl("tenis nike talla 42"), null);
+  assert.equal(extraerUrl(""), null);
+});
+
+test("ruta de cotizacion acepta texto compartido y links sin https", async () => {
+  const app = {
+    env: {},
+    cache: crearCache({ dir: mkdtempSync(join(tmpdir(), "cot-")) }),
+    conLimite: (fn) => fn(),
+    fetch: async () => new Response(fx("metas.html"), { status: 200, headers: { "content-type": "text/html" } }),
+  };
+  const r = await productoCotizacion(app, new URLSearchParams({ url: "Mira estos tenis www.nike.com/t/air-max-90" }));
+  assert.equal(r.cuerpo.motivo, undefined);
+  assert.equal(r.cuerpo.precioUsd, 130);
+  assert.equal((await productoCotizacion(app, new URLSearchParams({ url: "sin link" }))).cuerpo.motivo, "url_invalida");
 });

@@ -105,10 +105,31 @@ await caso("Cliente: foto sin precio pide cotización por chat", async (page) =>
   await page.waitForSelector(".resultado-cab img[src^='blob:']");
   const btn = page.locator('[data-accion="enviar-cotizacion"]');
   afirmar((await btn.textContent()).includes("Pedir cotización"), "botón incorrecto sin precio");
+  afirmar(await page.locator('[data-campo="falta-precio"]').isVisible(), "no indica que falta nombre y precio");
+  afirmar(await page.evaluate(() => document.activeElement?.id === "nombre"), "no enfoca el nombre tras subir la foto");
+  await page.click("#btn-leer");
+  afirmar(/link es opcional/.test(await page.locator("#link-estado").textContent()), "Leer sin link con foto no orienta al cliente");
   await page.fill("#nombre", "Tenis Nike Air Max 90 talla 42");
   await page.fill("#precio", "130");
   await page.waitForSelector('[data-campo="precio-cotizado"]');
   afirmar((await page.inputValue("#tipo")) === "calzado", "no estimó calzado");
+});
+
+await caso("Cliente: pegar el texto de Compartir lee el producto sin pulsar el botón", async (page) => {
+  let pedido = null;
+  await page.route("**/api/cotizacion/producto?*", (r) => { pedido = new URL(r.request().url()).searchParams.get("url"); r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(PRODUCTO) }); });
+  await abrir(page);
+  await page.focus("#link");
+  await page.evaluate(() => {
+    const dt = new DataTransfer();
+    dt.setData("text/plain", "Mira esto en Amazon: www.amazon.com/dp/B01MSSDEPK");
+    const campo = document.querySelector("#link");
+    campo.value = dt.getData("text/plain");
+    campo.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true }));
+  });
+  await page.waitForSelector('[data-campo="precio-cotizado"]');
+  afirmar(pedido === "https://www.amazon.com/dp/B01MSSDEPK", `link enviado incorrecto: ${pedido}`);
+  afirmar((await page.inputValue("#link")) === "https://www.amazon.com/dp/B01MSSDEPK", "no limpia el link en el campo");
 });
 
 await caso("Cliente: tienda no soportada muestra mensaje claro", async (page) => {

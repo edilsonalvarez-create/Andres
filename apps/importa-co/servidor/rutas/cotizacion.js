@@ -1,12 +1,14 @@
 import { ok } from "../respuestas.js";
 import { tiendaPermitida, productoDeLink } from "../../fuentes/registro.js";
+import { extraerUrl } from "../../compartido/cotizacion/cotizacion.js";
 
 const TTL_MS = 6 * 60 * 60 * 1000;
 const MAX_URL = 2000;
 
 export async function productoCotizacion(app, params) {
-  const url = String(params.get("url") ?? "").trim();
-  if (!url || url.length > MAX_URL || !/^https:\/\//i.test(url)) return ok({ url, titulo: null, precioUsd: null, imagen: null, tienda: null, motivo: "url_invalida" });
+  const crudo = String(params.get("url") ?? "").trim();
+  const url = crudo.length > MAX_URL ? null : extraerUrl(crudo);
+  if (!url) return ok({ url: crudo, titulo: null, precioUsd: null, imagen: null, tienda: null, motivo: "url_invalida" });
   if (!tiendaPermitida(url)) return ok({ url, titulo: null, precioUsd: null, imagen: null, tienda: null, motivo: "tienda_no_soportada" });
   if (app.env.IMPORTA_SIN_RED === "1") return ok({ url, titulo: null, precioUsd: null, imagen: null, tienda: null, motivo: "sin_red" });
   const clave = `cotizacion\u0000${url}`;

@@ -1,4 +1,4 @@
-import * as api from './api/cliente.js';
+import * as api from './servicios/cliente.js';
 import * as almacen from './almacen/local.js';
 import { h, vaciar } from './dom.js';
 import { aplicarAjustes, resolverValores } from '/compartido/parametros/parametros.js';
@@ -37,7 +37,7 @@ const sinResultado = new Set();
 
 const RUIDO = new Set(['for', 'with', 'and', 'the', 'of', 'by', 'in', 'to', 'a', 'an', 'new', 'mens', 'men', 'womens', 'women', 'kids', 'pack', 'set', 'bundle',
   'black', 'white', 'blue', 'red', 'green', 'gray', 'grey', 'silver', 'gold', 'pink', 'purple', 'orange', 'yellow', 'brown', 'beige', 'navy', 'midnight', 'starlight',
-  'free', 'shipping', 'after', 'off', 'sale', 'deal', 'save', 'only', 'wireless', 'bluetooth', 'edition']);
+  'free', 'shipping', 'after', 'off', 'sale', 'deal', 'save', 'only', 'wireless', 'bluetooth', 'edition', 'inch', 'inches']);
 const TAM = /^\d+(\.\d+)?(oz|inch|in|mm|cm|ml|l|lb|lbs|pk|ct|count|pack|qt|ft|w|v)$/;
 
 export function consultaDesdeTitulo(titulo) {
@@ -106,11 +106,12 @@ function pintarOportunidades(filas) {
   const positivos = conMargen.filter((f) => f.desglose.margenPct > 0).length;
   const bajo = conMargen.filter((f) => f.desglose.margenPct < objetivo).length;
   const mejor = [...conMargen].sort((a, b) => b.desglose.margenPct - a.desglose.margenPct)[0];
-  el.append(
+  el.append(...[
     h('span', { 'data-resumen': 'positivos' }, 'Con margen positivo: ', h('strong', null, positivos), ` de ${conMargen.length} con referencia`),
     h('span', { 'data-resumen': 'bajo-objetivo' }, `Por debajo del margen objetivo (${objetivo}%): `, h('strong', null, bajo)),
     mejor ? h('span', { 'data-resumen': 'mejor' }, 'Mejor oportunidad: ', h('strong', null, mejor.oferta.titulo), ` (margen ${formatearPct(mejor.desglose.margenPct)}, utilidad ${formatearCop(mejor.desglose.utilidadCop)})`) : null,
-    pendientes ? h('span', { 'data-resumen': 'pendientes' }, `Buscando referencias: ${pendientes} pendientes`) : null);
+    pendientes ? h('span', { 'data-resumen': 'pendientes' }, `Buscando referencias: ${pendientes} pendientes`) : null,
+  ].filter(Boolean));
 }
 
 let timerDiferido = null;

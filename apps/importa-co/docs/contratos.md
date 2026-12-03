@@ -141,7 +141,7 @@ Todas las respuestas `application/json; charset=utf-8`. Error: `{ "error": { "co
 ```
 Sin red: mismo esquema con `"origen": "ejemplo"`, `"fuente": "datos.gov.co (ejemplo)"`.
 
-`GET /api/referencia?q=<texto>` -> `q` obligatorio, 2..120 caracteres tras trim, si no 400 `q_invalido`. 200:
+`GET /api/referencia?q=<texto>` -> `q` obligatorio, 2..100 caracteres tras trim, si no 400 `q_invalido`. 200:
 ```json
 { "q": "sony wh-1000xm5", "precioCop": 1299900, "n": 18,
   "muestras": [ { "titulo": "Audífonos Sony WH-1000XM5", "precioCop": 1299900, "url": "https://articulo.mercadolibre.com.co/MCO-..." } ],

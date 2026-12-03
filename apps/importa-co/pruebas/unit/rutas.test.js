@@ -98,7 +98,7 @@ test("/api/estado marca no configuradas sin filtrar secretos", async () => {
 });
 
 test("/api/referencia valida q", async () => {
-  for (const q of ["", "a", "x".repeat(121), "%00%00"]) {
+  for (const q of ["", "a", "x".repeat(101), "%00%00"]) {
     const r = await json(base, `/api/referencia?q=${q}`);
     assert.equal(r.status, 400, q);
     assert.equal(r.cuerpo.error.codigo, "q_invalido");

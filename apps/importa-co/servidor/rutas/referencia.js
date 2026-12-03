@@ -1,7 +1,7 @@
 import { error, ok } from "../respuestas.js";
 
 export const Q_MIN = 2;
-export const Q_MAX = 120;
+export const Q_MAX = 100;
 
 export function validarQ(q) {
   if (typeof q !== "string") return null;

@@ -194,7 +194,7 @@ await caso("B4: oferta sin referencia muestra 'Sin referencia' y 'Precio mínimo
   await page.route("**/api/referencia**", async (r) => {
     if (atendidas++ === 0) {
       const q = new URL(r.request().url()).searchParams.get("q");
-      return r.fulfill({ json: { q, precioCop: null, n: 0, muestras: [], origen: "ninguno", motivo: "sin_resultados" } });
+      return r.fulfill({ json: { q, precioCop: null, n: 0, muestras: [], origen: "ninguno" } });
     }
     return r.continue();
   });

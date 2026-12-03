@@ -1,6 +1,7 @@
-import { obtenerConTiempo, obtenerJson } from "../comun/http.js";
+import { obtenerConTiempo, obtenerJson, leerJsonAcotado } from "../comun/http.js";
 import { aOferta } from "../comun/normalizar.js";
 
+const MAX_OFERTAS = 200;
 const URL_TOKEN = "https://api.ebay.com/identity/v1/oauth2/token";
 const URL_BUSQUEDA = "https://api.ebay.com/buy/browse/v1/item_summary/search";
 const SCOPE = "https://api.ebay.com/oauth/api_scope";
@@ -27,7 +28,7 @@ async function obtenerToken(ctx) {
     body: `grant_type=client_credentials&scope=${encodeURIComponent(SCOPE)}`,
   });
   if (!resp || !resp.ok) throw new Error(`HTTP ${resp ? resp.status : "sin respuesta"} al obtener token de eBay`);
-  const json = await resp.json();
+  const json = await leerJsonAcotado(resp, 64 * 1024);
   if (!json || !lleno(json.access_token)) throw new Error("eBay no devolvió access_token");
   return json.access_token;
 }
@@ -58,7 +59,7 @@ export default {
     }
     const categorias = ctx.valores?.categorias?.tabla;
     const ofertas = [];
-    for (const it of json.itemSummaries) {
+    for (const it of json.itemSummaries.slice(0, MAX_OFERTAS)) {
       const precioUsd = usd(it.price);
       if (precioUsd === null) continue;
       const envio = usd(it.shippingOptions?.[0]?.shippingCost);

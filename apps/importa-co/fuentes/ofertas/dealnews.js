@@ -2,6 +2,7 @@ import { obtenerTexto } from "../comun/http.js";
 import { parsearRss } from "../comun/rss.js";
 import { aOferta, extraerPrecio } from "../comun/normalizar.js";
 
+const MAX_OFERTAS = 200;
 const URL_FEED = "https://www.dealnews.com/?rss=1";
 const ATRIBUCION = "Ofertas vía DealNews (https://www.dealnews.com/)";
 const RE_ORIGINAL = /(?:list price|regularly|reg\.?|was)\s*(?:of\s*)?\$\s?([\d,]+(?:\.\d{2})?)/i;
@@ -26,6 +27,7 @@ export default {
     const categorias = ctx.valores?.categorias?.tabla;
     const ofertas = [];
     for (const item of parsearRss(xml)) {
+      if (ofertas.length >= MAX_OFERTAS) break;
       const precioUsd = extraerPrecio(item.titulo) ?? extraerPrecio(item.descripcion);
       if (precioUsd === null) continue;
       const original = RE_ORIGINAL.exec(`${item.titulo} ${item.descripcion}`);

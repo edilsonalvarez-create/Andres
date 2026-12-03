@@ -117,7 +117,7 @@ Resultado por tipo: `ofertas` -> `Oferta[]` (origen "real"); `trm` -> `{ valor, 
 
 Detalles: slickdeals/dealnews = RSS vía `comun/rss.js`, precio por regex `\$\s?([\d,]+(?:\.\d{2})?)` sobre título/descr. bestbuy = `products(onSale=true)` con `apiKey=BESTBUY_API_KEY`, `salePrice`. ebay = OAuth client_credentials con EBAY_CLIENT_ID/SECRET -> Browse API. trm = `https://www.datos.gov.co/resource/32sa-8pi3.json?$order=vigenciadesde DESC&$limit=1`, `valor` (string -> number), `vigenciadesde`. mercadolibre = `https://api.mercadolibre.com/sites/MCO/search?q=<q>&limit=<referencia.muestrasMeli>`, header Authorization Bearer si hay MELI_ACCESS_TOKEN, mediana de `results[].price` (condición `new`). Timeout por petición 8000 ms.
 
-`fuentes/registro.js`: `obtenerConRespaldo(adaptador, ctx, { cache, ejemplo }) -> { datos, estado: "ok"|"no configurada"|"error"|"sin red", origen: "real"|"ejemplo", mensaje }`. Orden: caché vigente -> `configurada && !IMPORTA_SIN_RED ? obtener()` -> si falla: caché vencida (conserva origen "real" y su consultadoEn) -> ejemplo.
+`fuentes/registro.js`: `obtenerConRespaldo(adaptador, ctx, { cache, ejemplo }) -> { datos, estado: "ok"|"no configurada"|"error"|"sin red", origen: "real"|"ejemplo", mensaje }`. Orden: caché vigente -> `configurada ? obtener()` -> si falla: caché vencida (conserva origen "real" y su consultadoEn) -> ejemplo. Con `IMPORTA_SIN_RED=1` se ignora la caché (vigente y vencida) y no se llama a ningún adaptador: solo data/ejemplo.
 
 ## 4. Endpoints HTTP
 

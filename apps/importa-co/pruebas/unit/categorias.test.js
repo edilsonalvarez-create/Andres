@@ -51,3 +51,14 @@ test('estimarPeso: no devuelve referencias a la tabla y tolera entradas inválid
   assert.equal(estimarPeso(undefined, tabla).categoriaId, 'otros');
   assert.equal(estimarPeso('laptop', []).categoriaId, 'otros');
 });
+
+test('categorías: streaming sticks y Apple TV no se clasifican como televisor', () => {
+  const tabla = config.categorias.tabla.valor;
+  for (const t of ['Amazon Fire TV Stick 4K', 'Apple TV 4K 128GB', 'Roku Streaming Stick Plus']) {
+    const r = estimarPeso(t, tabla);
+    assert.equal(r.categoriaId, 'streaming', t);
+    assert.equal(r.pesoLb, 0.5);
+  }
+  assert.notEqual(estimarPeso('Sanus TV Mount Wall 32-70', tabla).categoriaId, 'tv');
+  for (const t of ['Samsung 65" Class Smart TV', 'LG 55 inch OLED TV', 'TCL 4K TV 75']) assert.equal(estimarPeso(t, tabla).categoriaId, 'tv', t);
+});

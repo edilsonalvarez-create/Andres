@@ -1,27 +1,7 @@
+import { obtenerConTiempo, leerJsonAcotado } from "../comun/http.js";
+
 const URL_BASE = "https://www.datos.gov.co/resource/32sa-8pi3.json";
 const URL_CONSULTA = `${URL_BASE}?$order=vigenciadesde%20DESC&$limit=1`;
-const TIMEOUT_MS = 8000;
-
-async function pedir(ctx, url, headers) {
-  const ac = new AbortController();
-  const t = setTimeout(() => ac.abort(), TIMEOUT_MS);
-  const externo = ctx.signal;
-  const alAbortar = () => ac.abort();
-  if (externo) {
-    if (externo.aborted) ac.abort();
-    else externo.addEventListener("abort", alAbortar, { once: true });
-  }
-  try {
-    return await ctx.fetch(url, { headers, signal: ac.signal });
-  } catch (e) {
-    if (ac.signal.aborted) throw new Error("datos.gov.co: tiempo de espera agotado");
-    throw new Error(`datos.gov.co: error de red (${e && e.message ? e.message : e})`);
-  } finally {
-    clearTimeout(t);
-    if (externo) externo.removeEventListener("abort", alAbortar);
-  }
-}
-
 export default {
   id: "datos-gov",
   tipo: "trm",
@@ -35,13 +15,13 @@ export default {
     const headers = { Accept: "application/json" };
     const token = ctx.env && ctx.env.DATOS_GOV_APP_TOKEN;
     if (token) headers["X-App-Token"] = token;
-    const res = await pedir(ctx, URL_CONSULTA, headers);
-    if (!res.ok) throw new Error(`datos.gov.co respondió HTTP ${res.status}`);
+    const res = await obtenerConTiempo(URL_CONSULTA, { fetch: ctx.fetch, signal: ctx.signal, timeoutMs: 8000, headers });
+    if (!res || !res.ok) throw new Error(`datos.gov.co respondió HTTP ${res ? res.status : "sin respuesta"}`);
     let cuerpo;
     try {
-      cuerpo = await res.json();
-    } catch {
-      throw new Error("datos.gov.co devolvió una respuesta que no es JSON");
+      cuerpo = await leerJsonAcotado(res);
+    } catch (e) {
+      throw new Error(`datos.gov.co: ${e.message}`);
     }
     if (!Array.isArray(cuerpo) || cuerpo.length === 0) {
       throw new Error("datos.gov.co no devolvió registros de TRM");

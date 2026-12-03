@@ -1,6 +1,7 @@
 import { obtenerJson } from "../comun/http.js";
 import { aOferta } from "../comun/normalizar.js";
 
+const MAX_OFERTAS = 200;
 const BASE = "https://api.bestbuy.com/v1/products(onSale=true)";
 const CAMPOS = "sku,name,salePrice,regularPrice,url,image,categoryPath.name,shippingWeight,depth,height,width";
 
@@ -25,7 +26,7 @@ export default {
     if (!json || !Array.isArray(json.products)) throw new Error("Respuesta de Best Buy sin lista de productos");
     const categorias = ctx.valores?.categorias?.tabla;
     const ofertas = [];
-    for (const p of json.products) {
+    for (const p of json.products.slice(0, MAX_OFERTAS)) {
       const oferta = aOferta(
         {
           titulo: p.name,

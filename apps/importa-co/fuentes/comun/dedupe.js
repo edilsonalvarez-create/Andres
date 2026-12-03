@@ -22,27 +22,41 @@ export function normalizarUrl(url) {
 
 export function deduplicar(ofertas) {
   const lista = Array.isArray(ofertas) ? ofertas : [];
-  const salida = [];
+  const padre = lista.map((_, i) => i);
+  const raiz = (i) => {
+    while (padre[i] !== i) {
+      padre[i] = padre[padre[i]];
+      i = padre[i];
+    }
+    return i;
+  };
+  const unir = (a, b) => {
+    const ra = raiz(a);
+    const rb = raiz(b);
+    if (ra === rb) return;
+    if (ra < rb) padre[rb] = ra;
+    else padre[ra] = rb;
+  };
   const porClave = new Map();
-  for (const oferta of lista) {
+  lista.forEach((o, i) => {
     const claves = [];
-    if (oferta?.url) claves.push("u:" + normalizarUrl(oferta.url));
-    const t = normalizarTituloLocal(oferta?.titulo);
+    if (o?.url) claves.push("u:" + normalizarUrl(o.url));
+    const t = normalizarTituloLocal(o?.titulo);
     if (t) claves.push("t:" + t);
-    let pos;
     for (const c of claves) {
-      if (porClave.has(c)) {
-        pos = porClave.get(c);
-        break;
-      }
+      if (porClave.has(c)) unir(i, porClave.get(c));
+      else porClave.set(c, i);
     }
-    if (pos === undefined) {
-      pos = salida.length;
-      salida.push(oferta);
-    } else if (oferta.precioUsd < salida[pos].precioUsd) {
-      salida[pos] = oferta;
-    }
-    for (const c of claves) if (!porClave.has(c)) porClave.set(c, pos);
-  }
+  });
+  const mejor = new Map();
+  lista.forEach((o, i) => {
+    const r = raiz(i);
+    const actual = mejor.get(r);
+    if (actual === undefined || o.precioUsd < lista[actual].precioUsd) mejor.set(r, i);
+  });
+  const salida = [];
+  lista.forEach((_, i) => {
+    if (raiz(i) === i) salida.push(lista[mejor.get(i)]);
+  });
   return salida;
 }

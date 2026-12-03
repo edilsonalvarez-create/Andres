@@ -53,6 +53,7 @@ test("Referencia: mediana, outliers, nuevos, muestras", async () => {
   assert.equal(r.muestras.length, 3);
   assert.ok(r.muestras.every((m) => m.url.startsWith("https://articulo.mercadolibre.com.co/")));
   assert.equal(r.fuente, "mercadolibre");
+  assert.equal(r.url, r.muestras[0].url);
   assert.equal(r.origen, "real");
   assert.equal(r.q, "sony wh-1000xm5");
   assert.equal(visto.u, "https://api.mercadolibre.com/sites/MCO/search?q=sony%20wh-1000xm5&limit=20");
@@ -68,7 +69,13 @@ test("Referencia: sin token no envía Authorization; configurada permite intenta
 
 test("Referencia: 403 da mensaje claro; vacío y errores", async () => {
   await assert.rejects(meli.obtener(ctxDe(async () => respuesta("{}", 403), { q: "sony" })), /MercadoLibre requiere token; ingrese el precio manualmente/);
-  await assert.rejects(meli.obtener(ctxDe(async () => respuesta(fx("referencia/vacio.json")), { q: "sony" })), /no devolvió resultados/);
+  const vacio = await meli.obtener(ctxDe(async () => respuesta(fx("referencia/vacio.json")), { q: "sony" }));
+  assert.equal(vacio.precioCop, null);
+  assert.equal(vacio.n, 0);
+  assert.equal(vacio.motivo, "sin_resultados");
+  assert.equal(vacio.url, null);
+  const usados = await meli.obtener(ctxDe(async () => respuesta(JSON.stringify({ results: [{ price: 100000, condition: "used", title: "x", permalink: "https://articulo.mercadolibre.com.co/x" }] })), { q: "sony" }));
+  assert.equal(usados.motivo, "sin_resultados");
   await assert.rejects(meli.obtener(ctxDe(async () => respuesta("{}", 500), { q: "sony" })), /HTTP 500/);
 });
 

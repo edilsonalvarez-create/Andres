@@ -76,14 +76,29 @@ export function ejemploDe(adaptador, ctx = {}, { dir = DIR_EJEMPLO } = {}) {
   return null;
 }
 
+export function ocultarSecretos(texto, adaptador, env = {}) {
+  let t = String(texto ?? "");
+  for (const v of adaptador?.variables ?? []) {
+    const valor = env?.[v];
+    if (typeof valor !== "string" || valor.length < 1) continue;
+    for (const forma of new Set([valor, valor.trim(), encodeURIComponent(valor)])) {
+      if (forma) t = t.split(forma).join("***");
+    }
+  }
+  return t.replace(/\b(api[_-]?key|apikey|access[_-]?token|token|client[_-]?secret|secret|password)=[^&\s"']+/gi, "$1=***");
+}
+
 export async function obtenerConRespaldo(adaptador, ctx, { cache, ejemplo } = {}) {
   const env = ctx?.env ?? {};
   const clave = claveCache(adaptador, ctx);
   const ttl = ttlMsDe(adaptador, ctx);
+  const sinRed = env.IMPORTA_SIN_RED === "1";
 
-  const vigente = cache?.leer(clave, ttl);
-  if (vigente?.vigente) {
-    return { datos: vigente.datos, estado: "ok", origen: "real", mensaje: null };
+  if (!sinRed) {
+    const vigente = cache?.leer(clave, ttl);
+    if (vigente?.vigente) {
+      return { datos: vigente.datos, estado: "ok", origen: "real", mensaje: null };
+    }
   }
 
   let estado;
@@ -91,7 +106,7 @@ export async function obtenerConRespaldo(adaptador, ctx, { cache, ejemplo } = {}
   if (!adaptador.configurada(env)) {
     estado = "no configurada";
     mensaje = "Faltan variables de entorno";
-  } else if (env.IMPORTA_SIN_RED === "1") {
+  } else if (sinRed) {
     estado = "sin red";
     mensaje = "Modo sin red (IMPORTA_SIN_RED=1)";
   } else {
@@ -104,11 +119,11 @@ export async function obtenerConRespaldo(adaptador, ctx, { cache, ejemplo } = {}
       return { datos, estado: "ok", origen: "real", mensaje: null };
     } catch (e) {
       estado = "error";
-      mensaje = e instanceof Error ? e.message : String(e);
+      mensaje = ocultarSecretos(e instanceof Error ? e.message : String(e), adaptador, env);
     }
   }
 
-  const vencida = cache?.leer(clave, ttl);
+  const vencida = sinRed ? null : cache?.leer(clave, ttl);
   if (vencida) {
     return { datos: vencida.datos, estado, origen: "real", mensaje };
   }

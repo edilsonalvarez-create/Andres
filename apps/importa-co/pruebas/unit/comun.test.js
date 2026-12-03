@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, existsSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, existsSync, rmSync, readdirSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { obtenerConTiempo, obtenerTexto, obtenerJson } from "../../fuentes/comun/http.js";
+import { obtenerConTiempo, obtenerTexto, obtenerJson, leerTextoAcotado, leerJsonAcotado } from "../../fuentes/comun/http.js";
 import { parsearRss, decodificarEntidades } from "../../fuentes/comun/rss.js";
 import { aOferta, extraerPrecio, estimarPesoLocal } from "../../fuentes/comun/normalizar.js";
 import { deduplicar, normalizarUrl, normalizarTituloLocal } from "../../fuentes/comun/dedupe.js";
@@ -18,7 +18,7 @@ const CATS = [
 test("http: timeout aborta con AbortController", async () => {
   const fetchLento = (url, { signal }) =>
     new Promise((_, rej) => signal.addEventListener("abort", () => rej(new DOMException("abortado", "AbortError"))));
-  await assert.rejects(obtenerConTiempo("https://x.test/", { fetch: fetchLento, timeoutMs: 20 }), /Tiempo de espera/);
+  await assert.rejects(obtenerConTiempo("https://x.test/", { fetch: fetchLento, timeoutMs: 20 }), /tiempo de espera/);
 });
 
 test("http: respuesta correcta, señal externa y errores HTTP", async () => {
@@ -31,7 +31,7 @@ test("http: respuesta correcta, señal externa y errores HTTP", async () => {
   const espera = (u, { signal }) => new Promise((_, rej) => signal.addEventListener("abort", () => rej(new Error("externo"))));
   const p = obtenerConTiempo("https://x.test/", { fetch: espera, signal: ctl.signal, timeoutMs: 5000 });
   ctl.abort();
-  await assert.rejects(p, /externo/);
+  await assert.rejects(p, /cancelada/);
   await assert.rejects(obtenerConTiempo("https://x.test/", {}), /fetch/);
 });
 
@@ -44,7 +44,7 @@ test("rss: RSS 2.0 con CDATA y entidades", () => {
   </channel></rss>`;
   const r = parsearRss(xml);
   assert.equal(r.length, 2);
-  assert.equal(r[0].titulo, "Sony & Co <XM5> $279.99");
+  assert.equal(r[0].titulo, "Sony & Co $279.99");
   assert.equal(r[0].url, "https://a.test/x?a=1&b=2");
   assert.equal(r[0].descripcion, `Precio <b>$20</b> "oferta" it's é A &amp;`);
   assert.equal(r[0].publicadoEn, "2026-12-03T12:00:00.000Z");
@@ -144,4 +144,91 @@ test("dedupe: normalizarTituloLocal delega en compartido y conserva el comportam
   assert.equal(normalizarTituloLocal(42), "42");
   assert.equal(estimarPesoLocal("x", []), null);
   assert.equal(estimarPesoLocal("x", undefined), null);
+});
+
+test("rss: título sin HTML y con entidades de doble escape", () => {
+  const xml = `<rss><channel><item><title><![CDATA[<b>Sony</b> &amp; Bose &amp;#36;99 &lt;i&gt;x&lt;/i&gt;]]></title><link>https://a.test/1</link></item></channel></rss>`;
+  const [r] = parsearRss(xml);
+  assert.equal(r.titulo, "Sony & Bose $99 x");
+});
+
+test("rss: XML patológico de 1 MB se procesa rápido y acota ítems", () => {
+  const casos = ["<link ".repeat(180000), "<item>".repeat(180000), "<item><title>".repeat(80000), "<entry ".repeat(150000), `<item>${"<link ".repeat(150000)}`];
+  for (const xml of casos) {
+    const t0 = performance.now();
+    parsearRss(xml);
+    assert.ok(performance.now() - t0 < 200, `lento: ${(performance.now() - t0).toFixed(0)} ms`);
+  }
+  const muchos = Array.from({ length: 500 }, (_, i) => `<item><title>T${i}</title><link>https://a.test/${i}</link></item>`).join("");
+  assert.equal(parsearRss(`<rss>${muchos}</rss>`).length, 200);
+});
+
+test("normalizar: extraerPrecio ignora calificadores y soporta N for $X", () => {
+  assert.equal(extraerPrecio("Save $50: Sony WH-1000XM5 $279.99"), 279.99);
+  assert.equal(extraerPrecio("$100 off Apple MacBook Air M3 $999"), 999);
+  assert.equal(extraerPrecio("Get a $20 Gift Card w/ $199 Switch"), 199);
+  assert.equal(extraerPrecio("$49.9"), 49.9);
+  assert.equal(extraerPrecio("2 for $30"), 15);
+  assert.equal(extraerPrecio("$20 off"), null);
+  assert.equal(extraerPrecio("$1,299"), 1299);
+});
+
+test("normalizar: descarta urls no http(s) e imagen no https", () => {
+  const ctx = { fuente: "ebay", categorias: CATS };
+  assert.equal(aOferta({ titulo: "x", precioUsd: 5, url: "javascript:alert(1)" }, ctx), null);
+  assert.equal(aOferta({ titulo: "x", precioUsd: 5, url: "ftp://a.test/x" }, ctx), null);
+  assert.equal(aOferta({ titulo: "x", precioUsd: 5, url: "https://a.test/x", imagen: "http://a.test/i.png" }, ctx).imagen, null);
+  assert.equal(aOferta({ titulo: "x", precioUsd: 5, url: "https://a.test/x", imagen: "javascript:1" }, ctx).imagen, null);
+  assert.equal(aOferta({ titulo: "x", precioUsd: 5, url: "http://a.test/x", imagen: "https://a.test/i.png" }, ctx).imagen, "https://a.test/i.png");
+});
+
+test("dedupe: coincidencias en cadena se fusionan (union-find)", () => {
+  const r = deduplicar([
+    { id: "A", titulo: "Sony XM5", url: "https://a.test/u1", precioUsd: 300 },
+    { id: "B", titulo: "Bose QC", url: "https://b.test/u2", precioUsd: 280 },
+    { id: "C", titulo: "Bose QC", url: "https://a.test/u1", precioUsd: 250 },
+  ]);
+  assert.deepEqual(r.map((o) => o.id), ["C"]);
+});
+
+test("http: límite de tamaño por Content-Length y por flujo", async () => {
+  const grande = { ok: true, status: 200, headers: { get: () => String(5 * 1024 * 1024) }, text: async () => "x" };
+  await assert.rejects(leerTextoAcotado(grande), /demasiado grande/);
+  const flujo = new ReadableStream({ start(c) { for (let i = 0; i < 5; i++) c.enqueue(new Uint8Array(300 * 1024)); c.close(); } });
+  await assert.rejects(leerJsonAcotado({ ok: true, body: flujo }, 1024 * 1024), /demasiado grande/);
+  const chico = new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('{"a":1}')); c.close(); } });
+  assert.deepEqual(await leerJsonAcotado({ ok: true, body: chico }), { a: 1 });
+  const fetchGrande = async () => ({ ok: true, status: 200, text: async () => "y".repeat(2 * 1024 * 1024 + 1) });
+  await assert.rejects(obtenerTexto("https://x.test/", { fetch: fetchGrande }), /demasiado grande/);
+  const fetchJson = async () => ({ ok: true, status: 200, text: async () => "y".repeat(1024 * 1024 + 1) });
+  await assert.rejects(obtenerJson("https://x.test/", { fetch: fetchJson }), /demasiado grande/);
+});
+
+test("http: errores de red se envuelven sin filtrar la query", async () => {
+  const falla = async (url) => { throw new Error(`fallo ${url}`); };
+  await assert.rejects(obtenerTexto("https://x.test/p?apiKey=CENTINELA", { fetch: falla }), (e) => /error de red/.test(e.message) && !e.message.includes("CENTINELA"));
+});
+
+test("cache: LRU en memoria y tope de archivos en disco", () => {
+  const base = mkdtempSync(join(tmpdir(), "importa-lru-"));
+  try {
+    let t = 1_000_000;
+    const c = crearCache({ dir: base, ttlMs: 1e9, ahora: () => t, maxEntradas: 3, maxArchivos: 4 });
+    for (let i = 0; i < 3; i++) c.escribir(`k${i}`, i);
+    c.leer("k0");
+    c.escribir("k3", 3);
+    assert.equal(c.tamanoMemoria, 3);
+    for (let i = 4; i < 10; i++) {
+      t += 10;
+      c.escribir(`k${i}`, i);
+      utimesSync(join(base, `k${i}.json`), new Date(t), new Date(t));
+    }
+    assert.equal(c.tamanoMemoria, 3);
+    const archivos = readdirSync(base).filter((n) => n.endsWith(".json"));
+    assert.ok(archivos.length <= 4, `archivos: ${archivos.length}`);
+    assert.ok(archivos.includes("k9.json"));
+    assert.ok(!archivos.includes("k0.json"));
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
 });

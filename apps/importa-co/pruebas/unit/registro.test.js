@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { obtenerConRespaldo, ejemploDe, ttlMsDe, RUTAS_ADAPTADORES } from "../../fuentes/registro.js";
+import { obtenerTexto } from "../../fuentes/comun/http.js";
 import { crearCache } from "../../fuentes/comun/cache.js";
 
 const real = [{ id: "falsa:1", titulo: "Real", precioUsd: 10, origen: "real", fuente: "falsa", consultadoEn: "2026-12-03T10:00:00.000Z" }];
@@ -54,14 +55,15 @@ test("caché vigente: no llama al adaptador", async () => {
   } finally { e.limpiar(); }
 });
 
-test("caché vigente sirve incluso con IMPORTA_SIN_RED=1 sin llamar al adaptador", async () => {
+test("IMPORTA_SIN_RED=1 ignora la caché vigente y no llama al adaptador", async () => {
   const e = entorno();
   try {
     const a = falso();
     await obtenerConRespaldo(a, { env: {} }, { cache: e.cache, ejemplo: ej });
     const r = await obtenerConRespaldo(a, { env: { IMPORTA_SIN_RED: "1" } }, { cache: e.cache, ejemplo: ej });
     assert.equal(a.llamadas, 1);
-    assert.equal(r.origen, "real");
+    assert.equal(r.origen, "ejemplo");
+    assert.equal(r.estado, "sin red");
   } finally { e.limpiar(); }
 });
 
@@ -115,14 +117,15 @@ test("IMPORTA_SIN_RED=1: no llama al adaptador, estado sin red y ejemplo", async
   } finally { e.limpiar(); }
 });
 
-test("sin red con caché vencida: devuelve la caché como real", async () => {
+test("IMPORTA_SIN_RED=1 ignora también la caché vencida", async () => {
   const e = entorno();
   try {
     await obtenerConRespaldo(falso(), { env: {} }, { cache: e.cache, ejemplo: ej });
     e.avanzar(2 * 60 * 60 * 1000);
     const r = await obtenerConRespaldo(falso(), { env: { IMPORTA_SIN_RED: "1" } }, { cache: e.cache, ejemplo: ej });
     assert.equal(r.estado, "sin red");
-    assert.equal(r.origen, "real");
+    assert.equal(r.origen, "ejemplo");
+    assert.deepEqual(r.datos, ej);
   } finally { e.limpiar(); }
 });
 
@@ -208,4 +211,27 @@ test("referencia de ejemplo: las 12 ofertas tienen entrada con consultas derivad
   }
   assert.equal(ejemploDe(adaptador, { q: "anker 3 in 1 wireless charging station" }).precioCop, 179900);
   assert.equal(ejemploDe(adaptador, { q: "cosa rara" }), null);
+});
+
+test("los mensajes de error no filtran secretos de las variables del adaptador", async () => {
+  const e = entorno();
+  try {
+    const a = falso({ falla: true });
+    a.variables = ["MI_CLAVE"];
+    a.obtener = async () => { throw new Error("fallo https://api.test/x?apiKey=CENTINELA&z=1 con CENTINELA"); };
+    const r = await obtenerConRespaldo(a, { env: { MI_CLAVE: "CENTINELA" } }, { cache: e.cache, ejemplo: ej });
+    assert.ok(!JSON.stringify(r).includes("CENTINELA"));
+    assert.match(r.mensaje, /\*\*\*/);
+    const fetchFalla = async (url) => { throw new Error(`boom ${url}`); };
+    const b = falso();
+    b.obtener = async (ctx) => obtenerTexto("https://api.test/v1?apiKey=CENTINELA", { fetch: ctx.fetch });
+    const r2 = await obtenerConRespaldo(b, { env: {}, fetch: fetchFalla }, { cache: e.cache, ejemplo: ej });
+    assert.ok(!JSON.stringify(r2).includes("CENTINELA"));
+  } finally { e.limpiar(); }
+});
+
+test("ejemploDe: coincidencia tolerante con palabras extra y gana la más específica", () => {
+  const ad = { tipo: "referencia", id: "mercadolibre" };
+  assert.equal(ejemploDe(ad, { q: "sony wh-1000xm5 negro nuevo" }).precioCop, 1299900);
+  assert.equal(ejemploDe(ad, { q: "apple airpods pro 2da generacion" }).precioCop, 1149900);
 });

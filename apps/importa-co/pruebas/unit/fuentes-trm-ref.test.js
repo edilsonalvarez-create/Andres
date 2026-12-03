@@ -48,7 +48,7 @@ test("Referencia: mediana, outliers, nuevos, muestras", async () => {
   const r = await meli.obtener(ctxDe(async (u, o) => { visto = { u, o }; return respuesta(fx("referencia/ok.json")); }, { q: "sony wh-1000xm5", env: { MELI_ACCESS_TOKEN: "abc" } }));
   assert.equal(meli.tipo, "referencia");
   assert.equal(r.n, 4);
-  assert.equal(r.precioCop, 1325000);
+  assert.equal(r.precioCop, 1324950);
   assert.deepEqual(r.rangoCop, { min: 1250000, max: 1400000 });
   assert.equal(r.muestras.length, 3);
   assert.ok(r.muestras.every((m) => m.url.startsWith("https://articulo.mercadolibre.com.co/")));

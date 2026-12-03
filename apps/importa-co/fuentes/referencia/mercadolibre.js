@@ -67,7 +67,7 @@ export default {
       (r) => r && Number.isFinite(Number(r.price)) && Number(r.price) > 0,
     );
     const nuevos = todos.filter((r) => r.condition === "new");
-    let items = nuevos.length > 0 || todos.every((r) => r.condition === undefined) ? (nuevos.length ? nuevos : todos) : todos.filter((r) => r.condition === undefined);
+    const items = nuevos.length ? nuevos : todos.filter((r) => r.condition === undefined);
     if (items.length === 0) throw new Error("MercadoLibre no devolvió resultados con precio");
 
     const m0 = mediana(items.map((r) => Number(r.price)));

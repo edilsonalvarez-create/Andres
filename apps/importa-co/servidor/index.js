@@ -30,11 +30,16 @@ export function hostDe(cabecera) {
   return h.split(":")[0];
 }
 
-export function crearServidor({ env = {}, fetch, dirCache, dirWeb, dirCompartido } = {}) {
+export function hostsDeVercel(env = {}) {
+  return [env.VERCEL_URL, env.VERCEL_BRANCH_URL, env.VERCEL_PROJECT_PRODUCTION_URL].map((x) => hostDe(x)).filter(Boolean);
+}
+
+export function crearManejador({ env = {}, fetch, dirCache, dirWeb, dirCompartido } = {}) {
   const app = crearContexto({ env, fetch, dirCache });
   const servirEstatico = crearEstatico({ rutaWeb: dirWeb ?? join(RAIZ, "web"), rutaCompartido: dirCompartido ?? join(RAIZ, "compartido") });
   const hostsPermitidos = new Set([
     ...HOSTS_LOCALES,
+    ...hostsDeVercel(env),
     ...String(env.ALLOWED_HOSTS ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean),
   ]);
 
@@ -47,7 +52,7 @@ export function crearServidor({ env = {}, fetch, dirCache, dirWeb, dirCompartido
     enviar(res, status, "application/json; charset=utf-8", JSON.stringify(cuerpo), sinCuerpo);
   }
 
-  return createServer(async (req, res) => {
+  return async (req, res) => {
     const esHead = req.method === "HEAD";
     try {
       if (!hostsPermitidos.has(hostDe(req.headers.host))) {
@@ -76,7 +81,11 @@ export function crearServidor({ env = {}, fetch, dirCache, dirWeb, dirCompartido
       if (!res.headersSent) enviarJson(res, error(500, "error_interno", "Error interno del servidor"), esHead);
       else res.end();
     }
-  });
+  };
+}
+
+export function crearServidor(opciones = {}) {
+  return createServer(crearManejador(opciones));
 }
 
 const esPrincipal = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;

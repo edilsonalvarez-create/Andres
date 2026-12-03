@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "",
+  "outputDirectory": "vercel-public",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "{web,compartido,config,data/ejemplo,fuentes}/**",
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }]
+}

@@ -18,7 +18,7 @@ export function h(tag, attrs, ...hijos) {
 }
 
 export function vaciar(el) {
-  while (el.firstChild) el.removeChild(el.firstChild);
+  el.replaceChildren();
   return el;
 }
 

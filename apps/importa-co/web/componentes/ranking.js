@@ -140,12 +140,11 @@ function tarjeta(fila, ctx) {
 }
 
 export function pintarRanking(contenedor, filas, ctx) {
-  vaciar(contenedor);
   if (!filas.length) {
-    contenedor.append(h('p', { class: 'vacio', role: 'status' }, ctx.hayOfertas
+    contenedor.replaceChildren(h('p', { class: 'vacio', role: 'status' }, ctx.hayOfertas
       ? 'Ninguna oferta coincide con los filtros actuales.'
       : 'No hay ofertas disponibles por ahora.'));
     return;
   }
-  for (const f of filas) contenedor.append(tarjeta(f, ctx));
+  contenedor.replaceChildren(...filas.map((f) => tarjeta(f, ctx)));
 }

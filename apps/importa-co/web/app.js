@@ -154,8 +154,29 @@ function pintarDiferido() {
   pintar();
 }
 
+let pintadoPendiente = false;
 function pintar() {
+  if (pintadoPendiente) return;
+  pintadoPendiente = true;
+  setTimeout(() => {
+    pintadoPendiente = false;
+    pintarYa();
+  }, 0);
+}
+
+let pintando = false;
+function pintarYa() {
   if (!est.valores) return;
+  if (pintando) { pintar(); return; }
+  pintando = true;
+  try {
+    pintarCuerpo();
+  } finally {
+    pintando = false;
+  }
+}
+
+function pintarCuerpo() {
   const foco = capturarFoco();
   const filas = filtrar(construirFilas());
   const { visibles, ocultosNegativos } = rankear(filas, { mostrarNegativos: est.vista.mostrarNegativos });

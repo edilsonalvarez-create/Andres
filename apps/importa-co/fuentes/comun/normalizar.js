@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { normalizarUrl, normalizarTituloLocal } from "./dedupe.js";
+import { normalizarUrl } from "./dedupe.js";
+import { estimarPeso } from "../../compartido/categorias/categorias.js";
 
 const RE_PRECIO = /\$\s?([\d,]+(?:\.\d{2})?)/;
 
@@ -26,14 +27,9 @@ export function idDeOferta(fuente, url) {
 
 export function estimarPesoLocal(titulo, categorias) {
   const tabla = Array.isArray(categorias) ? categorias : [];
-  const t = ` ${normalizarTituloLocal(titulo)} `;
-  const elegida =
-    tabla.find((c) => (c.palabras || []).some((p) => {
-      const n = normalizarTituloLocal(p);
-      return n && t.includes(` ${n} `);
-    })) || tabla.find((c) => c.id === "otros");
-  if (!elegida) return null;
-  return { categoriaId: elegida.id, pesoLb: elegida.pesoLb, dims: { ...elegida.dims }, estimado: true };
+  const r = estimarPeso(titulo, tabla);
+  if (r.categoriaId === "otros" && !tabla.some((c) => c?.id === "otros")) return null;
+  return r;
 }
 
 export function aOferta(crudo, { fuente, origen = "real", consultadoEn, categorias, atribucion = null } = {}) {

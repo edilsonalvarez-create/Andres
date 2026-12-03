@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { obtenerConRespaldo, ejemploDe, RUTAS_ADAPTADORES } from "../../fuentes/registro.js";
+import { obtenerConRespaldo, ejemploDe, ttlMsDe, RUTAS_ADAPTADORES } from "../../fuentes/registro.js";
 import { crearCache } from "../../fuentes/comun/cache.js";
 
 const real = [{ id: "falsa:1", titulo: "Real", precioUsd: 10, origen: "real", fuente: "falsa", consultadoEn: "2026-12-03T10:00:00.000Z" }];
@@ -180,4 +180,14 @@ test("registro lista las rutas exactas de adaptadores del contrato", () => {
     "./ofertas/slickdeals.js", "./ofertas/dealnews.js", "./ofertas/bestbuy.js", "./ofertas/ebay.js",
     "./trm/datos-gov.js", "./referencia/mercadolibre.js",
   ]);
+});
+
+test("ttlMsDe prefiere ctx.valores.cache.ttl*Min y usa adaptador.ttlMin como respaldo", () => {
+  const valores = { cache: { ttlOfertasMin: 5, ttlTrmMin: 360, ttlReferenciaMin: 1440 } };
+  assert.equal(ttlMsDe({ tipo: "ofertas", ttlMin: 30 }, { valores }), 5 * 60 * 1000);
+  assert.equal(ttlMsDe({ tipo: "trm", ttlMin: 30 }, { valores }), 360 * 60 * 1000);
+  assert.equal(ttlMsDe({ tipo: "referencia", ttlMin: 30 }, { valores }), 1440 * 60 * 1000);
+  assert.equal(ttlMsDe({ tipo: "ofertas", ttlMin: 30 }, {}), 30 * 60 * 1000);
+  assert.equal(ttlMsDe({ tipo: "ofertas", ttlMin: 30 }, { valores: { cache: { ttlOfertasMin: "x" } } }), 30 * 60 * 1000);
+  assert.equal(ttlMsDe({ tipo: "ofertas" }, {}), undefined);
 });

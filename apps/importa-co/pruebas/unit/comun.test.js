@@ -5,8 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { obtenerConTiempo, obtenerTexto, obtenerJson } from "../../fuentes/comun/http.js";
 import { parsearRss, decodificarEntidades } from "../../fuentes/comun/rss.js";
-import { aOferta, extraerPrecio } from "../../fuentes/comun/normalizar.js";
-import { deduplicar, normalizarUrl } from "../../fuentes/comun/dedupe.js";
+import { aOferta, extraerPrecio, estimarPesoLocal } from "../../fuentes/comun/normalizar.js";
+import { deduplicar, normalizarUrl, normalizarTituloLocal } from "../../fuentes/comun/dedupe.js";
 import { crearCache } from "../../fuentes/comun/cache.js";
 
 const CATS = [
@@ -136,4 +136,12 @@ test("cache: TTL en memoria y archivo, crea directorio", () => {
   } finally {
     rmSync(base, { recursive: true, force: true });
   }
+});
+
+test("dedupe: normalizarTituloLocal delega en compartido y conserva el comportamiento", () => {
+  assert.equal(normalizarTituloLocal("  Café  AUDÍFONOS!! 2x "), "cafe audifonos 2x");
+  assert.equal(normalizarTituloLocal(null), "");
+  assert.equal(normalizarTituloLocal(42), "42");
+  assert.equal(estimarPesoLocal("x", []), null);
+  assert.equal(estimarPesoLocal("x", undefined), null);
 });

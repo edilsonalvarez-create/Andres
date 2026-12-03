@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { normalizarTituloLocal } from "./comun/dedupe.js";
+import { normalizarTitulo } from "../compartido/categorias/categorias.js";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 export const DIR_EJEMPLO = join(AQUI, "..", "data", "ejemplo");
@@ -21,14 +21,15 @@ export async function cargarAdaptadores(rutas = RUTAS_ADAPTADORES) {
 }
 
 export function claveCache(adaptador, ctx = {}) {
-  if (adaptador.tipo === "referencia" && ctx.q) return `${adaptador.id}-${normalizarTituloLocal(ctx.q)}`;
+  if (adaptador.tipo === "referencia" && ctx.q) return `${adaptador.id}-${normalizarTitulo(ctx.q)}`;
   return adaptador.id;
 }
 
 export function ttlMsDe(adaptador, ctx = {}) {
   const v = ctx.valores?.cache;
   const porTipo = { ofertas: v?.ttlOfertasMin, trm: v?.ttlTrmMin, referencia: v?.ttlReferenciaMin };
-  const min = Number.isFinite(adaptador.ttlMin) ? adaptador.ttlMin : porTipo[adaptador.tipo];
+  const delTipo = porTipo[adaptador.tipo];
+  const min = Number.isFinite(delTipo) && delTipo > 0 ? delTipo : adaptador.ttlMin;
   return Number.isFinite(min) && min > 0 ? min * 60 * 1000 : undefined;
 }
 
@@ -55,10 +56,10 @@ export function ejemploDe(adaptador, ctx = {}, { dir = DIR_EJEMPLO } = {}) {
   if (adaptador.tipo === "trm") return leerJson("trm.json", dir);
   if (adaptador.tipo === "referencia") {
     const ref = leerJson("referencia.json", dir);
-    const q = normalizarTituloLocal(ctx.q);
+    const q = normalizarTitulo(ctx.q);
     if (!ref || !Array.isArray(ref.entradas) || !q) return null;
     const palabrasQ = new Set(q.split(" "));
-    const entrada = ref.entradas.find((e) => (e.palabras || []).length && e.palabras.every((p) => palabrasQ.has(normalizarTituloLocal(p))));
+    const entrada = ref.entradas.find((e) => (e.palabras || []).length && e.palabras.every((p) => palabrasQ.has(normalizarTitulo(p))));
     return entrada ? { ...entrada.datos, q: ctx.q } : null;
   }
   return null;

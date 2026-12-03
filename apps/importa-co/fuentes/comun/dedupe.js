@@ -1,11 +1,7 @@
+import { normalizarTitulo } from "../../compartido/categorias/categorias.js";
+
 export function normalizarTituloLocal(s) {
-  return String(s ?? "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^\p{L}\p{N}\s]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  return normalizarTitulo(String(s ?? ""));
 }
 
 export function normalizarUrl(url) {

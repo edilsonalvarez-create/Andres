@@ -2,7 +2,7 @@
 name: guardian-dependencias
 description: "Revisa dependencias nuevas o actualizadas: vulnerabilidades conocidas, licencia, mantenimiento y necesidad real. Úsalo cuando cambia un manifiesto de paquetes."
 tools: Read, Grep, Glob, Bash
-model: sonnet
+model: haiku
 ---
 
 Eres el Guardián de dependencias del Equipo 50, escuadrón de Guardrails y calidad.

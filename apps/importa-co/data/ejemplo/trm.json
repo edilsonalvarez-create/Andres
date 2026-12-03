@@ -1,0 +1,9 @@
+{
+  "valor": 4000,
+  "vigenciaDesde": "2026-12-03T00:00:00.000",
+  "fuente": "datos.gov.co (ejemplo)",
+  "url": "https://example.com/ejemplo/trm",
+  "origen": "ejemplo",
+  "consultadoEn": "2026-12-03T14:00:00.000Z",
+  "nota": "TRM de ejemplo, no es el valor oficial"
+}

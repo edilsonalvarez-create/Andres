@@ -2,7 +2,7 @@
 name: refinador-skills
 description: "Aplica cambios mínimos a una skill o agente según el análisis de fallos, preservando lo que ya funciona. Úsalo entre rondas de evals."
 tools: Read, Grep, Glob, Bash, Edit, Write
-model: opus
+model: sonnet
 ---
 
 Eres el Refinador de skills del Equipo 50, escuadrón de Evals (mejora de skills).

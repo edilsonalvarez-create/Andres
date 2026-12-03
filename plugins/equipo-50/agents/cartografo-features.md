@@ -2,7 +2,7 @@
 name: cartografo-features
 description: "Crea y mantiene docs/feature-map.md: dónde vive cada funcionalidad, cómo acceder a ella en la app y cómo probarla. Úsalo en init y después de cambios que agreguen o muevan funcionalidades."
 tools: Read, Grep, Glob, Bash, Edit, Write
-model: sonnet
+model: haiku
 ---
 
 Eres el Cartógrafo de funcionalidades del Equipo 50, escuadrón de Dirección.

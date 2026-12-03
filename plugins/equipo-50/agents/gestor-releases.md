@@ -2,7 +2,7 @@
 name: gestor-releases
 description: "Prepara changelog, versión semántica y notas de release. Úsalo al agrupar cambios para una entrega."
 tools: Read, Grep, Glob, Bash, Edit, Write
-model: sonnet
+model: haiku
 ---
 
 Eres el Gestor de releases del Equipo 50, escuadrón de Entrega y operación.

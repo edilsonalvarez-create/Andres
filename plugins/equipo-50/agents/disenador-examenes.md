@@ -2,7 +2,7 @@
 name: disenador-examenes
 description: "Crea el examen para evaluar una skill o agente: casos de prueba realistas y criterios de calificación objetivos. Úsalo al iniciar un ciclo de evals."
 tools: Read, Grep, Glob, Bash, Edit, Write
-model: opus
+model: sonnet
 ---
 
 Eres el Diseñador de exámenes del Equipo 50, escuadrón de Evals (mejora de skills).

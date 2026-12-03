@@ -20,6 +20,24 @@ Roster completo y cuándo usar cada agente: `references/roster.md`. Formato de r
 
 Si el equipo se instaló como plugin, el `subagent_type` es `equipo-50:<nombre>` (por ejemplo `equipo-50:revisor-codigo`). Si se instaló con `install.sh`, es `<nombre>` sin prefijo. Usa el que aparezca en la lista de agentes disponibles.
 
+## Política de modelos (optimización de tokens)
+
+Cada agente tiene un modelo fijo en su frontmatter, asignado por el tipo de trabajo:
+
+| Nivel | Modelo | Agentes | Criterio |
+|---|---|---|---|
+| Juicio | opus (8) | arquitecto-soluciones, planificador-tareas, verificador-criterios, juez-evaluador, analista-fallos, guardian-seguridad, revisor-codigo, revisor-adversarial | Decisiones de diseño, compuertas finales y revisión donde un error cuesta caro. Bajo volumen. |
+| Construcción | sonnet (29) | ingenieros, verificadores que escriben pruebas, analista-requisitos, diseñador de exámenes, refinador, ejecutor de examen, guardianes de arquitectura, privacidad y cambios riesgosos | Escribir y depurar código o instrucciones. |
+| Mecánico | haiku (13) | investigador-codigo, cartografo-features, verificador-build, verificador-contratos-api, verificador-accesibilidad, guardian-secretos, guardian-estilo, guardian-dependencias, registrador-metricas, auditor-instrucciones, documentador, redactor-commits-pr, gestor-releases | Ejecutar comandos, buscar patrones, resumir y redactar. Alto volumen. |
+
+Reglas:
+
+- Usa siempre el modelo del roster. Si invocas un agente genérico con el rol de un miembro (por ejemplo cuando el plugin no está cargado), pasa explícitamente su `model`.
+- Escalamiento: si un agente haiku devuelve FALLO o BLOQUEADO por falta de capacidad (razonamiento insuficiente, no por un error real del código), reintenta una vez con sonnet. Si un constructor sonnet agota sus 3 iteraciones del feedback loop, la última va con opus antes de escalar al humano.
+- Nunca subas de modelo por defecto. Bajar de modelo un agente exige pasar su eval con el mismo puntaje (`optimizador-costos` propone, `/equipo-50 eval` valida).
+- Agrupa verificaciones: un verificador puede revisar varios módulos de la misma ola en una sola ejecución.
+- Pasa contexto compacto (rutas y contratos), no archivos completos: los tokens de entrada se multiplican por cada agente en paralelo.
+
 ## Modo según el argumento
 
 | Argumento | Acción |

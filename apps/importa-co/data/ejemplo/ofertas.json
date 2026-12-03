@@ -1,0 +1,302 @@
+[
+  {
+    "id": "slickdeals:55bae9b9",
+    "titulo": "Sony WH-1000XM5 Wireless Noise Canceling Headphones",
+    "precioUsd": 279.99,
+    "precioOriginalUsd": 399.99,
+    "envioUsaUsd": 0,
+    "tienda": "Amazon",
+    "url": "https://example.com/ejemplo/slickdeals/sony-wh-1000xm5",
+    "imagen": null,
+    "fuente": "slickdeals",
+    "origen": "ejemplo",
+    "consultadoEn": "2026-12-03T14:00:00.000Z",
+    "publicadoEn": "2026-12-03T14:00:00.000Z",
+    "atribucion": null,
+    "peso": {
+      "categoriaId": "audifonos",
+      "pesoLb": 1,
+      "dims": {
+        "largoIn": 8,
+        "anchoIn": 7,
+        "altoIn": 4
+      },
+      "estimado": true
+    }
+  },
+  {
+    "id": "slickdeals:42707ecf",
+    "titulo": "Samsung Galaxy Watch6 40mm Bluetooth Smartwatch",
+    "precioUsd": 199.99,
+    "precioOriginalUsd": 299.99,
+    "envioUsaUsd": 0,
+    "tienda": "Samsung",
+    "url": "https://example.com/ejemplo/slickdeals/galaxy-watch6",
+    "imagen": null,
+    "fuente": "slickdeals",
+    "origen": "ejemplo",
+    "consultadoEn": "2026-12-03T14:00:00.000Z",
+    "publicadoEn": "2026-12-03T14:00:00.000Z",
+    "atribucion": null,
+    "peso": {
+      "categoriaId": "smartwatch",
+      "pesoLb": 1,
+      "dims": {
+        "largoIn": 6,
+        "anchoIn": 5,
+        "altoIn": 4
+      },
+      "estimado": true
+    }
+  },
+  {
+    "id": "slickdeals:22925ccc",
+    "titulo": "Nike Air Max 90 Men's Sneakers",
+    "precioUsd": 79.99,
+    "precioOriginalUsd": 130,
+    "envioUsaUsd": 0,
+    "tienda": "Nike",
+    "url": "https://example.com/ejemplo/slickdeals/nike-air-max-90",
+    "imagen": null,
+    "fuente": "slickdeals",
+    "origen": "ejemplo",
+    "consultadoEn": "2026-12-03T14:00:00.000Z",
+    "publicadoEn": "2026-12-03T14:00:00.000Z",
+    "atribucion": null,
+    "peso": {
+      "categoriaId": "calzado",
+      "pesoLb": 3,
+      "dims": {
+        "largoIn": 14,
+        "anchoIn": 10,
+        "altoIn": 5
+      },
+      "estimado": true
+    }
+  },
+  {
+    "id": "dealnews:39501d50",
+    "titulo": "Calvin Klein Eternity Eau de Parfum 3.4 oz",
+    "precioUsd": 34.99,
+    "precioOriginalUsd": 89,
+    "envioUsaUsd": 0,
+    "tienda": "Macy's",
+    "url": "https://example.com/ejemplo/dealnews/ck-eternity-parfum",
+    "imagen": null,
+    "fuente": "dealnews",
+    "origen": "ejemplo",
+    "consultadoEn": "2026-12-03T14:00:00.000Z",
+    "publicadoEn": "2026-12-03T14:00:00.000Z",
+    "atribucion": "Ofertas vía DealNews (https://example.com/ejemplo/dealnews)",
+    "peso": {
+      "categoriaId": "otros",
+      "pesoLb": 3,
+      "dims": {
+        "largoIn": 12,
+        "anchoIn": 10,
+        "altoIn": 6
+      },
+      "estimado": true
+    }
+  },
+  {
+    "id": "dealnews:45ce0a0b",
+    "titulo": "LEGO Star Wars Millennium Falcon Building Set",
+    "precioUsd": 59.99,
+    "precioOriginalUsd": 84.99,
+    "envioUsaUsd": 0,
+    "tienda": "Walmart",
+    "url": "https://example.com/ejemplo/dealnews/lego-millennium-falcon",
+    "imagen": null,
+    "fuente": "dealnews",
+    "origen": "ejemplo",
+    "consultadoEn": "2026-12-03T14:00:00.000Z",
+    "publicadoEn": "2026-12-03T14:00:00.000Z",
+    "atribucion": "Ofertas vía DealNews (https://example.com/ejemplo/dealnews)",
+    "peso": {
+      "categoriaId": "juguetes",
+      "pesoLb": 3,
+      "dims": {
+        "largoIn": 14,
+        "anchoIn": 12,
+        "altoIn": 8
+      },
+      "estimado": true
+    }
+  },
+  {
+    "id": "dealnews:16c4d88e",
+    "titulo": "DeWalt 20V MAX Cordless Drill Driver Kit",
+    "precioUsd": 99,
+    "precioOriginalUsd": 179,
+    "envioUsaUsd": 0,
+    "tienda": "Home Depot",
+    "url": "https://example.com/ejemplo/dealnews/dewalt-20v-drill",
+    "imagen": null,
+    "fuente": "dealnews",
+    "origen": "ejemplo",
+    "consultadoEn": "2026-12-03T14:00:00.000Z",
+    "publicadoEn": "2026-12-03T14:00:00.000Z",
+    "atribucion": "Ofertas vía DealNews (https://example.com/ejemplo/dealnews)",
+    "peso": {
+      "categoriaId": "herramientas",
+      "pesoLb": 6,
+      "dims": {
+        "largoIn": 16,
+        "anchoIn": 12,
+        "altoIn": 6
+      },
+      "estimado": true
+    }
+  },
+  {
+    "id": "bestbuy:4a531353",
+    "titulo": "Sony PlayStation 5 Slim Digital Edition Console",
+    "precioUsd": 349.99,
+    "precioOriginalUsd": 449.99,
+    "envioUsaUsd": 0,
+    "tienda": "Best Buy",
+    "url": "https://example.com/ejemplo/bestbuy/ps5-slim-digital",
+    "imagen": null,
+    "fuente": "bestbuy",
+    "origen": "ejemplo",
+    "consultadoEn": "2026-12-03T14:00:00.000Z",
+    "publicadoEn": "2026-12-03T14:00:00.000Z",
+    "atribucion": null,
+    "peso": {
+      "categoriaId": "consola",
+      "pesoLb": 10,
+      "dims": {
+        "largoIn": 20,
+        "anchoIn": 16,
+        "altoIn": 7
+      },
+      "estimado": true
+    }
+  },
+  {
+    "id": "bestbuy:a4664dd1",
+    "titulo": "Apple AirPods Pro 2nd Generation Earbuds",
+    "precioUsd": 189.99,
+    "precioOriginalUsd": 249.99,
+    "envioUsaUsd": 0,
+    "tienda": "Best Buy",
+    "url": "https://example.com/ejemplo/bestbuy/airpods-pro-2",
+    "imagen": null,
+    "fuente": "bestbuy",
+    "origen": "ejemplo",
+    "consultadoEn": "2026-12-03T14:00:00.000Z",
+    "publicadoEn": "2026-12-03T14:00:00.000Z",
+    "atribucion": null,
+    "peso": {
+      "categoriaId": "audifonos",
+      "pesoLb": 1,
+      "dims": {
+        "largoIn": 8,
+        "anchoIn": 7,
+        "altoIn": 4
+      },
+      "estimado": true
+    }
+  },
+  {
+    "id": "bestbuy:eefbda9a",
+    "titulo": "Anker 3-in-1 Wireless Charging Station for iPhone and Apple Watch",
+    "precioUsd": 39.99,
+    "precioOriginalUsd": 69.99,
+    "envioUsaUsd": 0,
+    "tienda": "Best Buy",
+    "url": "https://example.com/ejemplo/bestbuy/anker-3in1-charger",
+    "imagen": null,
+    "fuente": "bestbuy",
+    "origen": "ejemplo",
+    "consultadoEn": "2026-12-03T14:00:00.000Z",
+    "publicadoEn": "2026-12-03T14:00:00.000Z",
+    "atribucion": null,
+    "peso": {
+      "categoriaId": "smartwatch",
+      "pesoLb": 1,
+      "dims": {
+        "largoIn": 6,
+        "anchoIn": 5,
+        "altoIn": 4
+      },
+      "estimado": true
+    }
+  },
+  {
+    "id": "ebay:1b64edd5",
+    "titulo": "Amazon Echo Dot 5th Gen Smart Speaker with Alexa",
+    "precioUsd": 22.99,
+    "precioOriginalUsd": 49.99,
+    "envioUsaUsd": 0,
+    "tienda": "eBay",
+    "url": "https://example.com/ejemplo/ebay/echo-dot-5",
+    "imagen": null,
+    "fuente": "ebay",
+    "origen": "ejemplo",
+    "consultadoEn": "2026-12-03T14:00:00.000Z",
+    "publicadoEn": "2026-12-03T14:00:00.000Z",
+    "atribucion": null,
+    "peso": {
+      "categoriaId": "otros",
+      "pesoLb": 3,
+      "dims": {
+        "largoIn": 12,
+        "anchoIn": 10,
+        "altoIn": 6
+      },
+      "estimado": true
+    }
+  },
+  {
+    "id": "ebay:c6020df6",
+    "titulo": "Adidas Ultraboost Light Running Shoes",
+    "precioUsd": 89,
+    "precioOriginalUsd": 190,
+    "envioUsaUsd": 0,
+    "tienda": "eBay",
+    "url": "https://example.com/ejemplo/ebay/adidas-ultraboost-light",
+    "imagen": null,
+    "fuente": "ebay",
+    "origen": "ejemplo",
+    "consultadoEn": "2026-12-03T14:00:00.000Z",
+    "publicadoEn": "2026-12-03T14:00:00.000Z",
+    "atribucion": null,
+    "peso": {
+      "categoriaId": "calzado",
+      "pesoLb": 3,
+      "dims": {
+        "largoIn": 14,
+        "anchoIn": 10,
+        "altoIn": 5
+      },
+      "estimado": true
+    }
+  },
+  {
+    "id": "ebay:83097d77",
+    "titulo": "Spigen Tough Armor Case for iPhone 15",
+    "precioUsd": 12.99,
+    "precioOriginalUsd": 24.99,
+    "envioUsaUsd": 0,
+    "tienda": "eBay",
+    "url": "https://example.com/ejemplo/ebay/spigen-iphone15-case",
+    "imagen": null,
+    "fuente": "ebay",
+    "origen": "ejemplo",
+    "consultadoEn": "2026-12-03T14:00:00.000Z",
+    "publicadoEn": "2026-12-03T14:00:00.000Z",
+    "atribucion": null,
+    "peso": {
+      "categoriaId": "celular",
+      "pesoLb": 1,
+      "dims": {
+        "largoIn": 8,
+        "anchoIn": 5,
+        "altoIn": 3
+      },
+      "estimado": true
+    }
+  }
+]

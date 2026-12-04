@@ -26,6 +26,9 @@ const est = {
   estado: null,
   refManual: almacen.leerReferencias(),
   refApi: {},
+  refIa: almacen.leerReferenciasIa(),
+  investigando: new Set(),
+  investigacion: null,
   imagenes: {},
   pesos: almacen.leerPesos(),
   vista: { mostrarNegativos: false, canal: null, escenario: 'base', orden: 'margen', ...almacen.leerVista() },
@@ -124,8 +127,10 @@ function construirFilas() {
     const dims = pesoGuardado?.dims ?? oferta.peso?.dims ?? null;
     const refManual = Number.isFinite(est.refManual[oferta.id]) ? est.refManual[oferta.id] : null;
     const refApi = est.refApi[oferta.id] && Number.isFinite(est.refApi[oferta.id].precioCop) ? est.refApi[oferta.id] : null;
+    const refIa = est.refIa[oferta.id]?.encontrado && Number.isFinite(est.refIa[oferta.id].precioCop) ? est.refIa[oferta.id] : null;
     const referencia = refManual ? { tipo: 'manual', precioCop: refManual }
-      : refApi ? { tipo: 'api', precioCop: refApi.precioCop, n: refApi.n, rangoCop: refApi.rangoCop ?? null, origen: refApi.origen, url: refApi.muestras?.[0]?.url ?? refApi.url } : null;
+      : refApi ? { tipo: 'api', precioCop: refApi.precioCop, n: refApi.n, rangoCop: refApi.rangoCop ?? null, origen: refApi.origen, url: refApi.muestras?.[0]?.url ?? refApi.url }
+        : refIa ? { tipo: 'ia', precioCop: refIa.precioCop, fuente: refIa.fuente, url: refIa.url, comparable: refIa.comparable, productoEncontrado: refIa.productoEncontrado, n: refIa.publicaciones, consultadoEn: refIa.consultadoEn } : null;
     const entrada = {
       precioUsd: oferta.precioUsd, cantidad: 1, envioUsaUsd: oferta.envioUsaUsd || 0,
       pesoLb, dims, trm: est.trm?.valor, precioVentaCop: referencia ? referencia.precioCop : null, canal,
@@ -181,11 +186,73 @@ function planDeCompra(filas) {
   return { optimo, resiliencia, r };
 }
 
+function sinReferencia(o) {
+  return !est.refManual[o.id] && !est.refApi[o.id] && !est.refIa[o.id];
+}
+
+function prioridadInvestigar(o) {
+  const desc = o.precioOriginalUsd > o.precioUsd ? 1 - o.precioUsd / o.precioOriginalUsd : 0;
+  const cat = o.peso?.categoriaId && o.peso.categoriaId !== 'otros' ? 0.25 : 0;
+  const rango = o.precioUsd >= 15 && o.precioUsd <= 1500 ? 0.25 : -1;
+  return desc + cat + rango;
+}
+
+async function investigarIa(ids) {
+  const tam = Math.max(1, est.valores?.referenciaIa?.porLote ?? 3);
+  const lotes = [];
+  for (let i = 0; i < ids.length; i += tam) lotes.push(ids.slice(i, i + tam));
+  est.investigacion = { total: ids.length, hechos: 0, encontrados: 0, error: null };
+  ids.forEach((id) => est.investigando.add(id));
+  pintar();
+  for (const lote of lotes) {
+    try {
+      const r = await api.getReferenciaIa(lote);
+      if (r?.disponible === false) {
+        est.investigacion.error = 'El investigador con IA no está configurado (falta ANTHROPIC_API_KEY).';
+        lote.forEach((id) => est.investigando.delete(id));
+        break;
+      }
+      for (const id of lote) {
+        const x = r?.resultados?.[id];
+        if (x && x.motivo !== 'servicio_no_responde' && x.motivo !== 'limite_diario') est.refIa[id] = x;
+        if (x?.encontrado) est.investigacion.encontrados++;
+        else est.mensajesRef[id] = x?.motivo === 'limite_diario' ? 'Se alcanzó el tope diario del investigador con IA.' : 'La IA no encontró este producto en tiendas colombianas.';
+      }
+      almacen.guardarReferenciasIa(est.refIa);
+    } catch {
+      est.investigacion.error = 'Una consulta a la IA falló; puede reintentar.';
+    }
+    lote.forEach((id) => est.investigando.delete(id));
+    est.investigacion.hechos += lote.length;
+    pintar();
+  }
+  est.investigacion.fin = true;
+  pintar();
+}
+
+function onInvestigarTop() {
+  if (est.investigando.size) return;
+  const n = est.valores?.referenciaIa?.investigarTop ?? 20;
+  const ids = est.ofertas.filter(sinReferencia).sort((a, b) => prioridadInvestigar(b) - prioridadInvestigar(a)).slice(0, n).map((o) => o.id);
+  if (ids.length) investigarIa(ids);
+}
+
+function onInvestigarUna(id) {
+  if (est.investigando.has(id)) return;
+  delete est.refIa[id];
+  delete est.mensajesRef[id];
+  investigarIa([id]);
+}
+
 function pintarCentro(filas) {
   const { optimo, resiliencia, r } = planDeCompra(filas);
   pintarDecision($('#decision'), {
     filas, optimo, resiliencia, escenario: escenarioActual(), capital: r.capitalDisponibleCop, pendientes,
+    investigacion: est.investigacion, investigando: est.investigando.size,
+    sinRef: est.ofertas.filter(sinReferencia).length,
+    topIa: est.valores?.referenciaIa?.investigarTop ?? 20,
   }, {
+    onInvestigar: onInvestigarTop,
     concentracionMaxPct: r.concentracionMaxPct,
     probMinVigilarPct: r.probMinVigilarPct,
     onCapital: (n) => {
@@ -212,8 +279,8 @@ function filtrar(filas) {
 }
 
 const ctxRanking = {
-  abiertos: est.abiertos, buscando: est.buscando, mensajesRef: est.mensajesRef,
-  onPeso, onRefManual, onBuscarRef, analisis: (id) => analisisDe(id),
+  abiertos: est.abiertos, buscando: est.buscando, mensajesRef: est.mensajesRef, investigando: est.investigando,
+  onPeso, onRefManual, onBuscarRef, onInvestigarUna, analisis: (id) => analisisDe(id),
 };
 
 function anunciar(texto) {

@@ -156,7 +156,7 @@ export function pintarDecision(contenedor, datos, ctx) {
         h('tfoot', null, h('tr', { class: 'total' },
           h('th', { scope: 'row' }, `${optimo.elegidos.length} ofertas · libre ${formatearCop(optimo.libreCop)}`),
           h('td', null, formatearCop(r.capitalCop)), h('td', null, formatearCop(r.utilidadEsperadaCop)), h('td', null, ''))))
-      : h('p', { class: 'vacio' }, conSim.length ? 'Ninguna oferta cumple las condiciones con este capital y escenario.' : 'El plan aparece cuando las ofertas tengan precio de referencia.'),
+      : h('p', { class: 'vacio' }, conSim.length ? 'Ninguna oferta cumple las condiciones con este capital y escenario.' : 'El plan aparece cuando las ofertas tengan precio de referencia en Colombia. Usa el investigador de arriba para obtenerlo.'),
     r ? histogramaPortafolio(r.distribucion) : null);
 
   const tablaResiliencia = resiliencia?.length
@@ -172,5 +172,19 @@ export function pintarDecision(contenedor, datos, ctx) {
           h('td', { class: x.resumen.p5Cop < 0 ? 'margen-negativo' : null }, formatearCop(x.resumen.p5Cop)))))))
     : null;
 
-  contenedor.append(kpis, h('div', { class: 'decision-cuerpo' }, plan, tablaResiliencia));
+  const inv = datos.investigacion;
+  const enCurso = datos.investigando > 0;
+  const investigador = ctx.onInvestigar ? h('div', { class: 'investigador', 'data-estado': enCurso ? 'investigando' : inv?.fin ? 'listo' : 'inicio' },
+    h('div', { class: 'investigador-texto' },
+      h('h3', null, 'Investigador de precios en Colombia'),
+      h('p', { class: 'nota' }, 'La IA busca cada oferta en MercadoLibre, Falabella, Éxito, Alkosto, Ktronix y Homecenter, y trae el precio de venta con su fuente. Con ese precio se simula el riesgo y se arma el plan de compra.'),
+      enCurso && inv ? h('div', { class: 'investigador-progreso' },
+        h('div', { class: 'carga-barra', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(inv.total), 'aria-valuenow': String(inv.hechos), 'aria-label': 'Progreso de la investigación' },
+          (() => { const r = h('span', { class: 'carga-relleno' }); r.style.width = `${Math.round((inv.hechos / Math.max(1, inv.total)) * 100)}%`; return r; })()),
+        h('p', { role: 'status' }, `Investigando ${inv.hechos} de ${inv.total} ofertas · ${inv.encontrados} con precio en Colombia`)) : null,
+      !enCurso && inv?.fin ? h('p', { role: 'status', class: inv.error ? 'ref-aviso' : null }, inv.error || `Listo: ${inv.encontrados} de ${inv.total} ofertas con precio en Colombia.`) : null),
+    h('button', { type: 'button', class: 'btn', 'data-accion': 'investigar-top', disabled: enCurso || !datos.sinRef || null, onclick: ctx.onInvestigar },
+      enCurso ? 'Investigando…' : datos.sinRef ? `Investigar las ${Math.min(datos.topIa, datos.sinRef)} mejores ofertas` : 'Todas las ofertas tienen referencia')) : null;
+
+  contenedor.append(kpis, investigador, h('div', { class: 'decision-cuerpo' }, plan, tablaResiliencia));
 }

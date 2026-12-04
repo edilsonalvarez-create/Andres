@@ -94,10 +94,21 @@ function tarjeta(fila, ctx) {
     type: 'button', class: 'btn btn-secundario', 'data-accion': 'buscar-referencia',
     'aria-disabled': buscando ? 'true' : null, 'aria-label': `Buscar en MercadoLibre: ${o.titulo}`, onclick: () => ctx.onBuscarRef(id),
   }, buscando ? 'Buscando…' : 'Buscar en MercadoLibre');
+  const investigando = ctx.investigando?.has(id);
+  const btnIa = h('button', {
+    type: 'button', class: 'btn btn-secundario', 'data-accion': 'investigar-ia',
+    'aria-disabled': investigando ? 'true' : null, 'aria-label': `Investigar precio en Colombia con IA: ${o.titulo}`, onclick: () => ctx.onInvestigarUna?.(id),
+  }, investigando ? 'Investigando…' : 'Investigar con IA');
 
   const origenRef = ref
     ? h('p', { class: 'ref-info', 'data-campo': 'referencia-origen' },
-      ref.tipo === 'manual' ? 'Referencia manual (guardada en este navegador).' : [
+      ref.tipo === 'manual' ? 'Referencia manual (guardada en este navegador).' : ref.tipo === 'ia' ? [
+        `Referencia IA: ${formatearCop(ref.precioCop)} en ${ref.fuente || 'tiendas colombianas'}`,
+        ref.comparable === 'similar' ? ' (producto similar' : ' (mismo producto',
+        ref.n ? `, ${ref.n} publicaciones)` : ')',
+        ref.productoEncontrado ? `: ${ref.productoEncontrado}. ` : '. ',
+        ref.url && urlSegura(ref.url) ? h('a', { href: urlSegura(ref.url), target: '_blank', rel: 'noopener noreferrer', 'data-accion': 'ver-fuente', 'aria-label': `Ver fuente de la referencia de ${o.titulo} (se abre en una pestaña nueva)` }, 'Ver fuente') : null,
+      ] : [
         `Referencia MercadoLibre: ${formatearCop(ref.precioCop)} (mediana de ${ref.n} publicaciones). `,
         ref.origen === 'ejemplo' ? insigniaOrigen('ejemplo') : null,
         ref.url && urlSegura(ref.url) ? [' ', h('a', { href: urlSegura(ref.url), target: '_blank', rel: 'noopener noreferrer', 'data-accion': 'ver-fuente', 'aria-label': `Ver fuente de la referencia de ${o.titulo} (se abre en una pestaña nueva)` }, 'Ver fuente')] : null,
@@ -164,7 +175,7 @@ function tarjeta(fila, ctx) {
     h('div', { class: 'campos' },
       h('div', { class: 'campo' }, h('label', { for: idPeso }, 'Peso estimado (lb)'), inputPeso,
         h('small', null, fila.pesoEditado ? 'Editado por usted' : 'Estimado por categoría')),
-      h('div', { class: 'campo' }, h('label', { for: idRef }, 'Precio de referencia en Colombia (COP, unitario)'), inputRef, btnBuscar)),
+      h('div', { class: 'campo' }, h('label', { for: idRef }, 'Precio de referencia en Colombia (COP, unitario)'), inputRef, btnBuscar, btnIa)),
     origenRef, msgRef,
     resultado,
     bloqueRiesgo(fila.sim, ctx.margenObjetivo),

@@ -26,6 +26,7 @@ export const getTrm = () => pedir(`${ADMIN}/trm`);
 export const getEstado = () => pedir(`${ADMIN}/estado`);
 export const getParametros = () => pedir(`${ADMIN}/parametros`);
 export const getReferencia = (q) => pedir(`${ADMIN}/referencia?q=${encodeURIComponent(q)}`, { timeoutMs: 20000 });
+export const getReferenciaIa = (ids) => pedir(`${ADMIN}/referencia-ia?ids=${ids.map(encodeURIComponent).join(',')}`, { timeoutMs: 70000 });
 export const getImagen = (url) => pedir(`${ADMIN}/imagen?url=${encodeURIComponent(url)}`, { timeoutMs: 20000 });
 export const getSesion = () => pedir(`${ADMIN}/sesion`);
 export const getProductoCotizacion = (url) => pedir(`/api/cotizacion/producto?url=${encodeURIComponent(url)}`, { timeoutMs: 25000 });

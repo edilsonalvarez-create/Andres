@@ -80,6 +80,12 @@
     "maxOfertas": { "valor": 60, "min": 4, "max": 200, "paso": 1, "unidad": "ofertas", "etiqueta": "Máximo de ofertas exclusivas visibles", "fuente": "Decisión del vendedor", "confianza": "alta" },
     "precioMinUsd": { "valor": 15, "min": 0, "max": 500, "paso": 1, "unidad": "USD", "etiqueta": "Precio mínimo en tienda para mostrar la oferta (debajo de esto el envío y la comisión se comen el descuento)", "fuente": "Decisión del vendedor", "confianza": "alta" }
   },
+  "referenciaIa": {
+    "porLote": { "valor": 3, "min": 1, "max": 6, "paso": 1, "unidad": "ofertas", "etiqueta": "Ofertas investigadas por consulta a la IA", "fuente": "Decisión del arquitecto; más ofertas por consulta tardan más", "confianza": "alta" },
+    "maxDia": { "valor": 200, "min": 1, "max": 5000, "paso": 10, "unidad": "ofertas", "etiqueta": "Ofertas investigadas con IA por día (tope de costo)", "fuente": "Decisión del vendedor", "confianza": "alta" },
+    "maxBusquedas": { "valor": 6, "min": 1, "max": 20, "paso": 1, "unidad": "búsquedas", "etiqueta": "Búsquedas web máximas por consulta", "fuente": "Decisión del vendedor", "confianza": "alta" },
+    "investigarTop": { "valor": 20, "min": 4, "max": 100, "paso": 4, "unidad": "ofertas", "etiqueta": "Ofertas que investiga el botón del Centro de decisión", "fuente": "Decisión del vendedor", "confianza": "alta" }
+  },
   "riesgo": {
     "simulaciones": { "valor": 400, "min": 100, "max": 2000, "paso": 50, "unidad": "escenarios", "etiqueta": "Escenarios Monte Carlo por oferta", "fuente": "Decisión del arquitecto", "confianza": "alta" },
     "volTrmAnualPct": { "valor": 14, "min": 0, "max": 40, "paso": 0.5, "unidad": "%", "etiqueta": "Volatilidad anual COP/USD", "fuente": "Supuesto, NO VERIFICADO; ajústelo con la volatilidad histórica de la TRM", "confianza": "baja" },

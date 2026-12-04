@@ -13,6 +13,7 @@ const GRUPOS = {
   cache: 'Caché del servidor',
   riesgo: 'Riesgo y simulación',
   ofertasExclusivas: 'Ofertas exclusivas',
+  referenciaIa: 'Investigador de precios con IA',
   categorias: 'Categorías de peso',
 };
 

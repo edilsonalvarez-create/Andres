@@ -430,3 +430,10 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--acento); }
 .cot-nota-foto { margin: 0; font-size: .875rem; }
 .cot-foto .cot-cab-texto { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; }
 .cot-foto .cot-acciones .btn { flex: 1 1 auto; justify-content: center; }
+.investigador { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; margin: 16px 0; padding: 16px; border: 1px solid var(--acento); border-radius: 10px; background: var(--superficie); }
+.investigador-texto { flex: 1 1 420px; }
+.investigador h3 { margin: 0 0 4px; }
+.investigador .nota { margin: 0 0 8px; }
+.investigador-progreso p { margin: 6px 0 0; font-weight: 600; }
+.investigador .carga-barra { height: 8px; border-radius: 999px; background: var(--neu-fondo); overflow: hidden; }
+.investigador .carga-relleno { display: block; height: 100%; background: var(--acento); transition: width .3s; }

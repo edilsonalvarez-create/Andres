@@ -386,6 +386,7 @@ await caso("Tienda: la página pública nunca pide datos internos del negocio", 
   const prohibidas = pedidas.filter((p) => /\/api\/admin|\/api\/(parametros|ofertas|estado|referencia)|\/compartido\/(motor|parametros)|cotizacion\/precio\.js|\/admin/.test(p));
   afirmar(!prohibidas.length, `pidió recursos internos: ${prohibidas.join(", ")}`);
   afirmar(pedidas.includes("/api/cotizacion/calcular"), "el precio no se calculó en el servidor");
+  afirmar(!pedidas.includes("/null"), "la página pide la ruta /null");
   const html = await page.content();
   afirmar(!/margen|costoTotal|utilidad/i.test(html), "el HTML público contiene datos internos");
 });

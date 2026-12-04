@@ -23,19 +23,16 @@ function resultado(cat) {
   };
 }
 
-export function categoriaDe(titulo, categorias) {
+export function estimarPeso(titulo, categorias) {
   const tabla = Array.isArray(categorias) ? categorias : [];
   const texto = ` ${normalizarTitulo(titulo)} `;
   for (const cat of tabla) {
     if (!cat || cat.id === 'otros' || !Array.isArray(cat.palabras)) continue;
     for (const palabra of cat.palabras) {
       const p = normalizarTitulo(palabra);
-      if (p && texto.includes(` ${p} `)) return cat;
+      if (p && texto.includes(` ${p} `)) return resultado(cat);
     }
   }
-  return tabla.find((c) => c && c.id === 'otros') ?? null;
-}
-
-export function estimarPeso(titulo, categorias) {
-  return resultado(categoriaDe(titulo, categorias) || RESPALDO);
+  const otros = tabla.find((c) => c && c.id === 'otros');
+  return resultado(otros || RESPALDO);
 }

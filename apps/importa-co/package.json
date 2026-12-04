@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "description": "Ofertas en EE. UU. con costo puesto y margen estimado de reventa en Colombia",
-  "engines": { "node": ">=22.9" },
+  "engines": { "node": ">=22" },
   "scripts": {
-    "start": "node --env-file-if-exists=.env servidor/index.js",
+    "start": "node servidor/index.js",
     "test": "node --test \"pruebas/unit/*.test.js\"",
     "e2e": "node pruebas/e2e/correr.js"
   }

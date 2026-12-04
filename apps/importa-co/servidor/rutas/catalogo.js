@@ -13,7 +13,7 @@ function texto(v, max) {
 
 function imagenSegura(v) {
   const t = texto(v, 2000);
-  if (!t) return null;
+  if (!t || t === "null" || t === "undefined") return null;
   if (/^\/catalogo\/[\w.-]+\.(?:png|jpe?g|webp|svg)$/i.test(t)) return t;
   try {
     return new URL(t).protocol === "https:" ? t : null;
@@ -22,27 +22,14 @@ function imagenSegura(v) {
   }
 }
 
-const MAX_CARACTERISTICAS = 12;
-const MAX_IMAGENES = 6;
-
-function caracteristicas(v) {
-  if (!Array.isArray(v)) return [];
-  const r = [];
-  for (const c of v.slice(0, MAX_CARACTERISTICAS)) {
-    if (typeof c === "string") {
-      const valor = texto(c, 160);
-      if (valor) r.push({ nombre: null, valor });
-    } else if (c && typeof c === "object") {
-      const valor = texto(String(c.valor ?? ""), 160);
-      if (valor) r.push({ nombre: texto(c.nombre, 60), valor });
-    }
-  }
-  return r;
-}
-
-function imagenes(principal, extra) {
-  const todas = [principal, ...(Array.isArray(extra) ? extra : [])].map(imagenSegura).filter(Boolean);
-  return [...new Set(todas)].slice(0, MAX_IMAGENES);
+function precioAnteriorDe(precio, crudo) {
+  const n = Number(crudo);
+  if (!Number.isFinite(n)) return { precioAnteriorCop: null, descuentoPct: null };
+  const anterior = Math.round(n);
+  if (anterior <= precio || anterior > 1e12) return { precioAnteriorCop: null, descuentoPct: null };
+  const descuentoPct = Math.round((1 - precio / anterior) * 100);
+  if (descuentoPct < 1 || descuentoPct > 99) return { precioAnteriorCop: null, descuentoPct: null };
+  return { precioAnteriorCop: anterior, descuentoPct };
 }
 
 export function normalizarCatalogo(crudo) {
@@ -59,19 +46,15 @@ export function normalizarCatalogo(crudo) {
     const disponibilidad = DISPONIBILIDAD.has(p.disponibilidad) ? p.disponibilidad : "stock";
     const dias = Number(p.diasEntrega);
     const unidades = Number(p.unidades);
-    const fotos = imagenes(p.imagen, p.imagenes);
-    const anterior = Number(p.precioAnteriorCop);
+    const precio = Math.round(precioCop);
     items.push({
       id,
       nombre,
-      marca: texto(p.marca, 60),
       descripcion: texto(p.descripcion, 600),
       categoria: texto(p.categoria, 60),
-      precioCop: Math.round(precioCop),
-      precioAnteriorCop: Number.isFinite(anterior) && anterior > precioCop ? Math.round(anterior) : null,
-      imagen: fotos[0] ?? null,
-      imagenes: fotos,
-      caracteristicas: caracteristicas(p.caracteristicas),
+      precioCop: precio,
+      ...precioAnteriorDe(precio, p.precioAnteriorCop),
+      imagen: imagenSegura(p.imagen),
       disponibilidad,
       diasEntrega: Number.isFinite(dias) && dias > 0 ? Math.round(dias) : null,
       unidades: Number.isFinite(unidades) && unidades >= 0 ? Math.floor(unidades) : null,

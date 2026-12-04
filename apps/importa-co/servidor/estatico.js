@@ -43,46 +43,32 @@ function respuestaError(status, codigo, mensaje) {
 const noEncontrado = () => respuestaError(404, "no_encontrado", "No encontrado");
 const prohibido = () => respuestaError(403, "prohibido", "Acceso denegado");
 
-export async function leerArchivo(raiz, rel) {
-  const r = resolverSeguro(raiz, rel);
-  if (r.estado === 403) return prohibido();
-  if (r.estado) return noEncontrado();
-  const tipo = TIPOS[extname(r.ruta).toLowerCase()];
-  if (!tipo) return noEncontrado();
-  try {
-    const real = await realpath(r.ruta);
-    const base = await realpath(raiz);
-    if (!real.startsWith(base + sep)) return noEncontrado();
-    const info = await stat(real);
-    if (!info.isFile()) return noEncontrado();
-    return { status: 200, tipo, cuerpo: await readFile(real) };
-  } catch {
-    return noEncontrado();
+export function crearEstatico({ rutaWeb, rutaCompartido }) {
+  async function abrir(raiz, rel) {
+    const r = resolverSeguro(raiz, rel);
+    if (r.estado === 403) return prohibido();
+    if (r.estado) return noEncontrado();
+    const tipo = TIPOS[extname(r.ruta).toLowerCase()];
+    if (!tipo) return noEncontrado();
+    try {
+      const real = await realpath(r.ruta);
+      const base = await realpath(raiz);
+      if (!real.startsWith(base + sep)) return noEncontrado();
+      const info = await stat(real);
+      if (!info.isFile()) return noEncontrado();
+      return { status: 200, tipo, cuerpo: await readFile(real) };
+    } catch {
+      return noEncontrado();
+    }
   }
-}
 
-const COMPARTIDO_PUBLICO = [/^formato\//, /^catalogo\//, /^categorias\//, /^cotizacion\/cotizacion\.js$/];
-
-export function compartidoPublico(rel) {
-  return COMPARTIDO_PUBLICO.some((re) => re.test(rel));
-}
-
-export function crearEstatico({ rutaWeb, rutaCompartido, rutaAdmin }) {
-  return async function servir(pathname, { sesion = null, puede = () => false } = {}) {
-    if (pathname === "/cotizar" || pathname === "/cotizar/") return { status: 308, redireccion: "/" };
-    if (pathname.startsWith("/compartido/")) {
-      const rel = pathname.slice("/compartido/".length);
-      if (!compartidoPublico(rel) && !puede("costos")) return noEncontrado();
-      return leerArchivo(rutaCompartido, rel);
+  return async function servir(pathname) {
+    if (pathname === "/") {
+      const tienda = await abrir(rutaWeb, "/tienda.html");
+      if (tienda.status === 200) return tienda;
+      return abrir(rutaWeb, "/index.html");
     }
-    if (pathname === "/admin" || pathname === "/admin/") {
-      return { ...(await leerArchivo(rutaAdmin, sesion && puede("panel") ? "/index.html" : "/ingreso.html")), privado: true };
-    }
-    if (pathname.startsWith("/admin/")) {
-      const rel = pathname.slice("/admin".length);
-      if (rel !== "/ingreso.js" && !puede("panel")) return { ...noEncontrado(), privado: true };
-      return { ...(await leerArchivo(rutaAdmin, rel)), privado: true };
-    }
-    return leerArchivo(rutaWeb, pathname === "/" ? "/index.html" : pathname);
+    if (pathname.startsWith("/compartido/")) return abrir(rutaCompartido, pathname.slice("/compartido/".length));
+    return abrir(rutaWeb, pathname);
   };
 }

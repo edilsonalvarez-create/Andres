@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Entrar al panel</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/estilos.css">
+<script type="module" src="/ingreso.js"></script>
+</head>
+<body class="cliente">
+<main class="seccion">
+  <form id="form-ingreso" class="panel form-cotizar" autocomplete="off">
+    <h1>Entrar al panel</h1>
+    <div class="campo"><label for="usuario">Usuario</label><input id="usuario" name="usuario" autocomplete="username" required></div>
+    <div class="campo"><label for="clave">Contraseña</label><input id="clave" name="clave" type="password" autocomplete="current-password" required></div>
+    <button type="submit" id="btn-ingresar" class="btn">Entrar</button>
+    <p id="ingreso-error" class="errores" role="alert"></p>
+  </form>
+</main>
+</body>
+</html>

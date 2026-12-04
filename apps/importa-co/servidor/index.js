@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { crearContexto, RAIZ } from "./contexto.js";
 import { crearEstatico, CABECERAS_SEGURIDAD } from "./estatico.js";
 import { error, ok } from "./respuestas.js";
+import { canonizarRuta, esRecursoProtegido } from "./canon.js";
 import { ofertas } from "./rutas/ofertas.js";
 import { trm } from "./rutas/trm.js";
 import { estado } from "./rutas/estado.js";
@@ -13,64 +14,43 @@ import { imagen } from "./rutas/imagen.js";
 import { productoCotizacion } from "./rutas/cotizacion.js";
 import { catalogo } from "./rutas/catalogo.js";
 import { tienda } from "./rutas/tienda.js";
-import { productoFoto } from "./rutas/foto.js";
-import { buscarPrecioUsa } from "./rutas/buscar.js";
-import { calcularPrecio, condicionesPublicas } from "./rutas/precio.js";
-import { autenticar, cookieBorrada, cookieSesion, crearLimitadorIngreso, crearToken, leerCookie, panelConfigurado, tienePermiso, verificarToken, COOKIE } from "./auth.js";
+import { cotizarPublico } from "./rutas/cotizar.js";
+import { cargarEnvLocal } from "./env.js";
+import {
+  BLOQUEO_MS,
+  cabeceraCookie,
+  claveCoincide,
+  cookieDe,
+  crearHash,
+  crearIntentos,
+  firmarSesion,
+  leerSesion,
+  secretoValido,
+  usuariosDe,
+} from "./sesion.js";
 
-const RUTAS_API = {
-  "/api/trm": (app) => trm(app),
-  "/api/cotizacion/producto": (app, params) => productoCotizacion(app, params),
-  "/api/cotizacion/condiciones": (app) => condicionesPublicas(app),
-  "/api/catalogo": (app) => catalogo(app),
+const RUTAS_VIEJAS = new Set(["/api/ofertas", "/api/trm", "/api/estado", "/api/referencia", "/api/parametros", "/api/imagen"]);
+
+const RUTAS_PUBLICAS = {
   "/api/tienda": (app) => tienda(app),
-};
-
-const RUTAS_POST = {
-  "/api/cotizacion/foto": (app, cuerpo, info) => productoFoto(app, cuerpo, info),
-  "/api/cotizacion/buscar": (app, cuerpo, info) => buscarPrecioUsa(app, cuerpo, info),
-  "/api/cotizacion/calcular": (app, cuerpo) => calcularPrecio(app, cuerpo),
+  "/api/catalogo": (app) => catalogo(app),
+  "/api/cotizacion/producto": (app, params) => productoCotizacion(app, params),
+  "/api/cotizar": (app, params) => cotizarPublico(app, params),
 };
 
 const RUTAS_ADMIN = {
-  "/api/admin/sesion": { permiso: null, fn: (app, params, sesion) => ok(sesion) },
-  "/api/admin/ofertas": { permiso: "panel", fn: (app) => ofertas(app) },
-  "/api/admin/referencia": { permiso: "panel", fn: (app, params) => referencia(app, params) },
-  "/api/admin/imagen": { permiso: "panel", fn: (app, params) => imagen(app, params) },
-  "/api/admin/parametros": { permiso: "costos", fn: (app) => parametros(app) },
-  "/api/admin/estado": { permiso: "sistema", fn: (app) => estado(app) },
+  "/api/admin/ofertas": (app) => ofertas(app),
+  "/api/admin/trm": (app) => trm(app),
+  "/api/admin/estado": (app) => estado(app),
+  "/api/admin/referencia": (app, params) => referencia(app, params),
+  "/api/admin/parametros": (app) => parametros(app),
+  "/api/admin/imagen": (app, params) => imagen(app, params),
+  "/api/admin/sesion": (_app, _params, sesion) => ok({ usuario: sesion.usuario, rol: sesion.rol }),
 };
 
-const POST_SESION = new Set(["/api/admin/ingresar", "/api/admin/salir"]);
-
-const CABECERAS_PRIVADAS = { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store, private" };
-
-const MAX_CUERPO = 5 * 1024 * 1024;
-
-function leerCuerpo(req) {
-  return new Promise((resolver, rechazar) => {
-    const partes = [];
-    let n = 0;
-    req.on("data", (c) => {
-      n += c.length;
-      if (n > MAX_CUERPO) {
-        rechazar(Object.assign(new Error("grande"), { codigo: "imagen_grande" }));
-        req.destroy();
-        return;
-      }
-      partes.push(c);
-    });
-    req.on("end", () => resolver(Buffer.concat(partes).toString("utf8")));
-    req.on("error", rechazar);
-  });
-}
-
-function ipDe(req) {
-  const fwd = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim();
-  return fwd || req.socket?.remoteAddress || "?";
-}
-
+const SOLO_ADMIN = new Set(["/api/admin/estado"]);
 const HOSTS_LOCALES = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const HASH_FALSO = crearHash("clave-de-relleno-no-valida");
 
 export function hostDe(cabecera) {
   const h = String(cabecera ?? "").trim().toLowerCase();
@@ -86,10 +66,28 @@ export function hostsDeVercel(env = {}) {
   return [env.VERCEL_URL, env.VERCEL_BRANCH_URL, env.VERCEL_PROJECT_PRODUCTION_URL].map((x) => hostDe(x)).filter(Boolean);
 }
 
-export function crearManejador({ env = {}, fetch, dirCache, dirWeb, dirCompartido, dirAdmin } = {}) {
+function leerCuerpo(req, max = 4096) {
+  return new Promise((resolve, reject) => {
+    const trozos = [];
+    let n = 0;
+    req.on("data", (c) => {
+      n += c.length;
+      if (n > max) {
+        reject(Object.assign(new Error("grande"), { codigo: "cuerpo_grande" }));
+        req.destroy();
+        return;
+      }
+      trozos.push(c);
+    });
+    req.on("end", () => resolve(Buffer.concat(trozos).toString("utf8")));
+    req.on("error", reject);
+  });
+}
+
+export function crearManejador({ env = {}, fetch, dirCache, dirWeb, dirCompartido } = {}) {
   const app = crearContexto({ env, fetch, dirCache });
-  const servirEstatico = crearEstatico({ rutaWeb: dirWeb ?? join(RAIZ, "web"), rutaCompartido: dirCompartido ?? join(RAIZ, "compartido"), rutaAdmin: dirAdmin ?? join(RAIZ, "admin") });
-  const limitadorIngreso = crearLimitadorIngreso();
+  const servirEstatico = crearEstatico({ rutaWeb: dirWeb ?? join(RAIZ, "web"), rutaCompartido: dirCompartido ?? join(RAIZ, "compartido") });
+  const intentos = crearIntentos();
   const hostsPermitidos = new Set([
     ...HOSTS_LOCALES,
     ...hostsDeVercel(env),
@@ -97,57 +95,62 @@ export function crearManejador({ env = {}, fetch, dirCache, dirWeb, dirCompartid
   ]);
 
   function enviar(res, status, tipo, cuerpo, sinCuerpo = false, extra = {}) {
-    res.writeHead(status, { "Content-Type": tipo, "Content-Length": Buffer.byteLength(cuerpo), "Cache-Control": "no-store", ...CABECERAS_SEGURIDAD, ...extra });
-    res.end(sinCuerpo ? undefined : cuerpo);
+    const buf = Buffer.isBuffer(cuerpo) ? cuerpo : Buffer.from(cuerpo);
+    res.writeHead(status, { "Content-Type": tipo, "Content-Length": buf.length, "Cache-Control": "no-store", ...CABECERAS_SEGURIDAD, ...extra });
+    res.end(sinCuerpo ? undefined : buf);
   }
 
   function enviarJson(res, { status, cuerpo }, sinCuerpo = false, extra = {}) {
     enviar(res, status, "application/json; charset=utf-8", JSON.stringify(cuerpo), sinCuerpo, extra);
   }
 
-  function origenPermitido(req, { obligatorio = false } = {}) {
-    const origen = req.headers.origin;
-    if (!origen) return !obligatorio;
-    try {
-      return hostsPermitidos.has(new URL(origen).hostname.toLowerCase());
-    } catch {
-      return false;
-    }
+  function sesionDe(req) {
+    if (!secretoValido(env.PANEL_SECRETO)) return null;
+    const token = cookieDe(req.headers.cookie);
+    if (!token) return null;
+    return leerSesion(token, env.PANEL_SECRETO, Date.now());
   }
 
-  async function leerJson(req, res) {
-    if (!/^application\/json\b/i.test(String(req.headers["content-type"] ?? ""))) {
-      enviarJson(res, error(415, "tipo_no_soportado", "Se espera application/json"));
-      return undefined;
+  function cookieSegura(req) {
+    return req.headers["x-forwarded-proto"] === "https";
+  }
+
+  async function ingresar(req, res, sinCuerpo) {
+    if (!secretoValido(env.PANEL_SECRETO) || usuariosDe(env).length === 0) {
+      return enviarJson(res, error(503, "panel_no_configurado", "El panel no está configurado"), sinCuerpo);
     }
+    let datos;
     try {
-      return JSON.parse(await leerCuerpo(req));
+      datos = JSON.parse(await leerCuerpo(req) || "{}");
     } catch (e) {
-      enviarJson(res, e?.codigo === "imagen_grande" ? error(413, "imagen_grande", "La imagen es demasiado grande") : error(400, "solicitud_invalida", "JSON inválido"));
-      return undefined;
+      const codigo = e?.codigo === "cuerpo_grande" ? "cuerpo_grande" : "solicitud_invalida";
+      return enviarJson(res, error(400, codigo, "Solicitud inválida"), sinCuerpo);
     }
-  }
-
-  async function manejarSesion(req, res, ruta, segura) {
-    const extra = { ...CABECERAS_PRIVADAS };
-    if (!origenPermitido(req, { obligatorio: true })) return enviarJson(res, error(403, "origen_no_permitido", "Origen no permitido"), false, extra);
-    if (ruta === "/api/admin/salir") {
-      return enviarJson(res, ok({ salio: true }), false, { ...extra, "Set-Cookie": cookieBorrada({ segura }) });
+    if (!datos || typeof datos !== "object" || Array.isArray(datos)) {
+      return enviarJson(res, error(400, "solicitud_invalida", "Solicitud inválida"), sinCuerpo);
     }
-    if (!panelConfigurado(env)) return enviarJson(res, error(503, "panel_no_configurado", "El panel no tiene usuarios configurados"), false, extra);
-    const cuerpo = await leerJson(req, res);
-    if (cuerpo === undefined) return;
-    const usuario = String(cuerpo?.usuario ?? "").trim().toLowerCase().slice(0, 60);
-    const claves = [`ip:${ipDe(req)}`, `u:${usuario}`];
-    if (limitadorIngreso.bloqueado(claves)) return enviarJson(res, error(429, "demasiados_intentos", "Demasiados intentos. Espera 15 minutos."), false, extra);
-    const quien = autenticar(usuario, String(cuerpo?.clave ?? "").slice(0, 200), env);
-    if (!quien) {
-      limitadorIngreso.fallo(claves);
-      return enviarJson(res, error(401, "credenciales_invalidas", "Usuario o contraseña incorrectos"), false, extra);
+    const usuario = String(datos.usuario ?? "").trim();
+    const clave = String(datos.clave ?? "");
+    if (!/^[a-z0-9._-]{1,40}$/i.test(usuario) || clave.length < 1 || clave.length > 200) {
+      return enviarJson(res, error(401, "credenciales_invalidas", "Usuario o contraseña incorrectos."), sinCuerpo);
     }
-    limitadorIngreso.exito(claves);
-    const token = crearToken(quien, env);
-    return enviarJson(res, ok(verificarToken(token, env)), false, { ...extra, "Set-Cookie": cookieSesion(token, { segura }) });
+    const id = usuario.toLowerCase();
+    const ahora = Date.now();
+    if (intentos.bloqueado(id, ahora)) {
+      return enviarJson(res, error(429, "ingreso_bloqueado", `Demasiados intentos. El ingreso queda bloqueado ${BLOQUEO_MS / 60000} minutos.`), sinCuerpo);
+    }
+    const cuenta = usuariosDe(env).find((u) => u.usuario.toLowerCase() === id);
+    const okClave = claveCoincide(clave, cuenta || HASH_FALSO);
+    if (!cuenta || !okClave) {
+      intentos.fallo(id, ahora);
+      if (intentos.bloqueado(id, ahora)) {
+        return enviarJson(res, error(429, "ingreso_bloqueado", `Demasiados intentos. El ingreso queda bloqueado ${BLOQUEO_MS / 60000} minutos.`), sinCuerpo);
+      }
+      return enviarJson(res, error(401, "credenciales_invalidas", "Usuario o contraseña incorrectos."), sinCuerpo);
+    }
+    intentos.exito(id);
+    const token = firmarSesion({ usuario: cuenta.usuario, rol: cuenta.rol }, env.PANEL_SECRETO, ahora);
+    return enviarJson(res, ok({ ok: true, rol: cuenta.rol }), sinCuerpo, { "Set-Cookie": cabeceraCookie(token, { seguro: cookieSegura(req) }) });
   }
 
   return async (req, res) => {
@@ -162,40 +165,71 @@ export function crearManejador({ env = {}, fetch, dirCache, dirWeb, dirCompartid
       } catch {
         return enviarJson(res, error(400, "solicitud_invalida", "URL inválida"), esHead);
       }
-      const segura = !HOSTS_LOCALES.has(hostDe(req.headers.host));
-      const sesion = verificarToken(leerCookie(req.headers.cookie, COOKIE), env);
-      const puede = (permiso) => tienePermiso(sesion, permiso);
-      const esApi = url.pathname === "/api" || url.pathname.startsWith("/api/");
-      const esAdminApi = url.pathname.startsWith("/api/admin/");
-      if (req.method === "POST" && POST_SESION.has(url.pathname)) return manejarSesion(req, res, url.pathname, segura);
-      if (req.method === "POST" && Object.hasOwn(RUTAS_POST, url.pathname)) {
-        if (!origenPermitido(req)) return enviarJson(res, error(403, "origen_no_permitido", "Origen no permitido"));
-        const cuerpo = await leerJson(req, res);
-        if (cuerpo === undefined) return;
-        return enviarJson(res, await RUTAS_POST[url.pathname](app, cuerpo, { ip: ipDe(req) }));
+      const canon = canonizarRuta(url.pathname);
+      if (canon.estado) return enviarJson(res, error(canon.estado, canon.estado === 400 ? "solicitud_invalida" : canon.estado === 403 ? "prohibido" : "no_encontrado", "Ruta no encontrada"), esHead);
+      const ruta = canon.ruta;
+      const baja = ruta.toLowerCase();
+      if (req.method !== "GET" && req.method !== "HEAD" && req.method !== "POST") {
+        res.setHeader("Allow", "GET, HEAD, POST");
+        return enviarJson(res, error(405, "metodo_no_permitido", "Método no permitido"));
       }
-      if (req.method !== "GET" && !esHead) {
-        res.setHeader("Allow", "GET, HEAD");
-        return enviarJson(res, error(405, "metodo_no_permitido", "Solo se permite GET y HEAD"));
+      if (baja === "/cotizar") {
+        res.writeHead(302, { Location: "/#/cotizar", "Cache-Control": "no-store", ...CABECERAS_SEGURIDAD });
+        res.end();
+        return;
       }
-      if (esAdminApi) {
-        const ruta = Object.hasOwn(RUTAS_ADMIN, url.pathname) ? RUTAS_ADMIN[url.pathname] : null;
-        if (!ruta) return enviarJson(res, error(404, "no_encontrado", "Ruta no encontrada"), esHead, CABECERAS_PRIVADAS);
-        if (!sesion) return enviarJson(res, error(401, "no_autenticado", "Inicia sesión en el panel"), esHead, CABECERAS_PRIVADAS);
-        if (ruta.permiso && !puede(ruta.permiso)) return enviarJson(res, error(403, "sin_permiso", "Tu rol no tiene acceso a esta información"), esHead, CABECERAS_PRIVADAS);
-        return enviarJson(res, await ruta.fn(app, url.searchParams, sesion), esHead, CABECERAS_PRIVADAS);
-      }
+      const esApi = baja === "/api" || baja.startsWith("/api/");
       if (esApi) {
-        const manejador = Object.hasOwn(RUTAS_API, url.pathname) ? RUTAS_API[url.pathname] : null;
-        if (!manejador) return enviarJson(res, error(404, "no_encontrado", "Ruta no encontrada"), esHead);
-        return enviarJson(res, await manejador(app, url.searchParams), esHead);
+        if (RUTAS_VIEJAS.has(baja)) return enviarJson(res, error(404, "no_encontrado", "Ruta no encontrada"), esHead);
+        if (baja === "/api/admin/ingreso") {
+          if (req.method !== "POST") {
+            res.setHeader("Allow", "POST");
+            return enviarJson(res, error(405, "metodo_no_permitido", "Método no permitido"), esHead);
+          }
+          return ingresar(req, res, esHead);
+        }
+        if (baja === "/api/admin/salir") {
+          if (req.method !== "POST") {
+            res.setHeader("Allow", "POST");
+            return enviarJson(res, error(405, "metodo_no_permitido", "Método no permitido"), esHead);
+          }
+          return enviarJson(res, ok({ ok: true }), esHead, { "Set-Cookie": cabeceraCookie("", { borrar: true, seguro: cookieSegura(req) }) });
+        }
+        if (baja === "/api/admin" || baja.startsWith("/api/admin/")) {
+          const sesion = sesionDe(req);
+          if (!sesion) return enviarJson(res, error(401, "no_autorizado", "Se requiere sesión"), esHead);
+          if (req.method === "POST") {
+            res.setHeader("Allow", "GET, HEAD");
+            return enviarJson(res, error(405, "metodo_no_permitido", "Método no permitido"), esHead);
+          }
+          if (SOLO_ADMIN.has(baja) && sesion.rol !== "admin") {
+            return enviarJson(res, error(403, "prohibido", "No tiene permiso para ver el estado de las fuentes ni las variables de configuración"), esHead);
+          }
+          const manejador = Object.hasOwn(RUTAS_ADMIN, baja) ? RUTAS_ADMIN[baja] : null;
+          if (!manejador) return enviarJson(res, error(404, "no_encontrado", "Ruta no encontrada"), esHead);
+          return enviarJson(res, await manejador(app, url.searchParams, sesion), esHead);
+        }
+        const publica = Object.hasOwn(RUTAS_PUBLICAS, baja) ? RUTAS_PUBLICAS[baja] : null;
+        if (!publica) return enviarJson(res, error(404, "no_encontrado", "Ruta no encontrada"), esHead);
+        if (req.method === "POST") {
+          res.setHeader("Allow", "GET, HEAD");
+          return enviarJson(res, error(405, "metodo_no_permitido", "Solo se permite GET y HEAD"), esHead);
+        }
+        return enviarJson(res, await publica(app, url.searchParams), esHead);
       }
-      const r = await servirEstatico(url.pathname, { sesion, puede });
-      if (r.redireccion) {
-        res.writeHead(r.status, { Location: r.redireccion, "Cache-Control": "no-store", ...CABECERAS_SEGURIDAD });
-        return res.end();
+      if (req.method === "POST") {
+        res.setHeader("Allow", "GET, HEAD");
+        return enviarJson(res, error(405, "metodo_no_permitido", "Método no permitido"), esHead);
       }
-      enviar(res, r.status, r.tipo, r.cuerpo, esHead, r.privado ? CABECERAS_PRIVADAS : {});
+      if (baja === "/admin") {
+        const archivo = await servirEstatico(sesionDe(req) ? "/index.html" : "/ingreso.html");
+        return enviar(res, archivo.status, archivo.tipo, archivo.cuerpo, esHead);
+      }
+      if (esRecursoProtegido(baja) && !sesionDe(req)) {
+        return enviarJson(res, error(404, "no_encontrado", "No encontrado"), esHead);
+      }
+      const archivo = await servirEstatico(ruta);
+      enviar(res, archivo.status, archivo.tipo, archivo.cuerpo, esHead);
     } catch {
       console.error("Error interno del servidor (error_interno)");
       if (!res.headersSent) enviarJson(res, error(500, "error_interno", "Error interno del servidor"), esHead);
@@ -210,6 +244,7 @@ export function crearServidor(opciones = {}) {
 
 const esPrincipal = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (esPrincipal) {
+  cargarEnvLocal();
   const puerto = process.env.PORT === undefined || process.env.PORT === "" ? 3000 : Number(process.env.PORT);
   const servidor = crearServidor({ env: process.env, fetch: globalThis.fetch });
   servidor.listen(puerto, process.env.HOST || "127.0.0.1", () => {

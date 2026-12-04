@@ -136,5 +136,3 @@ export async function obtenerConRespaldo(adaptador, ctx, { cache, ejemplo } = {}
 }
 export { hostPermitido as hostConImagen, imagenDePagina } from "./imagenes/pagina.js";
 export { tiendaPermitida, productoDeLink, TIENDAS } from "./cotizacion/producto.js";
-export { productoDeFoto, ErrorFoto, TIPOS_IMAGEN, MAX_IMAGEN_BYTES } from "./cotizacion/foto.js";
-export { buscarPrecios, ErrorBusqueda } from "./cotizacion/buscar.js";

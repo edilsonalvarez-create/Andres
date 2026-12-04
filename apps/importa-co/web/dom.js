@@ -22,10 +22,14 @@ export function vaciar(el) {
   return el;
 }
 
-export function urlSegura(u) {
-  if (typeof u !== 'string' || !u.trim()) return null;
+export function urlSegura(u, base) {
+  if (typeof u !== 'string') return null;
+  const t = u.trim();
+  if (!t || t === 'null' || t === 'undefined') return null;
+  const raiz = base || (typeof location !== 'undefined' ? location.href : '');
+  if (!raiz) return null;
   try {
-    const x = new URL(u, location.href);
+    const x = new URL(t, raiz);
     return x.protocol === 'https:' ? x.href : null;
   } catch {
     return null;

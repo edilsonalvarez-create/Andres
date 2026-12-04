@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Tienda</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/estilos.css">
+<script type="module" src="/tienda.js"></script>
+</head>
+<body class="cliente">
+<a class="salto" href="#contenido">Saltar al contenido</a>
+<header class="cabecera cabecera-cliente">
+  <h1 id="tienda-nombre">importa-co</h1>
+  <p class="subtitulo">Traemos tu producto de Estados Unidos y te decimos cuánto vale puesto en Colombia.</p>
+  <nav id="menu" class="nav-tienda" aria-label="Menú">
+    <a href="#/" data-vista="inicio">Inicio</a>
+    <a href="#/ofertas" data-vista="ofertas">Ofertas</a>
+    <a href="#/catalogo" data-vista="catalogo">Catálogo</a>
+    <a href="#/cotizar" data-vista="cotizar">Cotizar</a>
+    <a href="#/carrito" data-vista="carrito" id="enlace-carrito">Carrito</a>
+  </nav>
+</header>
+
+<main id="contenido">
+  <div id="aviso-carrito" class="aviso-carrito" hidden></div>
+
+  <section id="vista-inicio" class="seccion" aria-labelledby="h-inicio">
+    <h2 id="h-inicio">Ofertas de la semana</h2>
+    <div id="ofertas-semana" class="catalogo"></div>
+  </section>
+
+  <section id="vista-ofertas" class="seccion" hidden aria-labelledby="h-ofertas">
+    <h2 id="h-ofertas">Ofertas</h2>
+    <div id="lista-ofertas" class="catalogo"></div>
+  </section>
+
+  <section id="vista-catalogo" class="seccion" hidden aria-labelledby="h-catalogo">
+    <h2 id="h-catalogo">Catálogo</h2>
+    <div class="campo buscador"><label for="buscar-catalogo">Buscar</label><input id="buscar-catalogo" type="search" placeholder="Jabón, tenis, perfume..."></div>
+    <div id="catalogo" class="catalogo"></div>
+  </section>
+
+  <section id="vista-cotizar" class="seccion" hidden aria-labelledby="h-cotizar">
+    <h2 id="h-cotizar" class="solo-lector">Cotizar un producto</h2>
+    <div class="cotizador">
+      <form id="form-cotizar" class="panel form-cotizar" novalidate autocomplete="off">
+        <h2>¿Qué producto quieres?</h2>
+        <div class="campo">
+          <label for="link">Pega el link del producto</label>
+          <div class="fila-link">
+            <input id="link" name="link" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://www.amazon.com/..." aria-describedby="link-ayuda link-estado">
+            <button type="button" id="btn-leer" class="btn">Leer producto</button>
+          </div>
+          <small id="link-ayuda">Puedes pegar el link o el texto completo que copias con "Compartir". Amazon, Walmart, Target, Nike, Sephora, Best Buy, eBay y otras tiendas de EE. UU.</small>
+          <p id="link-estado" class="estado-link" role="status" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="foto">O sube una foto o captura del producto</label>
+          <input id="foto" name="foto" type="file" accept="image/*">
+          <small>La foto queda en tu celular o computador; solo se envía cuando tú la compartes en el chat.</small>
+        </div>
+        <div class="campos-grid">
+          <div class="campo campo-ancho"><label for="nombre">Nombre del producto</label><input id="nombre" name="nombre" type="text" maxlength="300" placeholder="Ej.: Nike Air Max 90 talla 42"></div>
+          <div class="campo"><label for="precio">Precio en EE. UU. (USD)</label><input id="precio" name="precio" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="Ej.: 89.99"></div>
+          <div class="campo"><label for="cantidad">Cantidad</label><input id="cantidad" name="cantidad" type="number" inputmode="numeric" min="1" max="6" step="1" value="1"></div>
+          <div class="campo campo-ancho"><label for="tipo">Tipo de producto</label><select id="tipo" name="tipo"></select><small id="tipo-ayuda">Lo usamos para estimar el peso del envío.</small></div>
+          <div class="campo campo-ancho"><label for="detalles">Talla, color u otros detalles (opcional)</label><input id="detalles" name="detalles" type="text" maxlength="200"></div>
+        </div>
+      </form>
+      <aside id="resultado" class="panel resultado-cotizacion" aria-live="polite" aria-labelledby="h-resultado">
+        <h2 id="h-resultado">Tu cotización</h2>
+        <div id="resultado-cuerpo"><p class="nota">Pega un link o sube una foto para empezar.</p></div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="vista-carrito" class="seccion" hidden aria-labelledby="h-carrito">
+    <h2 id="h-carrito">Carrito</h2>
+    <div id="carrito" class="carrito"></div>
+  </section>
+</main>
+
+<footer class="pie">
+  <p id="pie-trm">Precios aproximados según la TRM del día. El valor final se confirma por chat antes de pagar.</p>
+</footer>
+<div id="anuncio" class="solo-lector" aria-live="polite" role="status"></div>
+</body>
+</html>

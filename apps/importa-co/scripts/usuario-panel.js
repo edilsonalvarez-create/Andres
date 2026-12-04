@@ -1,24 +1,30 @@
+import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
-import { hashClave, PERMISOS_POR_ROL } from "../servidor/auth.js";
+import { crearHash } from "../servidor/sesion.js";
 
-const [usuario, rol = "admin"] = process.argv.slice(2);
-if (!usuario || !/^[a-z0-9._-]{3,40}$/.test(usuario) || !Object.hasOwn(PERMISOS_POR_ROL, rol)) {
-  console.error(`Uso: node scripts/usuario-panel.js <usuario> [${Object.keys(PERMISOS_POR_ROL).join("|")}]`);
-  console.error("La contraseña se lee de la entrada estándar; si llega vacía se genera una aleatoria.");
+const alfabeto = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+
+function claveAleatoria() {
+  const bytes = randomBytes(20);
+  let s = "";
+  for (const b of bytes) s += alfabeto[b % alfabeto.length];
+  return s;
+}
+
+const usuario = process.argv[2]?.trim() ?? "";
+const rol = process.argv[3]?.trim() ?? "";
+if (!/^[a-z0-9._-]{1,40}$/i.test(usuario) || (rol !== "admin" && rol !== "vendedor")) {
+  console.error("Uso: node scripts/usuario-panel.js <usuario> <admin|vendedor>");
   process.exit(1);
 }
 
-let entrada = "";
-if (!process.stdin.isTTY) for await (const parte of process.stdin) entrada += parte;
-let clave = entrada.replace(/\r?\n$/, "");
-let generada = false;
-if (!clave) {
-  clave = randomBytes(15).toString("base64url");
-  generada = true;
+const entrada = readFileSync(0, "utf8").trim();
+const generada = !entrada;
+const clave = generada ? claveAleatoria() : entrada;
+const { hash, sal } = crearHash(clave);
+if (generada) {
+  console.error(`Contraseña (se muestra una sola vez, guárdala): ${clave}`);
+} else {
+  console.error("Contraseña tomada de la entrada; no se vuelve a mostrar.");
 }
-if (clave.length < 12) {
-  console.error("La contraseña debe tener al menos 12 caracteres.");
-  process.exit(1);
-}
-console.log(JSON.stringify({ usuario, rol, clave: hashClave(clave) }));
-if (generada) console.error(`Contraseña generada para ${usuario}: ${clave}`);
+process.stdout.write(`${JSON.stringify([{ usuario, rol, hash, sal }])}\n`);

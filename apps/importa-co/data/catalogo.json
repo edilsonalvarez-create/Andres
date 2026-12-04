@@ -1,5 +1,5 @@
 {
-  "nota": "Catálogo de productos disponibles. Reemplace estos productos de ejemplo por los suyos. disponibilidad: stock (lo tiene ya) o pedido_rapido (lo trae en diasEntrega días). imagen: foto principal (URL https o /catalogo/archivo.jpg dentro de web/catalogo/). imagenes: fotos adicionales (hasta 6 en total). caracteristicas: lista de {nombre, valor} o textos (hasta 12). marca: opcional.",
+  "nota": "Catálogo de productos disponibles. Reemplace estos productos de ejemplo por los suyos. disponibilidad: stock (lo tiene ya) o pedido_rapido (lo trae en diasEntrega días). imagen: URL https o /catalogo/archivo.jpg dentro de web/catalogo/.",
   "productos": [
     {
       "id": "ejemplo-jabon-facial",
@@ -7,33 +7,11 @@
       "descripcion": "Producto de ejemplo. Reemplácelo por un producto real de su inventario.",
       "categoria": "Cuidado personal",
       "precioCop": 65000,
-      "imagen": "/catalogo/ejemplo-jabon.svg",
+      "precioAnteriorCop": 89000,
+      "imagen": null,
       "disponibilidad": "stock",
       "unidades": 4,
-      "ejemplo": true,
-      "marca": "Marca de ejemplo",
-      "caracteristicas": [
-        {
-          "nombre": "Contenido",
-          "valor": "236 ml"
-        },
-        {
-          "nombre": "Tipo de piel",
-          "valor": "Normal a seca"
-        },
-        {
-          "nombre": "Origen",
-          "valor": "Estados Unidos"
-        },
-        {
-          "nombre": "Estado",
-          "valor": "Nuevo, sellado"
-        },
-        {
-          "nombre": "Vencimiento",
-          "valor": "Ejemplo: 2028"
-        }
-      ]
+      "ejemplo": true
     },
     {
       "id": "ejemplo-tenis",
@@ -41,136 +19,10 @@
       "descripcion": "Producto de ejemplo. Reemplácelo por un producto real de su inventario.",
       "categoria": "Calzado",
       "precioCop": 420000,
-      "imagen": "/catalogo/ejemplo-tenis.svg",
+      "imagen": null,
       "disponibilidad": "pedido_rapido",
       "diasEntrega": 7,
-      "ejemplo": true,
-      "marca": "Marca de ejemplo",
-      "caracteristicas": [
-        {
-          "nombre": "Talla",
-          "valor": "42 (US 9)"
-        },
-        {
-          "nombre": "Color",
-          "valor": "Azul y blanco"
-        },
-        {
-          "nombre": "Uso",
-          "valor": "Running y entrenamiento"
-        },
-        {
-          "nombre": "Estado",
-          "valor": "Nuevo en caja"
-        }
-      ],
-      "precioAnteriorCop": 520000
-    },
-    {
-      "id": "ejemplo-perfume",
-      "nombre": "Perfume Eau de Toilette 100 ml (ejemplo)",
-      "marca": "Marca de ejemplo",
-      "descripcion": "Producto de ejemplo. Reemplácelo por un producto real de su inventario.",
-      "categoria": "Perfumes",
-      "precioCop": 280000,
-      "imagen": "/catalogo/ejemplo-perfume.svg",
-      "caracteristicas": [
-        {
-          "nombre": "Contenido",
-          "valor": "100 ml"
-        },
-        {
-          "nombre": "Tipo",
-          "valor": "Eau de Toilette"
-        },
-        {
-          "nombre": "Estado",
-          "valor": "Nuevo, sellado"
-        }
-      ],
-      "disponibilidad": "stock",
-      "unidades": 2,
       "ejemplo": true
-    },
-    {
-      "id": "ejemplo-audifonos",
-      "nombre": "Audífonos inalámbricos con cancelación de ruido (ejemplo)",
-      "marca": "Marca de ejemplo",
-      "descripcion": "Producto de ejemplo. Reemplácelo por un producto real de su inventario.",
-      "categoria": "Tecnología",
-      "precioCop": 890000,
-      "imagen": "/catalogo/ejemplo-audifonos.svg",
-      "caracteristicas": [
-        {
-          "nombre": "Conexión",
-          "valor": "Bluetooth"
-        },
-        {
-          "nombre": "Color",
-          "valor": "Azul"
-        },
-        {
-          "nombre": "Estado",
-          "valor": "Nuevo en caja"
-        }
-      ],
-      "disponibilidad": "pedido_rapido",
-      "diasEntrega": 8,
-      "ejemplo": true,
-      "precioAnteriorCop": 1050000
-    },
-    {
-      "id": "ejemplo-reloj",
-      "nombre": "Reloj inteligente deportivo (ejemplo)",
-      "marca": "Marca de ejemplo",
-      "descripcion": "Producto de ejemplo. Reemplácelo por un producto real de su inventario.",
-      "categoria": "Tecnología",
-      "precioCop": 750000,
-      "imagen": "/catalogo/ejemplo-reloj.svg",
-      "caracteristicas": [
-        {
-          "nombre": "Pantalla",
-          "valor": "Táctil"
-        },
-        {
-          "nombre": "Compatibilidad",
-          "valor": "Android y iPhone"
-        },
-        {
-          "nombre": "Estado",
-          "valor": "Nuevo en caja"
-        }
-      ],
-      "disponibilidad": "stock",
-      "unidades": 1,
-      "ejemplo": true
-    },
-    {
-      "id": "ejemplo-termo",
-      "nombre": "Termo de acero inoxidable 1 L (ejemplo)",
-      "marca": "Marca de ejemplo",
-      "descripcion": "Producto de ejemplo. Reemplácelo por un producto real de su inventario.",
-      "categoria": "Hogar",
-      "precioCop": 150000,
-      "imagen": "/catalogo/ejemplo-termo.svg",
-      "caracteristicas": [
-        {
-          "nombre": "Capacidad",
-          "valor": "1 litro"
-        },
-        {
-          "nombre": "Material",
-          "valor": "Acero inoxidable"
-        },
-        {
-          "nombre": "Color",
-          "valor": "Rojo"
-        }
-      ],
-      "disponibilidad": "stock",
-      "unidades": 5,
-      "ejemplo": true,
-      "precioAnteriorCop": 185000
     }
   ]
 }

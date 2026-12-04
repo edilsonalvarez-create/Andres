@@ -11,14 +11,7 @@ export const TIENDAS = [
   "iherb.com", "vitacost.com", "chewy.com", "slickdeals.net", "dealnews.com",
 ];
 
-const NOMBRES_TIENDA = {
-  "a.co": "Amazon", "amzn.to": "Amazon", "bestbuy.com": "Best Buy", "gamestop.com": "GameStop", "homedepot.com": "Home Depot",
-  "bhphotovideo.com": "B&H", "newbalance.com": "New Balance", "underarmour.com": "Under Armour", "footlocker.com": "Foot Locker",
-  "bathandbodyworks.com": "Bath & Body Works", "victoriassecret.com": "Victoria's Secret", "oldnavy.com": "Old Navy",
-  "ralphlauren.com": "Ralph Lauren", "calvinklein.us": "Calvin Klein", "michaelkors.com": "Michael Kors", "jcpenney.com": "JCPenney",
-  "dickssportinggoods.com": "Dick's", "williams-sonoma.com": "Williams Sonoma", "crateandbarrel.com": "Crate & Barrel",
-  "iherb.com": "iHerb", "ebay.com": "eBay", "hp.com": "HP", "cvs.com": "CVS", "rei.com": "REI", "lego.com": "LEGO",
-};
+const NOMBRES_TIENDA = { "a.co": "Amazon", "amzn.to": "Amazon" };
 
 export function tiendaPermitida(url) {
   return hostEnLista(url, TIENDAS);

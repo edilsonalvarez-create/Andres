@@ -285,6 +285,10 @@ async function leerLink() {
   }
   campo.value = url;
   if (btn.getAttribute('aria-disabled') === 'true') return;
+  if (url === ultimoLeido && $('#btn-buscar-precio').getAttribute('aria-disabled') === 'true') {
+    estado.textContent = 'Seguimos buscando el precio de este producto. Espera unos segundos, no hace falta volver a leerlo.';
+    return;
+  }
   ultimoLeido = url;
   reiniciarBusqueda();
   btn.setAttribute('aria-disabled', 'true');

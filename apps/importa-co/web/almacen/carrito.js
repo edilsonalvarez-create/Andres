@@ -27,6 +27,7 @@ export function normalizarGuardado(item) {
       codigo: typeof item.codigo === "string" && item.codigo ? item.codigo.slice(0, 20) : id,
       precioUsd: Number.isFinite(usd) && usd > 0 ? usd : null,
       categoriaId: typeof item.categoriaId === "string" && item.categoriaId ? item.categoriaId.slice(0, 40) : null,
+      sello: typeof item.sello === "string" && item.sello.length <= 800 ? item.sello : null,
     };
   }
   return null;
@@ -128,6 +129,7 @@ export function lineasCarrito(items, catalogo = []) {
       detalles: item.detalles,
       precioUsd: item.precioUsd,
       categoriaId: item.categoriaId,
+      sello: item.sello,
     });
   }
   const total = lineas.reduce((s, l) => s + (l.disponible ? l.subtotal : 0), 0);

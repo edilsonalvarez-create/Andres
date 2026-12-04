@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { ok, error } from "../respuestas.js";
 import { identificarFoto, validarImagen } from "../../fuentes/cotizacion/foto.js";
 import { productoDeLink, tiendaPermitida, nombreTienda } from "../../fuentes/cotizacion/producto.js";
+import { sellarPrecio } from "../pagos/sello.js";
 
 const HORA_MS = 60 * 60 * 1000;
 const DIA_MS = 24 * HORA_MS;
@@ -61,7 +62,8 @@ export async function cotizarFoto(app, datos, ip, limitador) {
 
   const clave = `foto\u0000${createHash("sha256").update(imagen).update("\u0000").update(pista).digest("hex")}`;
   const guardado = app.cache.leer(clave, DIA_MS);
-  if (guardado?.vigente) return ok(guardado.datos);
+  const conSello = (d) => (d.valido && d.precioUsd > 0 ? { ...d, sello: sellarPrecio(app.env, { precioUsd: d.precioUsd, clave: `foto:${d.nombre}`, horas: app.valores?.cotizador?.vigenciaHoras }) } : d);
+  if (guardado?.vigente) return ok(conSello(guardado.datos));
 
   const cfg = config(app.valores);
   const bloqueo = limitador.permitir(ip || "anonimo", cfg);
@@ -98,5 +100,5 @@ export async function cotizarFoto(app, datos, ip, limitador) {
     motivo: !res.identificado ? "no_identificado" : precioUsd === null ? "sin_precio" : null,
   };
   app.cache.escribir(clave, respuesta);
-  return ok(respuesta);
+  return ok(conSello(respuesta));
 }

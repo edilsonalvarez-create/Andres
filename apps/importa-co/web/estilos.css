@@ -437,3 +437,11 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--acento); }
 .investigador-progreso p { margin: 6px 0 0; font-weight: 600; }
 .investigador .carga-barra { height: 8px; border-radius: 999px; background: var(--neu-fondo); overflow: hidden; }
 .investigador .carga-relleno { display: block; height: 100%; background: var(--acento); transition: width .3s; }
+.aviso-pago { margin: 0 0 16px; padding: 14px 16px; border-radius: 8px; border: 1px solid var(--borde); background: var(--neu-fondo); }
+.aviso-pago[data-tipo="ok"] { background: var(--pos-fondo); border-color: var(--pos); }
+.aviso-pago[data-tipo="error"] { background: var(--neg-fondo); border-color: var(--neg); }
+.aviso-pago[data-tipo="espera"] { background: var(--aviso-fondo); border-color: var(--aviso); }
+.aviso-pago p { margin: 6px 0; }
+.aviso-pago .btn { margin-top: 8px; }
+.nota-pago { color: var(--aviso); }
+#carrito [data-accion="pagar"] + .nota { margin-top: 0; }

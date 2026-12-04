@@ -1,4 +1,5 @@
 import { ok } from "../respuestas.js";
+import { pagoDisponible } from "./pago.js";
 
 export function whatsappValido(v) {
   const d = String(v ?? "").replace(/[\s+()-]/g, "");
@@ -15,5 +16,5 @@ export function mediosPago(v) {
 
 export function tienda(app) {
   const nombre = typeof app.env.TIENDA_NOMBRE === "string" && app.env.TIENDA_NOMBRE.trim() ? app.env.TIENDA_NOMBRE.trim().slice(0, 80) : "importa-co";
-  return ok({ nombre, whatsapp: whatsappValido(app.env.VENDEDOR_WHATSAPP), mediosPago: mediosPago(app.env.TIENDA_MEDIOS_PAGO) });
+  return ok({ nombre, whatsapp: whatsappValido(app.env.VENDEDOR_WHATSAPP), mediosPago: mediosPago(app.env.TIENDA_MEDIOS_PAGO), pagoEnLinea: pagoDisponible(app.env) });
 }

@@ -18,6 +18,7 @@ import { cotizarPublico } from "./rutas/cotizar.js";
 import { ofertasExclusivas } from "./rutas/ofertas-exclusivas.js";
 import { cotizarFoto, crearLimitador, MAX_CUERPO_FOTO } from "./rutas/cotizar-foto.js";
 import { referenciaIa, crearCupoDiario } from "./rutas/referencia-ia.js";
+import { iniciarPago, estadoPago } from "./rutas/pago.js";
 import { cargarEnvLocal } from "./env.js";
 import {
   BLOQUEO_MS,
@@ -40,6 +41,7 @@ const RUTAS_PUBLICAS = {
   "/api/cotizacion/producto": (app, params) => productoCotizacion(app, params),
   "/api/cotizar": (app, params) => cotizarPublico(app, params),
   "/api/ofertas-exclusivas": (app) => ofertasExclusivas(app),
+  "/api/pago/estado": (app, params) => estadoPago(app, params),
 };
 
 const RUTAS_ADMIN = {
@@ -216,6 +218,22 @@ export function crearManejador({ env = {}, fetch, dirCache, dirWeb, dirCompartid
           if (!manejador) return enviarJson(res, error(404, "no_encontrado", "Ruta no encontrada"), esHead);
           if (baja === "/api/admin/referencia-ia") return enviarJson(res, await referenciaIa(app, url.searchParams, cupoReferenciaIa), esHead);
           return enviarJson(res, await manejador(app, url.searchParams, sesion), esHead);
+        }
+        if (baja === "/api/pago/iniciar") {
+          if (req.method !== "POST") {
+            res.setHeader("Allow", "POST");
+            return enviarJson(res, error(405, "metodo_no_permitido", "Método no permitido"), esHead);
+          }
+          let datos;
+          try {
+            datos = JSON.parse(await leerCuerpo(req, 64 * 1024) || "{}");
+          } catch {
+            return enviarJson(res, error(400, "solicitud_invalida", "Solicitud inválida"));
+          }
+          const host = hostDe(req.headers.host);
+          const local = HOSTS_LOCALES.has(host);
+          const origen = `${local ? "http" : "https"}://${local ? String(req.headers.host).trim().toLowerCase() : host}`;
+          return enviarJson(res, await iniciarPago(app, datos, origen));
         }
         if (baja === "/api/cotizar/foto") {
           if (req.method !== "POST") {

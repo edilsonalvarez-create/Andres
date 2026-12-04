@@ -1,6 +1,7 @@
 import { ok } from "../respuestas.js";
 import { tiendaPermitida, productoDeLink } from "../../fuentes/registro.js";
 import { extraerUrl } from "../../compartido/cotizacion/cotizacion.js";
+import { sellarPrecio } from "../pagos/sello.js";
 
 const TTL_MS = 6 * 60 * 60 * 1000;
 const MAX_URL = 2000;
@@ -13,7 +14,8 @@ export async function productoCotizacion(app, params) {
   if (app.env.IMPORTA_SIN_RED === "1") return ok({ url, titulo: null, precioUsd: null, imagen: null, tienda: null, motivo: "sin_red" });
   const clave = `cotizacion\u0000${url}`;
   const guardado = app.cache.leer(clave, TTL_MS);
-  if (guardado?.vigente) return ok(guardado.datos);
+  const conSello = (d) => (d.precioUsd > 0 ? { ...d, sello: sellarPrecio(app.env, { precioUsd: d.precioUsd, clave: url, horas: app.valores?.cotizador?.vigenciaHoras }) } : d);
+  if (guardado?.vigente) return ok(conSello(guardado.datos));
   let producto = null;
   let motivo = null;
   try {
@@ -29,5 +31,5 @@ export async function productoCotizacion(app, params) {
   const datos = producto ?? { url, titulo: null, precioUsd: null, imagen: null, tienda: null };
   if (motivo) datos.motivo = motivo;
   else app.cache.escribir(clave, datos);
-  return ok(datos);
+  return ok(conSello(datos));
 }

@@ -249,7 +249,7 @@ function pintarCarrito() {
   const cont = $('#carrito');
   const { lineas, total } = lineasCarrito(leerCarrito(), est.catalogo);
   if (!lineas.length) {
-    cont.replaceChildren(h('p', { class: 'nota' }, 'El carrito está vacío.'), h('a', { href: '#/catalogo' }, 'Ver catálogo'));
+    cont.replaceChildren(...[est.avisoPago, h('p', { class: 'nota' }, 'El carrito está vacío.'), h('a', { href: '#/catalogo' }, 'Ver catálogo')].filter(Boolean));
     actualizarContador();
     return;
   }
@@ -258,6 +258,7 @@ function pintarCarrito() {
     h('div', null,
       h('h3', null, l.nombre),
       l.tipo === 'cotizacion' ? h('p', { class: 'meta' }, l.codigo || 'Cotización') : null,
+      est.tienda.pagoEnLinea && !pagable(l) && l.disponible ? h('p', { class: 'nota nota-pago' }, 'Precio por confirmar: lo validamos por WhatsApp antes de cobrarlo.') : null,
       l.disponible ? h('p', { class: 'precio' }, formatearCop(l.precioUnitarioCop), l.cantidad > 1 ? ` × ${l.cantidad} = ${formatearCop(l.subtotal)}` : '') : h('p', { class: 'disponibilidad-agotado' }, 'Ya no está disponible')),
     h('label', { class: 'campo' }, 'Cantidad',
       h('input', {
@@ -267,11 +268,133 @@ function pintarCarrito() {
       })),
     h('button', { type: 'button', class: 'btn btn-secundario', 'data-accion': 'quitar', 'data-linea': l.id, onclick: () => quitarLinea(l.id) }, 'Quitar'))),
   h('p', { class: 'carrito-total' }, 'Total: ', h('strong', { 'data-campo': 'total' }, formatearCop(total))),
+  ...bloquePago(lineas, total),
   h('button', {
-    type: 'button', class: 'btn btn-grande', 'data-accion': 'finalizar', disabled: total <= 0 || null,
+    type: 'button', class: est.tienda.pagoEnLinea ? 'btn btn-secundario' : 'btn btn-grande', 'data-accion': 'finalizar', disabled: total <= 0 || null,
     onclick: () => enviarAlChat(mensajePedido(lineasCarrito(leerCarrito(), est.catalogo))),
   }, est.tienda.whatsapp ? 'Finalizar pedido por WhatsApp' : 'Copiar pedido'));
+  if (est.avisoPago) cont.prepend(est.avisoPago);
   actualizarContador();
+}
+
+const CLAVE_PAGO = 'importa-co:pago:v1';
+const MENSAJES_PAGO = {
+  no_configurado: 'El pago en línea no está disponible en este momento. Finaliza tu pedido por WhatsApp.',
+  carrito_vacio: 'El carrito está vacío.',
+  trm_no_disponible: 'No pudimos confirmar la tasa de cambio de hoy. Intenta de nuevo en unos minutos.',
+  lineas_no_pagables: 'Algunos productos necesitan confirmación de precio antes de pagarse en línea.',
+  monto_invalido: 'El total no es válido para pagar en línea.',
+  precio_actualizado: 'Actualizamos los precios del carrito con la tasa de cambio de hoy. Revisa el nuevo total y vuelve a presionar Pagar.',
+};
+
+function pagable(l) {
+  return l.disponible && (l.tipo === 'catalogo' || Boolean(l.sello));
+}
+
+function bloquePago(lineas, total) {
+  if (!est.tienda.pagoEnLinea) return [];
+  const disponibles = lineas.filter((l) => l.disponible);
+  const listo = total > 0 && disponibles.length > 0 && disponibles.every(pagable);
+  const estado = h('p', { class: 'nota', id: 'estado-pago', role: 'status' },
+    listo ? 'Pagas exactamente el total que ves arriba, en la pasarela segura de Wompi.' : 'Para pagar en línea, quita los productos con precio por confirmar o finaliza el pedido por WhatsApp.');
+  return [h('button', { type: 'button', class: 'btn btn-grande', 'data-accion': 'pagar', disabled: listo ? null : true, onclick: (e) => pagarWompi(e.currentTarget) }, 'Pagar ahora con Wompi'), estado];
+}
+
+async function pagarWompi(btn) {
+  const items = leerCarrito();
+  const { lineas, total } = lineasCarrito(items, est.catalogo);
+  btn.disabled = true;
+  btn.textContent = 'Preparando el pago…';
+  let r = null;
+  try {
+    const resp = await fetch('/api/pago/iniciar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        totalCop: total,
+        items: items.filter((it) => lineas.some((l) => l.id === it.id && l.disponible)).map((it) => ({ tipo: it.tipo, id: it.id, cantidad: it.cantidad, nombre: it.nombre ?? null, categoriaId: it.categoriaId ?? null, sello: it.sello ?? null })),
+      }),
+    });
+    r = await resp.json().catch(() => null);
+  } catch {
+    r = null;
+  }
+  if (r?.ok && r.url) {
+    try {
+      localStorage.setItem(CLAVE_PAGO, JSON.stringify({ referencia: r.referencia, totalCop: r.totalCop, lineas: r.lineas, creado: Date.now() }));
+    } catch { /* sin almacenamiento, el pago sigue */ }
+    btn.textContent = 'Abriendo Wompi…';
+    location.href = r.url;
+    return;
+  }
+  if (Array.isArray(r?.lineas)) aplicarPreciosServidor(r.lineas);
+  pintarCarrito();
+  const nuevo = $('#estado-pago');
+  if (nuevo) nuevo.textContent = MENSAJES_PAGO[r?.motivo] ?? 'No pudimos iniciar el pago. Intenta de nuevo o finaliza por WhatsApp.';
+  if (nuevo) anunciar(nuevo.textContent);
+}
+
+function aplicarPreciosServidor(lineasServidor) {
+  let items = leerCarrito();
+  for (const l of lineasServidor) {
+    const it = items.find((x) => x.id === l.id);
+    if (!it) continue;
+    if (l.motivo === 'precio_sin_verificar' && it.tipo === 'cotizacion') items = actualizarCotizacion(items, it.id, { sello: null });
+    if (!l.motivo && it.tipo === 'cotizacion') items = actualizarCotizacion(items, it.id, { precioUnitarioCop: l.precioUnitarioCop, cantidad: l.cantidad });
+    if (!l.motivo && it.tipo === 'catalogo') {
+      const p = est.catalogo.find((x) => x.id === l.id);
+      if (p) p.precioCop = l.precioUnitarioCop;
+    }
+  }
+  guardarCarrito(items);
+}
+
+const ESTADOS_PAGO = {
+  APPROVED: ['ok', 'Pago aprobado'],
+  PENDING: ['espera', 'Pago en proceso'],
+  DECLINED: ['error', 'El pago fue rechazado'],
+  VOIDED: ['error', 'El pago fue anulado'],
+  ERROR: ['error', 'El pago no se pudo completar'],
+};
+
+async function verificarRetornoPago() {
+  const id = new URLSearchParams(location.search).get('id');
+  if (!id || !/^[\w-]{4,80}$/.test(id)) return;
+  history.replaceState(null, '', '/#/carrito');
+  est.avisoPago = h('div', { class: 'aviso-pago', role: 'status' }, 'Verificando tu pago con Wompi…');
+  mostrarVista();
+  let r = null;
+  try { r = await pedir(`/api/pago/estado?id=${encodeURIComponent(id)}`); } catch { r = null; }
+  let pendiente = null;
+  try { pendiente = JSON.parse(localStorage.getItem(CLAVE_PAGO) || 'null'); } catch { pendiente = null; }
+  if (!r?.ok) {
+    est.avisoPago = h('div', { class: 'aviso-pago', 'data-tipo': 'espera', role: 'status' },
+      h('strong', null, 'No pudimos confirmar el estado del pago.'),
+      h('p', null, `Guarda este número de transacción: ${id}. Si se hizo el cobro, escríbenos y lo verificamos.`));
+    pintarCarrito();
+    return;
+  }
+  const [tipo, titulo] = ESTADOS_PAGO[r.estado] ?? ESTADOS_PAGO.PENDING;
+  const coincide = pendiente?.referencia === r.referencia;
+  const mensaje = [
+    `Hola, acabo de pagar mi pedido en línea.`,
+    `Referencia: ${r.referencia}`,
+    `Transacción Wompi: ${r.id}`,
+    `Valor pagado: ${formatearCop(r.totalCop)}`,
+    ...(coincide && Array.isArray(pendiente.lineas) ? pendiente.lineas.map((l, i) => `${i + 1}. ${l.nombre} x${l.cantidad} — ${formatearCop(l.subtotal)}`) : []),
+  ].join('\n');
+  if (r.estado === 'APPROVED' && coincide) {
+    guardarCarrito([]);
+    try { localStorage.removeItem(CLAVE_PAGO); } catch { /* nada que limpiar */ }
+  }
+  est.avisoPago = h('div', { class: 'aviso-pago', 'data-tipo': tipo, role: 'status' },
+    h('strong', null, titulo),
+    h('p', null, `Referencia ${r.referencia} · ${formatearCop(r.totalCop)}`),
+    r.estado === 'APPROVED' ? h('p', null, 'Te contactamos para confirmar la compra y el envío. Envíanos el comprobante para agilizarlo.') : null,
+    r.estado === 'PENDING' ? h('button', { type: 'button', class: 'btn btn-secundario', onclick: () => { location.search = `?id=${encodeURIComponent(r.id)}`; } }, 'Consultar de nuevo') : null,
+    r.estado === 'APPROVED' ? h('button', { type: 'button', class: 'btn', onclick: () => enviarAlChat(mensaje) }, est.tienda.whatsapp ? 'Enviar comprobante por WhatsApp' : 'Copiar comprobante') : null);
+  pintarCarrito();
+  if (r.estado === 'APPROVED' && !coincide) anunciar(titulo);
 }
 
 function mensajePedido({ lineas, total }) {
@@ -324,6 +447,7 @@ function agregarCotizacion(cot) {
     imagen: est.producto.imagen,
     precioUsd: actual.precioUsd,
     categoriaId: actual.categoriaId,
+    sello: est.producto.sello && actual.precioUsd === est.producto.precioUsd ? est.producto.sello : null,
   }));
   avisoAgregado(actual.nombre || 'La cotización');
 }
@@ -476,7 +600,7 @@ async function leerLink() {
   estado.textContent = 'Consultando la tienda…';
   try {
     const p = await pedir(`/api/cotizacion/producto?url=${encodeURIComponent(url)}`);
-    est.producto = { url: p.url || url, imagen: p.imagen || null, tienda: p.tienda || null };
+    est.producto = { url: p.url || url, imagen: p.imagen || null, tienda: p.tienda || null, precioUsd: p.precioUsd || null, sello: p.sello || null };
     if (p.titulo) $('#nombre').value = p.titulo;
     if (p.precioUsd) $('#precio').value = String(p.precioUsd);
     est.tipoManual = false;
@@ -594,6 +718,7 @@ function agregarExclusiva(o) {
     imagen: o.imagen,
     precioUsd: o.precioUsd,
     categoriaId: o.categoriaId,
+    sello: o.sello || null,
   }));
   est.codigo = codigoCotizacion();
   actualizarContador();
@@ -778,6 +903,8 @@ async function identificarFoto(archivo) {
     p.url = r.urlTienda || null;
     if (r.imagenTienda) p.imagen = r.imagenTienda;
     p.encontrado = { tienda: r.tienda, verificado: Boolean(r.precioVerificado) };
+    p.sello = r.sello || null;
+    p.precioSellado = r.precioUsd;
     detenerCarga();
     await precioRapido(r.precioUsd, 90);
     return;
@@ -884,6 +1011,7 @@ function agregarRapido() {
     detalles: p.foto ? 'Cotizado con foto' : '',
     precioUsd: p.precioUsd,
     categoriaId: p.categoriaId,
+    sello: p.sello && p.precioSellado === p.precioUsd ? p.sello : null,
   }));
   est.codigo = codigoCotizacion();
   actualizarContador();
@@ -1005,6 +1133,7 @@ async function cotizarRapido(texto) {
   rapido.producto = {
     url: p?.url || url, titulo: p?.titulo || '', imagen: p?.imagen || null,
     precioUsd: p?.precioUsd || null, categoriaId: idCategoria(p?.titulo || ''),
+    sello: p?.sello || null, precioSellado: p?.precioUsd || null,
   };
   if (rapido.producto.precioUsd) {
     detenerCarga();
@@ -1097,7 +1226,9 @@ async function iniciar() {
   if (rCatalogo.status === 'fulfilled') est.catalogo = rCatalogo.value.productos ?? [];
   $('#tienda-nombre').textContent = est.tienda.nombre;
   document.title = est.tienda.nombre;
-  if (est.trm) $('#pie-trm').textContent = `Precios aproximados según la TRM de hoy (${formatearTrm(est.trm).texto}). El valor final se confirma por chat antes de pagar.`;
+  if (est.trm) $('#pie-trm').textContent = est.tienda.pagoEnLinea
+    ? `Precios en pesos según la TRM de hoy (${formatearTrm(est.trm).texto}). Al pagar en línea se cobra exactamente el total del carrito.`
+    : `Precios aproximados según la TRM de hoy (${formatearTrm(est.trm).texto}). El valor final se confirma por chat antes de pagar.`;
   poblarTipos();
   pintarConfianza();
   pintarFaq();
@@ -1109,6 +1240,7 @@ async function iniciar() {
   pintarCarrito();
   mostrarVista();
   cargarExclusivas();
+  verificarRetornoPago();
 
   $('#btn-leer').addEventListener('click', leerLink);
   $('#link').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); leerLink(); } });

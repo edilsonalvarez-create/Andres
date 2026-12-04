@@ -1,3 +1,4 @@
+import { sellarPrecio } from "../pagos/sello.js";
 import { ok } from "../respuestas.js";
 import { trm } from "./trm.js";
 import { cotizarProducto } from "../../compartido/cotizacion/cotizacion.js";
@@ -74,6 +75,7 @@ export async function ofertasExclusivas(app) {
         senales: Array.isArray(o.verificacion?.senales) ? o.verificacion.senales : [],
         publicadoEn: o.publicadoEn,
         atribucion: o.atribucion ?? null,
+        sello: sellarPrecio(app.env, { precioUsd: o.precioUsd, clave: `oferta:${o.id}`, categoriaId: cat?.id ?? null, horas: app.valores?.cotizador?.vigenciaHoras }),
       });
     }
   }

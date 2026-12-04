@@ -21,7 +21,12 @@ export async function cotizarPublico(app, params) {
   const tasa = await trmPublica(app);
   const crudo = params.get("precioUsd");
   if (crudo === null || String(crudo).trim() === "") {
-    return ok({ categorias, trm: tasa?.valor ?? null, trmOrigen: tasa?.origen ?? null });
+    return ok({
+      categorias, trm: tasa?.valor ?? null, trmOrigen: tasa?.origen ?? null,
+      umbralExencionUsd: app.valores?.aduana?.umbralExencionUsd ?? null,
+      diasEntrega: { min: app.valores?.cotizador?.diasEntregaMin ?? null, max: app.valores?.cotizador?.diasEntregaMax ?? null },
+      vigenciaHoras: app.valores?.cotizador?.vigenciaHoras ?? null,
+    });
   }
   const precioUsd = Number(crudo);
   const cantidad = Math.min(6, Math.max(1, Math.trunc(Number(params.get("cantidad")) || 1)));
@@ -45,6 +50,10 @@ export async function cotizarPublico(app, params) {
     diasEntrega: cot.diasEntrega,
     trm: tasa.valor,
     trmOrigen: tasa.origen,
+    exento: cot.exento,
+    umbralExencionUsd: app.valores?.aduana?.umbralExencionUsd ?? null,
+    desglose: app.valores?.cotizador?.mostrarDesglose === false ? null : cot.desglose,
+    vigenciaHoras: app.valores?.cotizador?.vigenciaHoras ?? null,
     pesoEstimadoLb: Math.round((Number.isFinite(cat?.pesoLb) ? cat.pesoLb : 3) * cot.cantidad * 10) / 10,
     revisar,
   });

@@ -12,7 +12,9 @@ const est = {
   categorias: [],
   trm: null,
   trmOrigen: null,
-  tienda: { nombre: 'importa-co', whatsapp: null },
+  tienda: { nombre: 'importa-co', whatsapp: null, mediosPago: [] },
+  base: { umbralExencionUsd: null, diasEntrega: null, vigenciaHoras: null },
+  cotActual: null,
   catalogo: [],
   producto: { url: null, imagen: null, tienda: null },
   foto: null,
@@ -306,29 +308,63 @@ async function cotizarRemoto(f) {
   return pedir(`/api/cotizar?${q}`);
 }
 
+function agregarCotizacion(cot) {
+  const actual = leerFormulario();
+  guardarCarrito(agregarItem(leerCarrito(), {
+    tipo: 'cotizacion',
+    id: est.codigo,
+    codigo: est.codigo,
+    nombre: actual.nombre || 'Producto cotizado',
+    precioUnitarioCop: cot.precioUnitarioCop,
+    cantidad: actual.cantidad,
+    detalles: actual.detalles,
+    url: est.producto.url,
+    imagen: est.producto.imagen,
+    precioUsd: actual.precioUsd,
+    categoriaId: actual.categoriaId,
+  }));
+  avisoAgregado(actual.nombre || 'La cotización');
+}
+
+function pintarBarraMovil() {
+  const barra = $('#barra-movil');
+  const cot = est.cotActual;
+  const visible = vistaActual() === 'cotizar' && cot?.valido;
+  barra.hidden = !visible;
+  document.body.classList.toggle('con-barra', Boolean(visible));
+  if (visible) $('#barra-movil-precio').textContent = formatearCop(cot.totalCop);
+}
+
+function vigenciaHasta(horas) {
+  if (!Number.isFinite(horas) || horas <= 0) return null;
+  const d = new Date(Date.now() + horas * 3600 * 1000);
+  return new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(d);
+}
+
+function tablaDesglose(cot) {
+  const d = cot.desglose;
+  if (!d) return null;
+  const fila = (etiqueta, valor, nota, clase) => h('tr', { class: clase || null },
+    h('th', { scope: 'row' }, etiqueta, nota ? h('small', { class: 'desglose-nota' }, nota) : null),
+    h('td', null, valor));
+  return h('table', { class: 'desglose desglose-cliente', 'data-campo': 'desglose' },
+    h('caption', { class: 'solo-lector' }, 'Desglose del precio final'),
+    h('tbody', null,
+      fila('Producto', formatearCop(d.productoCop), 'Precio en la tienda con impuesto de venta de EE. UU.'),
+      fila('Envío a Colombia', formatearCop(d.envioCop), 'Flete internacional y seguro'),
+      fila('Impuestos de importación', cot.exento ? 'Exento' : formatearCop(d.impuestosCop),
+        cot.exento && Number.isFinite(cot.umbralExencionUsd) && cot.umbralExencionUsd > 0 ? `Compras de hasta USD ${cot.umbralExencionUsd} no pagan arancel ni IVA` : 'Arancel e IVA'),
+      fila('Servicio, compra y pago', formatearCop(d.servicioCop), 'Compramos por ti, pago en pesos y acompañamiento'),
+      fila('Total puesto en tu casa', formatearCop(d.totalCop), null, 'total')));
+}
+
 function botonEnviar(f, cot) {
   const etiqueta = cot?.valido ? 'Aceptar y enviar por WhatsApp' : 'Pedir cotización por WhatsApp';
   const sinNumero = !est.tienda.whatsapp;
   return h('div', { class: 'acciones' },
     cot?.valido ? h('button', {
       type: 'button', class: 'btn btn-grande', 'data-accion': 'agregar-cotizacion',
-      onclick: () => {
-        const actual = leerFormulario();
-        guardarCarrito(agregarItem(leerCarrito(), {
-          tipo: 'cotizacion',
-          id: est.codigo,
-          codigo: est.codigo,
-          nombre: actual.nombre || 'Producto cotizado',
-          precioUnitarioCop: cot.precioUnitarioCop,
-          cantidad: actual.cantidad,
-          detalles: actual.detalles,
-          url: est.producto.url,
-          imagen: est.producto.imagen,
-          precioUsd: actual.precioUsd,
-          categoriaId: actual.categoriaId,
-        }));
-        avisoAgregado(actual.nombre || 'La cotización');
-      },
+      onclick: () => agregarCotizacion(cot),
     }, 'Agregar al carrito') : null,
     h('button', {
       type: 'button', class: cot?.valido ? 'btn btn-secundario' : 'btn btn-grande', 'data-accion': 'enviar-cotizacion',
@@ -340,6 +376,8 @@ function botonEnviar(f, cot) {
 
 async function pintarResultado() {
   const mi = ++est.ticket;
+  est.cotActual = null;
+  pintarBarraMovil();
   const cuerpo = $('#resultado-cuerpo');
   const f = leerFormulario();
   const hayAlgo = f.nombre || f.precioUsd || est.foto || est.producto.url;
@@ -370,6 +408,8 @@ async function pintarResultado() {
   }
   if (mi !== est.ticket) return;
   if (cot?.trm) est.trm = cot.trm;
+  est.cotActual = cot?.valido ? cot : null;
+  pintarBarraMovil();
   if (!cot?.valido) {
     const msg = cot?.motivo === 'trm_no_disponible'
       ? 'No pudimos obtener la tasa de cambio de hoy. Envíanos el producto y te cotizamos por chat.'
@@ -386,8 +426,11 @@ async function pintarResultado() {
       h('span', { class: 'etiqueta' }, f.cantidad > 1 ? 'Precio por unidad puesto en Colombia' : 'Precio puesto en Colombia'),
       h('strong', { 'data-campo': 'precio-cotizado' }, formatearCop(cot.precioUnitarioCop)),
       f.cantidad > 1 ? h('span', { class: 'total' }, `Total ${f.cantidad} unidades: `, h('strong', null, formatearCop(cot.totalCop))) : null),
+    cot.exento ? h('p', { class: 'sello-exento', 'data-campo': 'exento' }, 'Sin arancel ni IVA de importación') : null,
+    tablaDesglose(cot),
     h('ul', { class: 'incluye' },
-      h('li', null, 'Incluye el producto, el envío a Colombia, los impuestos de importación y nuestra gestión.'),
+      cot.desglose ? null : h('li', null, 'Incluye el producto, el envío a Colombia, los impuestos de importación y nuestra gestión.'),
+      vigenciaHasta(cot.vigenciaHoras) ? h('li', { 'data-campo': 'vigencia' }, `Cotización válida hasta el ${vigenciaHasta(cot.vigenciaHoras)}; si la tienda cambia el precio antes de comprar, te avisamos antes de cobrar.`) : null,
       entrega ? h('li', null, `Entrega estimada: ${entrega}.`) : null,
       est.trm ? h('li', null, `Calculado con la TRM de hoy: ${formatearTrm(est.trm).texto}.`) : null),
     avisos.length ? h('ul', { class: 'avisos' }, avisos.map((a) => h('li', null, a))) : null,
@@ -480,6 +523,74 @@ function onFoto(e) {
   if (est.foto) enfocarFaltante();
 }
 
+function textoDias(d) {
+  if (!d?.min || !d?.max) return null;
+  return d.min === d.max ? `${d.min} días hábiles` : `entre ${d.min} y ${d.max} días hábiles`;
+}
+
+function pintarFaq() {
+  const b = est.base;
+  const dias = textoDias(b.diasEntrega);
+  const umbral = Number.isFinite(b.umbralExencionUsd) ? b.umbralExencionUsd : null;
+  const preguntas = [
+    ['¿El precio incluye todo?', 'Sí. El precio final incluye el producto, el impuesto de venta de EE. UU., el envío a Colombia, los impuestos de importación cuando aplican y nuestro servicio. Lo ves completo antes de pagar.'],
+    ['¿Necesito tarjeta internacional o cuenta en Amazon?', 'No. Nosotros compramos el producto por ti y tú pagas en pesos.'],
+    umbral ? ['¿Cuándo pago impuestos de importación?', `Las compras de hasta USD ${umbral} (valor del producto) no pagan arancel ni IVA por el régimen de envíos courier. Por encima de ese valor se paga arancel e IVA, y ya vienen incluidos en tu precio final.`] : null,
+    dias ? ['¿Cuánto tarda en llegar?', `Normalmente ${dias} desde que compramos el producto en la tienda. Es una estimación: depende de la tienda y del despacho.`] : null,
+    Number.isFinite(b.vigenciaHoras) ? ['¿Por cuánto tiempo vale la cotización?', `${b.vigenciaHoras} horas. Los precios de las tiendas cambian rápido; si el precio sube antes de comprar, te avisamos antes de cobrar.`] : null,
+    ['¿Y si el producto pesa más de lo estimado?', 'El peso se estima por tipo de producto. Si al revisarlo pesa más, te avisamos antes de comprar.'],
+    ['¿De qué tiendas puedo comprar?', 'Amazon, Walmart, Target, Nike, Sephora, Ulta, Best Buy, eBay y otras tiendas de EE. UU. Si tu tienda no lee el link, escribe el nombre y el precio o envíanos una foto.'],
+  ].filter(Boolean);
+  $('#faq').replaceChildren(...preguntas.map(([q, r]) => h('details', { class: 'faq-item' }, h('summary', null, q), h('p', null, r))));
+}
+
+function pintarConfianza() {
+  const b = est.base;
+  const exencion = $('#beneficio-exencion');
+  if (Number.isFinite(b.umbralExencionUsd) && b.umbralExencionUsd > 0) exencion.textContent = `Compras de hasta USD ${b.umbralExencionUsd} sin arancel ni IVA`;
+  else exencion.remove();
+  const dias = textoDias(b.diasEntrega);
+  if (dias) $('#paso-entrega').textContent = `Lo compramos, lo importamos y te lo entregamos, normalmente ${dias}.`;
+  const medios = est.tienda.mediosPago || [];
+  $('#bloque-pagos').hidden = !medios.length;
+  $('#medios-pago').replaceChildren(...medios.map((m) => h('li', null, m)));
+  const wa = $('#whatsapp-flotante');
+  if (est.tienda.whatsapp) {
+    wa.href = enlaceWhatsapp(est.tienda.whatsapp, 'Hola, quiero comprar un producto de Estados Unidos.');
+    wa.hidden = false;
+  } else {
+    document.querySelector('.beneficios li:last-child')?.remove();
+  }
+}
+
+function enlazarHero() {
+  $('#form-hero').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const texto = $('#link-hero').value.trim();
+    if (!texto) {
+      $('#link-hero').focus();
+      return;
+    }
+    location.hash = '#/cotizar';
+    if (extraerUrl(texto)) {
+      $('#link').value = texto;
+      leerLink();
+    } else {
+      $('#nombre').value = texto.slice(0, 300);
+      est.tipoManual = false;
+      autoTipo();
+      $('#link-estado').textContent = 'Escribe el precio en dólares que ves en la tienda y te damos el precio final.';
+      pintarResultado();
+      $('#precio').focus();
+    }
+    $('#h-resultado').scrollIntoView({ block: 'nearest' });
+  });
+  $('#link-hero').addEventListener('paste', () => setTimeout(() => {
+    if (extraerUrl($('#link-hero').value)) $('#form-hero').requestSubmit();
+  }, 0));
+  $('#barra-movil-btn').addEventListener('click', () => { if (est.cotActual) agregarCotizacion(est.cotActual); });
+}
+
 function vistaActual() {
   const id = location.hash.replace(/^#\/?/, '').split(/[/?#]/)[0] || 'inicio';
   if (id === 'disponibles') return 'catalogo';
@@ -501,6 +612,7 @@ function mostrarVista() {
   if (vista === 'ofertas') pintarListaOfertas();
   if (vista === 'inicio') pintarOfertasSemana();
   if (vista === 'catalogo') pintarCatalogo();
+  pintarBarraMovil();
 }
 
 function enlazarMenu() {
@@ -525,13 +637,21 @@ async function iniciar() {
     est.categorias = rBase.value.categorias ?? [];
     est.trm = rBase.value.trm ?? null;
     est.trmOrigen = rBase.value.trmOrigen ?? null;
+    est.base = {
+      umbralExencionUsd: rBase.value.umbralExencionUsd ?? null,
+      diasEntrega: rBase.value.diasEntrega ?? null,
+      vigenciaHoras: rBase.value.vigenciaHoras ?? null,
+    };
   }
-  if (rTienda.status === 'fulfilled') est.tienda = rTienda.value;
+  if (rTienda.status === 'fulfilled') est.tienda = { ...est.tienda, ...rTienda.value };
   if (rCatalogo.status === 'fulfilled') est.catalogo = rCatalogo.value.productos ?? [];
   $('#tienda-nombre').textContent = est.tienda.nombre;
   document.title = est.tienda.nombre;
   if (est.trm) $('#pie-trm').textContent = `Precios aproximados según la TRM de hoy (${formatearTrm(est.trm).texto}). El valor final se confirma por chat antes de pagar.`;
   poblarTipos();
+  pintarConfianza();
+  pintarFaq();
+  enlazarHero();
   pintarOfertasSemana();
   pintarListaOfertas();
   pintarCatalogo();

@@ -12,23 +12,63 @@
 <body class="cliente">
 <a class="salto" href="#contenido">Saltar al contenido</a>
 <header class="cabecera cabecera-cliente">
-  <h1 id="tienda-nombre">importa-co</h1>
-  <p class="subtitulo">Traemos tu producto de Estados Unidos y te decimos cuánto vale puesto en Colombia.</p>
-  <nav id="menu" class="nav-tienda" aria-label="Menú">
-    <a href="#/" data-vista="inicio">Inicio</a>
-    <a href="#/ofertas" data-vista="ofertas">Ofertas</a>
-    <a href="#/catalogo" data-vista="catalogo">Catálogo</a>
-    <a href="#/cotizar" data-vista="cotizar">Cotizar</a>
-    <a href="#/carrito" data-vista="carrito" id="enlace-carrito">Carrito</a>
-  </nav>
+  <div class="cabecera-fila">
+    <a class="marca" href="#/" id="tienda-nombre">importa-co</a>
+    <nav id="menu" class="nav-tienda" aria-label="Menú">
+      <a href="#/" data-vista="inicio">Inicio</a>
+      <a href="#/ofertas" data-vista="ofertas">Ofertas</a>
+      <a href="#/catalogo" data-vista="catalogo">Catálogo</a>
+      <a href="#/cotizar" data-vista="cotizar">Cotizar</a>
+      <a href="#/carrito" data-vista="carrito" id="enlace-carrito">Carrito</a>
+    </nav>
+  </div>
 </header>
-
 <main id="contenido">
   <div id="aviso-carrito" class="aviso-carrito" hidden></div>
 
   <section id="vista-inicio" class="seccion" aria-labelledby="h-inicio">
-    <h2 id="h-inicio">Ofertas de la semana</h2>
-    <div id="ofertas-semana" class="catalogo"></div>
+    <div class="hero">
+      <p class="hero-sello">Compras en Estados Unidos con entrega en Colombia</p>
+      <h1 id="h-inicio" class="hero-titulo">Compra en EE. UU. y conoce el precio final en pesos antes de pagar</h1>
+      <p class="hero-texto">Pega el link del producto. Calculamos el producto, el envío, los impuestos y nuestro servicio. Nosotros lo compramos y te lo llevamos a la puerta. No necesitas tarjeta internacional.</p>
+      <form id="form-hero" class="hero-form" novalidate autocomplete="off">
+        <label for="link-hero" class="solo-lector">Link del producto</label>
+        <input id="link-hero" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="Pega aquí el link de Amazon, Walmart, Nike...">
+        <button type="submit" class="btn btn-grande">Ver precio final</button>
+      </form>
+      <p class="hero-tiendas"><span class="etiqueta">Tiendas</span> Amazon · Walmart · Target · Nike · Sephora · Ulta · Best Buy · eBay <a href="#/cotizar">¿Otra tienda o una foto?</a></p>
+      <ul class="beneficios" aria-label="Beneficios">
+        <li>Precio final en pesos, antes de pagar</li>
+        <li>Sin tarjeta internacional</li>
+        <li id="beneficio-exencion">Compras de hasta USD 200 sin arancel ni IVA</li>
+        <li>Te acompañamos por WhatsApp</li>
+      </ul>
+    </div>
+
+    <div class="bloque">
+      <h2>Cómo funciona</h2>
+      <ol class="pasos">
+        <li><strong>Pega el link</strong><span>De Amazon, Walmart, Nike u otra tienda de EE. UU. También sirve una foto.</span></li>
+        <li><strong>Mira el precio final</strong><span>Ves el producto, el envío, los impuestos y el servicio en pesos, con la TRM del día.</span></li>
+        <li><strong>Confirma y paga</strong><span>Agregas al carrito y cierras el pedido con nosotros por chat.</span></li>
+        <li><strong>Recíbelo en casa</strong><span id="paso-entrega">Lo compramos, lo importamos y te lo entregamos.</span></li>
+      </ol>
+    </div>
+
+    <div class="bloque">
+      <h2>Ofertas de la semana</h2>
+      <div id="ofertas-semana" class="catalogo"></div>
+    </div>
+
+    <div class="bloque" id="bloque-pagos" hidden>
+      <h2>Medios de pago</h2>
+      <ul id="medios-pago" class="medios-pago"></ul>
+    </div>
+
+    <div class="bloque">
+      <h2>Preguntas frecuentes</h2>
+      <div id="faq" class="faq"></div>
+    </div>
   </section>
 
   <section id="vista-ofertas" class="seccion" hidden aria-labelledby="h-ofertas">
@@ -85,6 +125,11 @@
 <footer class="pie">
   <p id="pie-trm">Precios aproximados según la TRM del día. El valor final se confirma por chat antes de pagar.</p>
 </footer>
+<a id="whatsapp-flotante" class="whatsapp-flotante" href="#/cotizar" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp" hidden>WhatsApp</a>
+<div id="barra-movil" class="barra-movil" hidden>
+  <span class="barra-movil-texto"><span class="etiqueta">Precio final</span> <strong id="barra-movil-precio"></strong></span>
+  <button type="button" id="barra-movil-btn" class="btn">Agregar al carrito</button>
+</div>
 <div id="anuncio" class="solo-lector" aria-live="polite" role="status"></div>
 </body>
 </html>

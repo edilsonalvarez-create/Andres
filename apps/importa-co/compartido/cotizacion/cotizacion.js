@@ -7,6 +7,13 @@ function redondearArriba(n, paso) {
   return Math.ceil(n / paso) * paso;
 }
 
+export function desglosePublico(d, totalCop) {
+  const productoCop = d.compraCop;
+  const envioCop = d.envioCop;
+  const impuestosCop = d.impuestosImportacionCop;
+  return { productoCop, envioCop, impuestosCop, servicioCop: Math.max(0, totalCop - productoCop - envioCop - impuestosCop), totalCop };
+}
+
 export function cotizarProducto({ precioUsd, cantidad = 1, pesoLbUnidad, envioUsaUsd = 0, trm }, valores) {
   const c = valores?.cotizador ?? {};
   const unidades = Number.isInteger(cantidad) && cantidad > 0 ? cantidad : 1;
@@ -36,6 +43,8 @@ export function cotizarProducto({ precioUsd, cantidad = 1, pesoLbUnidad, envioUs
     margenPct: final.margenPct,
     impuestosImportacionCop: final.impuestosImportacionCop,
     exento: final.exento,
+    fobUsd: final.fobUsd,
+    desglose: desglosePublico(final, precioUnitarioCop * unidades),
     advertencias: final.advertencias,
     diasEntrega: { min: c.diasEntregaMin ?? null, max: c.diasEntregaMax ?? null },
   };

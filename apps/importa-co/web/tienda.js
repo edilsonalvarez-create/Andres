@@ -728,17 +728,69 @@ function fotoHero(e) {
   if (est.fotoUrl) URL.revokeObjectURL(est.fotoUrl);
   est.foto = archivo;
   est.fotoUrl = URL.createObjectURL(archivo);
-  rapido.ticket++;
-  detenerCarga();
   rapido.cot = null;
-  rapido.producto = { url: null, titulo: '', imagen: est.fotoUrl, precioUsd: null, categoriaId: null, foto: true };
-  pintarFotoHero();
+  rapido.producto = { url: null, titulo: '', imagen: est.fotoUrl, precioUsd: null, categoriaId: null, foto: true, encontrado: null };
+  identificarFoto(archivo);
 }
 
-function pintarFotoHero() {
+async function reducirFoto(archivo, lado = 1280, calidad = 0.82) {
+  const bmp = await createImageBitmap(archivo);
+  const escala = Math.min(1, lado / Math.max(bmp.width, bmp.height));
+  const lienzo = document.createElement('canvas');
+  lienzo.width = Math.max(1, Math.round(bmp.width * escala));
+  lienzo.height = Math.max(1, Math.round(bmp.height * escala));
+  lienzo.getContext('2d').drawImage(bmp, 0, 0, lienzo.width, lienzo.height);
+  bmp.close?.();
+  const url = lienzo.toDataURL('image/jpeg', calidad);
+  return { imagen: url.slice(url.indexOf(',') + 1), tipo: 'image/jpeg' };
+}
+
+const MENSAJES_FOTO = {
+  no_identificado: 'No logramos reconocer el producto en la foto. Escribe qué es y cuánto cuesta, o envíanos la foto por WhatsApp.',
+  sin_precio: 'Reconocimos el producto, pero no encontramos un precio confiable en tiendas de EE. UU. Escríbelo si lo conoces o envíanos la foto.',
+  limite_ip: 'Ya hiciste varias cotizaciones con foto en la última hora. Escribe el precio o envíanos la foto por WhatsApp.',
+  limite_diario: 'La búsqueda automática por foto está ocupada en este momento. Escribe el precio o envíanos la foto por WhatsApp.',
+};
+
+async function identificarFoto(archivo) {
+  const mi = ++rapido.ticket;
+  modoCotizador('cargando');
+  const fin = mostrarCarga(0, FASES_FOTO, 0.012);
+  let r = null;
+  try {
+    const cuerpo = await reducirFoto(archivo);
+    const resp = await fetch('/api/cotizar/foto', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(cuerpo),
+    });
+    r = await resp.json().catch(() => null);
+  } catch {
+    r = null;
+  }
+  if (mi !== rapido.ticket) return;
+  const p = rapido.producto;
+  if (r?.nombre) {
+    p.titulo = r.nombre;
+    p.categoriaId = r.categoriaId || idCategoria(r.nombre);
+  }
+  if (r?.valido && r.precioUsd > 0) {
+    p.url = r.urlTienda || null;
+    if (r.imagenTienda) p.imagen = r.imagenTienda;
+    p.encontrado = { tienda: r.tienda, verificado: Boolean(r.precioVerificado) };
+    detenerCarga();
+    await precioRapido(r.precioUsd, 90);
+    return;
+  }
+  fin();
+  detenerCarga();
+  pintarFotoHero(MENSAJES_FOTO[r?.motivo] ?? 'Escribe qué producto es y cuánto cuesta en la tienda, o envíanos la foto por WhatsApp.');
+}
+
+function pintarFotoHero(aviso = '') {
   modoCotizador('foto');
   const nombre = h('input', { id: 'nombre-foto', type: 'text', maxlength: '200', placeholder: 'Ej.: Tenis Nike Air Max 90 talla 42', value: rapido.producto.titulo || '' });
-  const precio = h('input', { id: 'precio-foto', type: 'number', inputmode: 'decimal', min: '0.01', step: '0.01', placeholder: 'Ej.: 89.99' });
+  const precio = h('input', { id: 'precio-foto', type: 'number', inputmode: 'decimal', min: '0.01', step: '0.01', placeholder: 'Ej.: 89.99', value: rapido.producto.precioUsd ? String(rapido.producto.precioUsd) : '' });
   const wa = est.tienda.whatsapp;
   pintarRapido(h('form', { class: 'cot-tarjeta cot-precio cot-foto', novalidate: true, 'data-estado': 'foto', onsubmit: (e) => {
     e.preventDefault();
@@ -750,13 +802,15 @@ function pintarFotoHero() {
     }
     rapido.producto.titulo = nombre.value.trim();
     rapido.producto.categoriaId = idCategoria(rapido.producto.titulo);
+    rapido.producto.encontrado = null;
     precioRapido(n);
   } },
   h('div', { class: 'cot-cab' },
     imagenProducto(est.fotoUrl, 'Foto del producto', 'producto-img cot-img'),
     h('div', { class: 'cot-cab-texto' },
-      h('p', { class: 'cot-titulo' }, 'Foto lista'),
+      h('p', { class: 'cot-titulo' }, rapido.producto.titulo ? tituloCorto(rapido.producto.titulo) : 'Tu foto'),
       h('button', { type: 'button', class: 'btn-enlace', onclick: () => $('#foto-hero').click() }, 'Cambiar foto'))),
+  aviso ? h('p', { class: 'cot-aviso-texto', role: 'status' }, aviso) : null,
   h('label', { for: 'nombre-foto' }, '¿Qué producto es? (opcional)'),
   nombre,
   h('label', { for: 'precio-foto' }, '¿Cuánto cuesta en la tienda? (USD)'),
@@ -776,9 +830,11 @@ function detenerCarga() {
   rapido.carga = null;
 }
 
-function mostrarCarga(inicio = 0) {
+const FASES_LINK = [[0, 'Buscando producto…'], [35, 'Leyendo precio y peso…'], [65, 'Calculando envío e impuestos…'], [88, 'Casi listo…']];
+const FASES_FOTO = [[0, 'Analizando tu foto…'], [15, 'Identificando marca y modelo…'], [35, 'Buscando el precio en tiendas de EE. UU.…'], [70, 'Verificando el precio en la tienda…'], [88, 'Calculando envío e impuestos…']];
+
+function mostrarCarga(inicio = 0, fases = FASES_LINK, ritmo = 0.05) {
   detenerCarga();
-  const fases = [[0, 'Buscando producto…'], [35, 'Leyendo precio y peso…'], [65, 'Calculando envío e impuestos…'], [88, 'Casi listo…']];
   const texto = h('p', { class: 'carga-texto' }, fases[0][1]);
   const relleno = h('span', { class: 'carga-relleno' });
   const pct = h('span', { class: 'carga-pct' }, '0%');
@@ -793,7 +849,7 @@ function mostrarCarga(inicio = 0) {
     texto.textContent = fases.filter(([desde]) => p >= desde).pop()[1];
   };
   rapido.carga = setInterval(() => {
-    p = Math.min(95, p + (95 - p) * 0.05 + 0.3);
+    p = Math.min(95, p + (95 - p) * ritmo + 0.3 * (ritmo / 0.05));
     pintarPct();
   }, 120);
   pintarPct();
@@ -899,6 +955,7 @@ async function precioRapido(precioUsd, inicio = 0) {
         h('div', { class: 'cot-cab-texto' },
           h('p', { class: 'cot-titulo' }, tituloCorto(p.titulo) || 'Tu producto'),
           h('p', { class: 'cot-meta' }, `Precio: ${usd(precioUsd)}`),
+          p.encontrado ? h('p', { class: 'cot-meta' }, p.encontrado.verificado ? `Precio verificado en ${p.encontrado.tienda || 'la tienda'}` : `Precio encontrado en ${p.encontrado.tienda || 'una tienda de EE. UU.'}`, p.url ? ' · ' : null, p.url ? h('a', { href: p.url, target: '_blank', rel: 'noopener noreferrer' }, 'ver producto') : null) : null,
           Number.isFinite(cot.pesoEstimadoLb) ? h('p', { class: 'cot-meta' }, `Peso estimado: ${cot.pesoEstimadoLb} lb`) : null,
           fecha ? h('p', { class: 'cot-pastilla' }, `Fecha estimada: ${fecha}`) : null)),
       h('div', { class: 'cot-filas' },
@@ -920,6 +977,7 @@ async function precioRapido(precioUsd, inicio = 0) {
         h('button', { type: 'button', class: 'cot-btn cot-btn-primario', 'data-accion': 'comprar-rapido', onclick: () => {
           if (agregarRapido()) location.hash = '#/carrito';
         } }, 'Continuar y comprar')),
+      p.encontrado ? h('button', { type: 'button', class: 'cot-otro', onclick: () => pintarFotoHero('Corrige el nombre o el precio y recalculamos.') }, '¿No es este producto? Corregir') : null,
       h('button', { type: 'button', class: 'cot-otro', onclick: cotizarOtro }, 'Cotizar otro producto')));
     $('#rapido').scrollIntoView({ block: 'nearest', behavior: reducirMovimiento() ? 'auto' : 'smooth' });
   };

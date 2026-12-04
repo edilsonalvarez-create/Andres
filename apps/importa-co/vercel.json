@@ -5,7 +5,7 @@
   "functions": {
     "api/index.js": {
       "includeFiles": "{web/**,compartido/**,config/**,data/ejemplo/**,data/catalogo.json,fuentes/**}",
-      "maxDuration": 30
+      "maxDuration": 60
     }
   },
   "rewrites": [

@@ -16,6 +16,7 @@ import { catalogo } from "./rutas/catalogo.js";
 import { tienda } from "./rutas/tienda.js";
 import { cotizarPublico } from "./rutas/cotizar.js";
 import { ofertasExclusivas } from "./rutas/ofertas-exclusivas.js";
+import { cotizarFoto, crearLimitador, MAX_CUERPO_FOTO } from "./rutas/cotizar-foto.js";
 import { cargarEnvLocal } from "./env.js";
 import {
   BLOQUEO_MS,
@@ -88,6 +89,7 @@ function leerCuerpo(req, max = 4096) {
 
 export function crearManejador({ env = {}, fetch, dirCache, dirWeb, dirCompartido } = {}) {
   const app = crearContexto({ env, fetch, dirCache });
+  const limitadorFoto = crearLimitador();
   const servirEstatico = crearEstatico({ rutaWeb: dirWeb ?? join(RAIZ, "web"), rutaCompartido: dirCompartido ?? join(RAIZ, "compartido") });
   const intentos = crearIntentos();
   const hostsPermitidos = new Set([
@@ -210,6 +212,21 @@ export function crearManejador({ env = {}, fetch, dirCache, dirWeb, dirCompartid
           const manejador = Object.hasOwn(RUTAS_ADMIN, baja) ? RUTAS_ADMIN[baja] : null;
           if (!manejador) return enviarJson(res, error(404, "no_encontrado", "Ruta no encontrada"), esHead);
           return enviarJson(res, await manejador(app, url.searchParams, sesion), esHead);
+        }
+        if (baja === "/api/cotizar/foto") {
+          if (req.method !== "POST") {
+            res.setHeader("Allow", "POST");
+            return enviarJson(res, error(405, "metodo_no_permitido", "Método no permitido"), esHead);
+          }
+          let datos;
+          try {
+            datos = JSON.parse(await leerCuerpo(req, MAX_CUERPO_FOTO) || "{}");
+          } catch (e) {
+            const codigo = e?.codigo === "cuerpo_grande" ? "cuerpo_grande" : "solicitud_invalida";
+            return enviarJson(res, error(codigo === "cuerpo_grande" ? 413 : 400, codigo, "Solicitud inválida"));
+          }
+          const ip = String(req.headers["x-real-ip"] ?? req.headers["x-forwarded-for"] ?? req.socket?.remoteAddress ?? "").split(",")[0].trim();
+          return enviarJson(res, await cotizarFoto(app, datos, ip, limitadorFoto));
         }
         const publica = Object.hasOwn(RUTAS_PUBLICAS, baja) ? RUTAS_PUBLICAS[baja] : null;
         if (!publica) return enviarJson(res, error(404, "no_encontrado", "Ruta no encontrada"), esHead);

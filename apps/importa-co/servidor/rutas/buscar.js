@@ -1,6 +1,6 @@
 import { ok, error } from "../respuestas.js";
 import { buscarPrecios, ErrorBusqueda } from "../../fuentes/registro.js";
-import { crearLimitador, fotoDisponible } from "./foto.js";
+import { crearLimitador, fotoDisponible, claveApi } from "./foto.js";
 
 const TTL_MS = 12 * 60 * 60 * 1000;
 
@@ -32,13 +32,13 @@ export async function buscarPrecioUsa(app, cuerpo, { ip = "?" } = {}) {
   const limite = limitadorDe(app)(ip);
   if (limite) return ok({ motivo: limite });
   try {
-    const datos = await buscarPrecios({ nombre, apiKey: app.env.ANTHROPIC_API_KEY, modelo: app.env.ANTHROPIC_MODEL_BUSQUEDA || app.env.ANTHROPIC_MODEL, fetch: app.fetch });
+    const datos = await buscarPrecios({ nombre, apiKey: claveApi(app), modelo: app.env.ANTHROPIC_MODEL_BUSQUEDA || app.env.ANTHROPIC_MODEL, fetch: app.fetch });
     const respuesta = { ...datos, consultado: app.ahora ? app.ahora().toISOString() : new Date().toISOString() };
     if (datos.ofertas.length) app.cache.escribir(clave, respuesta);
     return ok(respuesta);
   } catch (e) {
     const motivo = e instanceof ErrorBusqueda ? e.codigo : "ia_no_responde";
-    if (motivo === "ia_clave_invalida") console.error("Búsqueda de precios: clave inválida (ia_clave_invalida)");
+    console.error(`Búsqueda de precios falló (${motivo}): ${e instanceof ErrorBusqueda ? e.message : e?.name ?? "error"}`);
     return ok({ motivo });
   }
 }

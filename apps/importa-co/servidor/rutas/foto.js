@@ -40,8 +40,12 @@ function limitadorDe(app) {
   return limitadores.get(app);
 }
 
+export function claveApi(app) {
+  return String(app.env.ANTHROPIC_API_KEY ?? "").trim();
+}
+
 export function fotoDisponible(app) {
-  return Boolean(app.env.ANTHROPIC_API_KEY) && app.env.IMPORTA_SIN_RED !== "1";
+  return Boolean(claveApi(app)) && app.env.IMPORTA_SIN_RED !== "1";
 }
 
 export async function productoFoto(app, cuerpo, { ip = "?" } = {}) {
@@ -59,12 +63,12 @@ export async function productoFoto(app, cuerpo, { ip = "?" } = {}) {
   if (limite) return ok({ motivo: limite });
   const categorias = (app.valores?.categorias?.tabla ?? []).map((c) => c.id).filter((x) => typeof x === "string");
   try {
-    const datos = await productoDeFoto({ base64, tipo, apiKey: app.env.ANTHROPIC_API_KEY, modelo: app.env.ANTHROPIC_MODEL, categorias, fetch: app.fetch });
+    const datos = await productoDeFoto({ base64, tipo, apiKey: claveApi(app), modelo: app.env.ANTHROPIC_MODEL, categorias, fetch: app.fetch });
     app.cache.escribir(clave, datos);
     return ok(datos);
   } catch (e) {
     const motivo = e instanceof ErrorFoto ? e.codigo : "ia_no_responde";
-    if (motivo === "ia_clave_invalida") console.error("Lectura de fotos: clave inválida (ia_clave_invalida)");
+    console.error(`Lectura de fotos falló (${motivo}): ${e instanceof ErrorFoto ? e.message : e?.name ?? "error"}`);
     return ok({ motivo });
   }
 }

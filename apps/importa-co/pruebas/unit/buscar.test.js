@@ -90,3 +90,11 @@ test("ruta de busqueda: sin clave, nombre invalido, cache por nombre y sin cache
   await buscarPrecioUsa(b, { nombre: "producto raro" });
   assert.equal(vacia.llamadas.length, 2);
 });
+
+test("ruta de busqueda tolera una clave guardada con salto de linea al final", async () => {
+  const { fetch, llamadas } = apiFalsa([fin(DATOS)]);
+  const app = { env: { ANTHROPIC_API_KEY: `${CLAVE}\n` }, cache: crearCache({ dir: mkdtempSync(join(tmpdir(), "busq-nl-")) }), fetch };
+  const r = await buscarPrecioUsa(app, { nombre: "Switch 2 Bundle" });
+  assert.equal(r.cuerpo.ofertas[0].tienda, "Walmart");
+  assert.equal(llamadas[0].init.headers["x-api-key"], CLAVE);
+});

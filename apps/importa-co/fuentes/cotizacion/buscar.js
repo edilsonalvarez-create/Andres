@@ -106,8 +106,8 @@ async function llamar({ cuerpo, apiKey, fetch, signal }) {
       body: JSON.stringify(cuerpo),
       signal,
     });
-  } catch {
-    throw new ErrorBusqueda("ia_no_responde", "El buscador de precios no respondió");
+  } catch (e) {
+    throw new ErrorBusqueda("ia_no_responde", `El buscador de precios no respondió (${e?.name ?? "error"})`);
   }
   if (r.status === 401 || r.status === 403) throw new ErrorBusqueda("ia_clave_invalida", "Clave del buscador inválida");
   if (r.status === 429 || r.status === 529) throw new ErrorBusqueda("ia_ocupada", "Buscador de precios ocupado");

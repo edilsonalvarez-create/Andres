@@ -359,7 +359,7 @@ function tablaDesglose(cot) {
     h('tbody', null,
       fila('Producto', formatearCop(d.productoCop), 'Precio en la tienda con impuesto de venta de EE. UU.'),
       fila('Envío a Colombia', formatearCop(d.envioCop), 'Flete internacional y seguro'),
-      fila('Impuestos de importación', cot.exento ? 'Exento' : formatearCop(d.impuestosCop),
+      fila(cot.ivaExcluido && !cot.exento ? 'Arancel (sin IVA: bien excluido)' : 'Impuestos de importación', cot.exento ? 'Exento' : formatearCop(d.impuestosCop),
         cot.exento && Number.isFinite(cot.umbralExencionUsd) && cot.umbralExencionUsd > 0 ? `Compras de hasta USD ${cot.umbralExencionUsd} no pagan arancel ni IVA` : 'Arancel e IVA'),
       fila('Servicio, compra y pago', formatearCop(d.servicioCop), 'Compramos por ti, pago en pesos y acompañamiento'),
       fila('Total puesto en tu casa', formatearCop(d.totalCop), null, 'total')));
@@ -734,7 +734,8 @@ async function precioRapido(precioUsd, inicio = 0) {
         totalUsd ? fila('Envío, impuestos y servicio', usd(Math.max(0, totalUsd - precioUsd))) : null,
         totalUsd ? fila('Total USD', usd(totalUsd), 'cot-fila-total') : null,
         cot.trm ? fila('TRM actual', `${formatearCop(Math.round(cot.trm))} / USD`, 'cot-fila-suave') : null,
-        cot.exento ? fila('Impuestos de importación', 'Exento', 'cot-fila-suave') : null),
+        cot.exento ? fila('Impuestos de importación', 'Exento', 'cot-fila-suave') : null,
+        !cot.exento && cot.ivaExcluido ? fila('IVA de importación', 'Excluido', 'cot-fila-suave') : null),
       fecha ? h('div', { class: 'cot-fecha' }, h('span', null, 'Fecha estimada'), h('span', null, fecha)) : null,
       h('div', { class: 'cot-final' },
         h('p', { class: 'cot-final-etiqueta' }, 'Precio final en COP'),

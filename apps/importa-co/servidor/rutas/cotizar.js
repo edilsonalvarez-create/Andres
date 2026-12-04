@@ -39,6 +39,7 @@ export async function cotizarPublico(app, params) {
     cantidad,
     pesoLbUnidad: Number.isFinite(cat?.pesoLb) ? cat.pesoLb : 3,
     trm: tasa.valor,
+    categoriaId: cat?.id ?? null,
   }, app.valores);
   if (!cot.valido) return ok({ valido: false, motivo: "datos_invalidos", trm: tasa.valor, trmOrigen: tasa.origen });
   const revisar = Array.isArray(cot.advertencias) && cot.advertencias.some((a) => ["valor_max", "unidades_max", "peso_max"].includes(a.codigo));
@@ -51,6 +52,7 @@ export async function cotizarPublico(app, params) {
     trm: tasa.valor,
     trmOrigen: tasa.origen,
     exento: cot.exento,
+    ivaExcluido: cot.ivaExcluido,
     umbralExencionUsd: app.valores?.aduana?.umbralExencionUsd ?? null,
     desglose: app.valores?.cotizador?.mostrarDesglose === false ? null : cot.desglose,
     vigenciaHoras: app.valores?.cotizador?.vigenciaHoras ?? null,

@@ -58,8 +58,17 @@ export function validar(entrada, valores) {
       trm: e.trm,
       precioVentaCop,
       canal,
+      categoriaId: typeof e.categoriaId === "string" ? e.categoriaId : null,
     },
   };
+}
+
+function ivaExcluido(datos, v) {
+  const reglas = v.aduana?.exclusionIva;
+  const uvt = v.fiscal?.uvtCop;
+  if (!datos.categoriaId || !Array.isArray(reglas) || !esNumero(uvt)) return false;
+  const unidadCop = datos.precioUsd * datos.trm;
+  return reglas.some((x) => Array.isArray(x?.categorias) && x.categorias.includes(datos.categoriaId) && esNumero(x.maxUvt) && unidadCop <= x.maxUvt * uvt);
 }
 
 function cargoFijoMeli(pv, tramos) {
@@ -109,7 +118,8 @@ export function calcularBase(datos, v) {
   const exento = fobUsd <= a.umbralExencionUsd;
   const cifUsd = fobUsd + fleteUsd + seguroUsd;
   const arancelUsd = exento ? 0 : (cifUsd * a.arancelPct) / 100;
-  const ivaImportacionUsd = exento ? 0 : ((cifUsd + arancelUsd) * a.ivaImportacionPct) / 100;
+  const sinIva = !exento && ivaExcluido(datos, v);
+  const ivaImportacionUsd = exento || sinIva ? 0 : ((cifUsd + arancelUsd) * a.ivaImportacionPct) / 100;
 
   const compraCop = r((fobUsd + salesTaxUsd + envioUsaUsd) * trmCompra);
   const envioCop = r((fleteUsd + seguroUsd) * trmCompra) + c.ultimaMillaCop;
@@ -159,6 +169,7 @@ export function calcularBase(datos, v) {
     valido: true,
     errores: [],
     exento,
+    ivaExcluido: sinIva,
     fobUsd,
     salesTaxUsd,
     fleteUsd,
@@ -205,6 +216,22 @@ function minimoParaMargen(datos, valores, margenObjetivoPct) {
     pv += 100;
   }
   return null;
+}
+
+export function precioMinimoParaUtilidad(entrada, valores, utilidadCop) {
+  const { errores, datos } = validar(entrada, valores);
+  if (errores.length || !esNumero(utilidadCop)) return null;
+  const cumple = (pv) => calcularBase({ ...datos, precioVentaCop: pv }, valores).utilidadCop >= utilidadCop;
+  const maximo = 1e10;
+  if (!cumple(maximo)) return null;
+  let lo = 1;
+  let hi = maximo;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (cumple(mid)) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
 }
 
 export function precioMinimoParaMargen(entrada, valores, margenObjetivoPct) {

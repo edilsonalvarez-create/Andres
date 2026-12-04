@@ -7,6 +7,7 @@
     "umbralExencionUsd": { "valor": 200, "opciones": [200, 50, 0], "unidad": "USD", "etiqueta": "Umbral de exención courier (FOB)", "fuente": "ET art. 428 lit. j; Decreto 1090 de 2020; Sentencia C-079 de 2026", "confianza": "media", "nota": "Riesgo legislativo: puede cambiar a 50 o 0." },
     "arancelPct": { "valor": 10, "min": 0, "max": 40, "paso": 0.5, "unidad": "%", "etiqueta": "Arancel tráfico postal/courier sobre CIF", "fuente": "Decreto 1090 de 2020 (régimen courier)", "confianza": "alta" },
     "ivaImportacionPct": { "valor": 19, "min": 0, "max": 19, "paso": 1, "unidad": "%", "etiqueta": "IVA importación sobre CIF + arancel", "fuente": "Estatuto Tributario art. 468", "confianza": "alta" },
+    "exclusionIva": { "valor": [ { "categorias": ["celular", "tablet"], "maxUvt": 22 }, { "categorias": ["laptop"], "maxUvt": 50 } ], "unidad": "UVT", "etiqueta": "Bienes excluidos de IVA según su valor (celulares y tablets hasta 22 UVT, computadores hasta 50 UVT)", "fuente": "Estatuto Tributario art. 424 (bienes excluidos); verifique con la DIAN", "confianza": "media" },
     "maxValorEnvioUsd": { "valor": 2000, "min": 0, "max": 10000, "paso": 100, "unidad": "USD", "etiqueta": "Valor máximo por envío courier (advertencia)", "fuente": "Decreto 1165 de 2019 / Decreto 1090 de 2020", "confianza": "alta" },
     "maxPesoKg": { "valor": 50, "min": 1, "max": 100, "paso": 1, "unidad": "kg", "etiqueta": "Peso máximo por envío (advertencia)", "fuente": "Decreto 1090 de 2020", "confianza": "alta" },
     "maxUnidadesMismaClase": { "valor": 6, "min": 1, "max": 20, "paso": 1, "unidad": "unidades", "etiqueta": "Máx. unidades misma clase (advertencia)", "fuente": "Decreto 1090 de 2020", "confianza": "alta" }
@@ -60,7 +61,10 @@
     "ttlReferenciaMin": { "valor": 1440, "min": 1, "max": 10080, "paso": 1, "unidad": "min", "etiqueta": "Vigencia caché referencia", "fuente": "Decisión del arquitecto", "confianza": "alta" }
   },
   "cotizador": {
-    "margenPct": { "valor": 30, "min": 0, "max": 80, "paso": 1, "unidad": "%", "etiqueta": "Margen incluido en las cotizaciones a clientes", "fuente": "Decisión del vendedor", "confianza": "alta" },
+    "modelo": { "valor": "comision", "opciones": ["comision", "margen"], "unidad": "", "etiqueta": "Cómo cobra el servicio: comisión sobre el producto o margen sobre el precio final", "fuente": "Decisión del vendedor", "confianza": "alta" },
+    "comisionPct": { "valor": 12, "min": 0, "max": 50, "paso": 0.5, "unidad": "%", "etiqueta": "Comisión de servicio sobre el valor del producto (modelo comisión)", "fuente": "Decisión del vendedor; referencia pública del mercado: 12%", "confianza": "alta" },
+    "comisionMinimaCop": { "valor": 20000, "min": 0, "max": 500000, "paso": 1000, "unidad": "COP", "etiqueta": "Comisión mínima por producto (modelo comisión)", "fuente": "Decisión del vendedor", "confianza": "alta" },
+    "margenPct": { "valor": 30, "min": 0, "max": 80, "paso": 1, "unidad": "%", "etiqueta": "Margen sobre el precio final (solo modelo margen)", "fuente": "Decisión del vendedor", "confianza": "alta" },
     "canal": { "valor": "wompi", "opciones": ["wompi", "mercadopago", "meli_clasica", "meli_premium"], "unidad": "", "etiqueta": "Medio de pago con que cobra las cotizaciones", "fuente": "Decisión del vendedor", "confianza": "alta" },
     "redondeoCop": { "valor": 1000, "min": 0, "max": 50000, "paso": 500, "unidad": "COP", "etiqueta": "Redondear el precio cotizado hacia arriba a múltiplos de", "fuente": "Decisión del vendedor", "confianza": "alta" },
     "diasEntregaMin": { "valor": 10, "min": 1, "max": 60, "paso": 1, "unidad": "días hábiles", "etiqueta": "Entrega estimada de productos importados (mínimo)", "fuente": "Supuesto, NO VERIFICADO; depende del casillero y la tienda", "confianza": "baja" },

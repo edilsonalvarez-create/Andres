@@ -419,3 +419,14 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--acento); }
   .oferta-ahorro, .oferta-senal { font-size: .75rem; }
   .tarjeta-oferta .btn-grande { padding: 10px 8px; font-size: .95rem; }
 }
+.hero-foto { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; color: rgba(255, 255, 255, .9); }
+.hero-foto[hidden] { display: none; }
+.hero-foto .btn-foto { border-radius: 999px; padding: 10px 22px; background: transparent; color: #fff; border: 2px solid rgba(255, 255, 255, .85); font-weight: 700; min-height: 44px; }
+.hero-foto .btn-foto:hover { background: rgba(255, 255, 255, .15); }
+.btn-enlace { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; font: inherit; cursor: pointer; }
+.cot-foto .cot-img { object-fit: cover; }
+.cliente .cot-foto input { background: #fff; color: #1a2230; }
+.cot-foto .cot-acciones { margin-top: 6px; }
+.cot-nota-foto { margin: 0; font-size: .875rem; }
+.cot-foto .cot-cab-texto { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; }
+.cot-foto .cot-acciones .btn { flex: 1 1 auto; justify-content: center; }

@@ -30,7 +30,7 @@
     <div class="hero hero-cotizador" id="cotizador">
       <p class="hero-sello">Cotizador</p>
       <h1 id="h-inicio" class="hero-titulo">Cotiza tu producto en segundos</h1>
-      <p class="hero-texto">Pega el link del producto y obtén el precio final en pesos al instante. Sin registro, sin esperas.</p>
+      <p class="hero-texto">Pega el link del producto o sube una foto y obtén el precio final en pesos al instante. Sin registro, sin esperas.</p>
       <form id="form-hero" class="hero-form" novalidate autocomplete="off">
         <label for="link-hero" class="solo-lector">Link del producto</label>
         <input id="link-hero" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="Pega aquí el link del producto">
@@ -38,7 +38,11 @@
       </form>
       <p class="hero-tiendas" id="hero-tiendas">Compatible con Amazon, Walmart, Target, Best Buy, eBay, Nike, Apple y más tiendas de EE. UU.</p>
       <div id="rapido" class="rapido" aria-live="polite"></div>
-      <p class="hero-foto"><a href="#/cotizar">¿No tienes el link? Cotiza con una foto</a></p>
+      <div class="hero-foto" id="hero-foto">
+        <span>¿No tienes el link?</span>
+        <button type="button" id="btn-foto-hero" class="btn btn-foto">Sube una foto o captura</button>
+        <input id="foto-hero" type="file" accept="image/*" class="solo-lector" tabindex="-1" aria-hidden="true">
+      </div>
     </div>
 
     <div class="bloque exclusivas" id="bloque-exclusivas" hidden>

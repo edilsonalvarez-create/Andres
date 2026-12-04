@@ -711,8 +711,64 @@ function fechaEstimada(dias) {
 const usd = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
 
 function modoCotizador(modo) {
-  $('#form-hero').hidden = modo === 'cargando' || modo === 'resultado';
-  $('#hero-tiendas').hidden = modo === 'cargando' || modo === 'resultado';
+  const ocultar = modo === 'cargando' || modo === 'resultado' || modo === 'foto';
+  $('#form-hero').hidden = ocultar;
+  $('#hero-tiendas').hidden = ocultar;
+  $('#hero-foto').hidden = ocultar;
+}
+
+function fotoHero(e) {
+  const archivo = e.target.files?.[0] ?? null;
+  e.target.value = '';
+  if (!archivo) return;
+  if (!archivo.type.startsWith('image/') || archivo.size > MAX_FOTO_BYTES) {
+    anunciar('La foto debe ser una imagen de máximo 8 MB.');
+    return;
+  }
+  if (est.fotoUrl) URL.revokeObjectURL(est.fotoUrl);
+  est.foto = archivo;
+  est.fotoUrl = URL.createObjectURL(archivo);
+  rapido.ticket++;
+  detenerCarga();
+  rapido.cot = null;
+  rapido.producto = { url: null, titulo: '', imagen: est.fotoUrl, precioUsd: null, categoriaId: null, foto: true };
+  pintarFotoHero();
+}
+
+function pintarFotoHero() {
+  modoCotizador('foto');
+  const nombre = h('input', { id: 'nombre-foto', type: 'text', maxlength: '200', placeholder: 'Ej.: Tenis Nike Air Max 90 talla 42', value: rapido.producto.titulo || '' });
+  const precio = h('input', { id: 'precio-foto', type: 'number', inputmode: 'decimal', min: '0.01', step: '0.01', placeholder: 'Ej.: 89.99' });
+  const wa = est.tienda.whatsapp;
+  pintarRapido(h('form', { class: 'cot-tarjeta cot-precio cot-foto', novalidate: true, 'data-estado': 'foto', onsubmit: (e) => {
+    e.preventDefault();
+    const n = Number(precio.value);
+    if (!(Number.isFinite(n) && n > 0)) {
+      precio.focus();
+      anunciar('Escribe el precio en dólares que ves en la tienda.');
+      return;
+    }
+    rapido.producto.titulo = nombre.value.trim();
+    rapido.producto.categoriaId = idCategoria(rapido.producto.titulo);
+    precioRapido(n);
+  } },
+  h('div', { class: 'cot-cab' },
+    imagenProducto(est.fotoUrl, 'Foto del producto', 'producto-img cot-img'),
+    h('div', { class: 'cot-cab-texto' },
+      h('p', { class: 'cot-titulo' }, 'Foto lista'),
+      h('button', { type: 'button', class: 'btn-enlace', onclick: () => $('#foto-hero').click() }, 'Cambiar foto'))),
+  h('label', { for: 'nombre-foto' }, '¿Qué producto es? (opcional)'),
+  nombre,
+  h('label', { for: 'precio-foto' }, '¿Cuánto cuesta en la tienda? (USD)'),
+  h('div', { class: 'fila-link' }, precio, h('button', { type: 'submit', class: 'btn' }, 'Calcular')),
+  h('div', { class: 'cot-acciones' },
+    h('button', { type: 'button', class: 'btn btn-secundario', onclick: () => {
+      const n = nombre.value.trim();
+      enviarAlChat(`Hola, quiero cotizar este producto (${est.codigo}):\nProducto: ${n || 'ver foto'}\n¿Me puedes dar el precio puesto en Colombia?\nTe adjunto la foto del producto.`);
+    } }, wa ? 'No sé el precio: enviar foto por WhatsApp' : 'No sé el precio: copiar mensaje para el chat'),
+    h('button', { type: 'button', class: 'btn btn-secundario', onclick: cotizarOtro }, 'Volver al link')),
+  wa && !navigator.canShare?.({ files: [est.foto] }) ? h('p', { class: 'cot-aviso-texto cot-nota-foto' }, 'Al abrir el chat, adjunta la foto.') : null));
+  precio.focus();
 }
 
 function detenerCarga() {
@@ -768,7 +824,8 @@ function agregarRapido() {
     precioUnitarioCop: cot.precioUnitarioCop,
     cantidad: 1,
     url: p.url,
-    imagen: p.imagen,
+    imagen: p.foto ? null : p.imagen,
+    detalles: p.foto ? 'Cotizado con foto' : '',
     precioUsd: p.precioUsd,
     categoriaId: p.categoriaId,
   }));
@@ -921,6 +978,8 @@ function enlazarHero() {
   $('#link-hero').addEventListener('paste', () => setTimeout(() => {
     if (extraerUrl($('#link-hero').value)) $('#form-hero').requestSubmit();
   }, 0));
+  $('#btn-foto-hero').addEventListener('click', () => $('#foto-hero').click());
+  $('#foto-hero').addEventListener('change', fotoHero);
   $('#barra-movil-btn').addEventListener('click', () => { if (est.cotActual) agregarCotizacion(est.cotActual); });
 }
 

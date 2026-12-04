@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Ilustración de audífonos inalámbricos">
+<rect width="400" height="300" fill="#eef1f6"/>
+<ellipse cx="200" cy="272" rx="110" ry="9" fill="#00000014"/>
+<path d="M110 190 v-40 a90 90 0 0 1 180 0 v40" fill="none" stroke="#1a2230" stroke-width="14" stroke-linecap="round"/><rect x="88" y="170" width="54" height="80" rx="20" fill="#0b5cad"/><rect x="258" y="170" width="54" height="80" rx="20" fill="#0b5cad"/><rect x="100" y="185" width="30" height="50" rx="12" fill="#6db0f2"/><rect x="270" y="185" width="30" height="50" rx="12" fill="#6db0f2"/>
+</svg>

@@ -55,7 +55,7 @@ async function caso(nombre, fn) {
   }
 }
 
-async function abrir(page, hash = "") {
+async function abrir(page, hash = "#/cotizar") {
   await page.goto(`${BASE}/cotizar${hash}`);
   await page.waitForFunction(() => document.querySelector("#tipo")?.options.length > 1);
 }
@@ -227,22 +227,74 @@ await caso("Cliente: tienda no soportada muestra mensaje claro", async (page) =>
   await page.waitForFunction(() => /no está en nuestra lista/.test(document.querySelector("#link-estado").textContent));
 });
 
-await caso("Cliente: pestaña Disponibles con teclado y Lo quiero abre WhatsApp", async (page) => {
-  await abrir(page);
-  await page.focus("#tab-cotizar");
-  await page.keyboard.press("ArrowRight");
-  afirmar(await page.locator("#panel-disponibles").isVisible(), "no cambió de pestaña");
-  await page.waitForSelector("[data-producto-id]");
+await caso("Tienda: inicio, búsqueda con filtros, detalle y Lo quiero abre WhatsApp", async (page) => {
+  await abrir(page, "");
+  afirmar(await page.locator("#vista-inicio").isVisible(), "no muestra el inicio");
+  afirmar(!(await page.locator("#panel-cotizar").isVisible()), "el cotizador no debe verse en el inicio");
+  await page.waitForSelector("#catalogo [data-producto-id]");
   afirmar(await page.locator(".insignia-ejemplo").first().isVisible(), "productos de ejemplo sin marcar");
-  const primera = page.locator("[data-producto-id]").first();
-  await page.waitForFunction(() => { const i = document.querySelector("[data-producto-id] img.producto-img-catalogo"); return i && i.complete && i.naturalWidth > 0; });
-  afirmar((await primera.locator(".caracteristicas li").count()) > 0, "la tarjeta no muestra características");
-  await page.locator('[data-producto-id] [data-accion="lo-quiero"]').first().click();
+  await page.waitForFunction(() => { const i = document.querySelector("#catalogo img.card-img"); return i && i.complete && i.naturalWidth > 0; });
+  afirmar((await page.locator("#lista-categorias a").count()) >= 2, "faltan categorías en el inicio");
+  await page.fill("#q", "tenis");
+  await page.press("#q", "Enter");
+  await page.waitForFunction(() => /"tenis"/.test(document.querySelector("#h-buscar").textContent));
+  afirmar((await page.locator("#resultados [data-producto-id]").count()) === 1, "la búsqueda no filtra");
+  afirmar(/1 producto/.test(await page.locator("#resultados-conteo").textContent()), "conteo incorrecto");
+  await page.fill("#q", "jabon");
+  await page.press("#q", "Enter");
+  await page.waitForFunction(() => /"jabon"/.test(document.querySelector("#h-buscar").textContent));
+  afirmar(/Jabón/.test(await page.locator("#resultados").textContent()), "la búsqueda no ignora tildes");
+  await page.goto(`${BASE}/cotizar#/buscar?disp=stock&orden=menor_precio`);
+  await page.waitForSelector("#resultados [data-producto-id]");
+  const precios = await page.locator("#resultados .card-precio").allTextContents();
+  const nums = precios.map((t) => Number(t.replace(/\D/g, "")));
+  afirmar(nums.every((n, i) => i === 0 || nums[i - 1] <= n), `orden por precio incorrecto: ${nums}`);
+  afirmar(!(await page.locator("#resultados").textContent()).includes("Pedido rápido"), "el filtro de entrega inmediata no aplica");
+  await page.locator("#resultados .card-enlace").first().click();
+  await page.waitForSelector("#vista-producto [data-accion=\"lo-quiero\"]");
+  afirmar(await page.evaluate(() => document.activeElement?.id === "h-producto"), "el foco no pasa al título del producto");
+  afirmar((await page.locator(".tabla-caract tr").count()) > 0, "el detalle no muestra características");
+  await page.goto(`${BASE}/cotizar#/producto/ejemplo-jabon-facial`);
+  await page.waitForSelector("#vista-producto [data-accion=\"lo-quiero\"]");
+  await page.selectOption("#cantidad-producto", "2");
+  await page.click("#vista-producto [data-accion=\"lo-quiero\"]");
   const abiertos = await page.evaluate(() => window.__abiertos);
   afirmar(abiertos[0]?.startsWith("https://wa.me/573001234567?text="), "no abrió WhatsApp");
-  afirmar(/Contenido: 236 ml/.test(decodeURIComponent(abiertos[0])), "el mensaje no incluye las características");
-  await page.fill("#buscar-catalogo", "tenis");
-  afirmar((await page.locator("[data-producto-id]").count()) === 1, "el buscador no filtra");
+  const texto = decodeURIComponent(abiertos[0].split("text=")[1]);
+  afirmar(/Contenido: 236 ml/.test(texto) && /Cantidad: 2/.test(texto) && /total/.test(texto), "el mensaje no incluye características, cantidad y total");
+  await page.goto(`${BASE}/cotizar#/producto/no-existe`);
+  await page.waitForFunction(() => /ya no está disponible/.test(document.querySelector("#producto-detalle").textContent));
+});
+
+await caso("Tienda: sin resultados ofrece buscarlo en EE. UU. y un link en la búsqueda abre el cotizador", async (page) => {
+  await page.route("**/api/cotizacion/producto?*", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(PRODUCTO) }));
+  await abrir(page, "#/buscar?q=producto%20que%20no%20existe");
+  await page.waitForSelector(".sin-resultados");
+  afirmar(await page.locator("#no-lo-encuentras.destacado").isVisible(), "no destaca la opción de buscar en EE. UU.");
+  await page.click("#btn-buscar-eeuu");
+  await page.waitForSelector("#panel-cotizar:not([hidden])");
+  await page.waitForFunction(() => document.querySelector("#nombre").value !== "");
+  afirmar((await page.inputValue("#nombre")) === "producto que no existe", "no pasó el nombre al cotizador");
+  await page.goto(`${BASE}/cotizar#/`);
+  await page.fill("#q", PRODUCTO.url);
+  await page.press("#q", "Enter");
+  await page.waitForSelector('[data-campo="precio-cotizado"]');
+  afirmar((await page.inputValue("#link")) === PRODUCTO.url, "no llevó el link al cotizador");
+  afirmar((await page.inputValue("#nombre")) === PRODUCTO.titulo, "no leyó el producto del link");
+  await page.goto(`${BASE}/cotizar#/buscar?q=zzzxx`);
+  await page.waitForSelector(".sin-resultados");
+  afirmar(!/\bnull\b|undefined/.test(await page.locator("#vista-buscar").textContent()), "la búsqueda muestra null o undefined");
+  await page.click("#btn-buscar-eeuu");
+  await page.waitForFunction(() => document.querySelector("#nombre").value === "zzzxx");
+  afirmar((await page.inputValue("#link")) === "" && (await page.inputValue("#precio")) === "", "quedaron datos de la cotización anterior");
+  afirmar(!(await page.locator('[data-campo="precio-cotizado"]').count()), "muestra una cotización con datos viejos");
+  await page.goto(`${BASE}/cotizar#/producto/ejemplo-tenis`);
+  await page.waitForSelector("#vista-producto [data-accion=\"lo-quiero\"]");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  afirmar(await page.locator("#vista-producto").isVisible(), "Saltar al contenido cambió de vista");
+  await page.goto(`${BASE}/cotizar#disponibles`);
+  await page.waitForSelector("#vista-buscar:not([hidden])");
 });
 
 await caso("Cliente: a 375 px no hay scroll horizontal", async (page) => {
@@ -253,6 +305,12 @@ await caso("Cliente: a 375 px no hay scroll horizontal", async (page) => {
   await page.fill("#precio", "50");
   const d = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
   afirmar(d.sw <= d.cw, `scrollWidth ${d.sw} > clientWidth ${d.cw}`);
+  for (const [ruta, vista] of [["#/", "#vista-inicio"], ["#/buscar", "#vista-buscar"], ["#/producto/ejemplo-tenis", "#vista-producto"]]) {
+    await page.goto(`${BASE}/cotizar${ruta}`);
+    await page.waitForSelector(`${vista} [data-producto-id]`);
+    const v = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+    afirmar(v.sw <= v.cw, `${ruta}: scrollWidth ${v.sw} > clientWidth ${v.cw}`);
+  }
 });
 
 await browser.close();

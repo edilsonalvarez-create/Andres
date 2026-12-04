@@ -64,6 +64,110 @@
           "valor": "Nuevo en caja"
         }
       ]
+    },
+    {
+      "id": "ejemplo-perfume",
+      "nombre": "Perfume Eau de Toilette 100 ml (ejemplo)",
+      "marca": "Marca de ejemplo",
+      "descripcion": "Producto de ejemplo. Reemplácelo por un producto real de su inventario.",
+      "categoria": "Perfumes",
+      "precioCop": 280000,
+      "imagen": "/catalogo/ejemplo-perfume.svg",
+      "caracteristicas": [
+        {
+          "nombre": "Contenido",
+          "valor": "100 ml"
+        },
+        {
+          "nombre": "Tipo",
+          "valor": "Eau de Toilette"
+        },
+        {
+          "nombre": "Estado",
+          "valor": "Nuevo, sellado"
+        }
+      ],
+      "disponibilidad": "stock",
+      "unidades": 2,
+      "ejemplo": true
+    },
+    {
+      "id": "ejemplo-audifonos",
+      "nombre": "Audífonos inalámbricos con cancelación de ruido (ejemplo)",
+      "marca": "Marca de ejemplo",
+      "descripcion": "Producto de ejemplo. Reemplácelo por un producto real de su inventario.",
+      "categoria": "Tecnología",
+      "precioCop": 890000,
+      "imagen": "/catalogo/ejemplo-audifonos.svg",
+      "caracteristicas": [
+        {
+          "nombre": "Conexión",
+          "valor": "Bluetooth"
+        },
+        {
+          "nombre": "Color",
+          "valor": "Azul"
+        },
+        {
+          "nombre": "Estado",
+          "valor": "Nuevo en caja"
+        }
+      ],
+      "disponibilidad": "pedido_rapido",
+      "diasEntrega": 8,
+      "ejemplo": true
+    },
+    {
+      "id": "ejemplo-reloj",
+      "nombre": "Reloj inteligente deportivo (ejemplo)",
+      "marca": "Marca de ejemplo",
+      "descripcion": "Producto de ejemplo. Reemplácelo por un producto real de su inventario.",
+      "categoria": "Tecnología",
+      "precioCop": 750000,
+      "imagen": "/catalogo/ejemplo-reloj.svg",
+      "caracteristicas": [
+        {
+          "nombre": "Pantalla",
+          "valor": "Táctil"
+        },
+        {
+          "nombre": "Compatibilidad",
+          "valor": "Android y iPhone"
+        },
+        {
+          "nombre": "Estado",
+          "valor": "Nuevo en caja"
+        }
+      ],
+      "disponibilidad": "stock",
+      "unidades": 1,
+      "ejemplo": true
+    },
+    {
+      "id": "ejemplo-termo",
+      "nombre": "Termo de acero inoxidable 1 L (ejemplo)",
+      "marca": "Marca de ejemplo",
+      "descripcion": "Producto de ejemplo. Reemplácelo por un producto real de su inventario.",
+      "categoria": "Hogar",
+      "precioCop": 150000,
+      "imagen": "/catalogo/ejemplo-termo.svg",
+      "caracteristicas": [
+        {
+          "nombre": "Capacidad",
+          "valor": "1 litro"
+        },
+        {
+          "nombre": "Material",
+          "valor": "Acero inoxidable"
+        },
+        {
+          "nombre": "Color",
+          "valor": "Rojo"
+        }
+      ],
+      "disponibilidad": "stock",
+      "unidades": 5,
+      "ejemplo": true
     }
   ]
 }

@@ -29,3 +29,14 @@
 - Síntoma: 2 fetch a una fuente caída en 50 GET concurrentes (4 de 6 corridas).
 - Causa: el single-flight liberaba la clave antes de que llegaran las peticiones siguientes.
 - Acción: memo de 5 s de resultados recientes; verificar pruebas concurrentes con 20 corridas seguidas.
+
+## 2026-12-04 Texto "null" visible en la tienda (importa-co)
+- Agente: ing-frontend (orquestador)
+- Síntoma: la vista de búsqueda mostraba la palabra "null" sobre los filtros.
+- Causa: `Element.replaceChildren` convierte null en texto; el helper `h()` sí los filtra, pero las llamadas directas no.
+- Acción: usar siempre `poner()` (filtra null/undefined/false) y e2e que falla si aparece "null" o "undefined" en una vista.
+
+## 2026-12-04 Datos de una cotización anterior mezclados con un producto nuevo
+- Agente: ing-frontend (orquestador); detectado por revisor-codigo y revisor CX.
+- Síntoma: "Buscar en EE. UU." llenaba el nombre nuevo pero dejaba link, precio y foto del producto anterior.
+- Acción: `limpiarCotizador()` al entrar al cotizador desde la tienda; e2e de regresión.

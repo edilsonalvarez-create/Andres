@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Ilustración de un frasco de perfume">
+<rect width="400" height="300" fill="#fbf1ea"/>
+<ellipse cx="200" cy="272" rx="110" ry="9" fill="#00000014"/>
+<rect x="185" y="50" width="30" height="30" rx="4" fill="#7a4b00"/><rect x="178" y="78" width="44" height="14" rx="3" fill="#b88a3a"/><rect x="130" y="92" width="140" height="160" rx="22" fill="#ffffff" stroke="#e0c7a8" stroke-width="3"/><rect x="150" y="150" width="100" height="44" rx="6" fill="#fff4d6"/><text x="200" y="178" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" font-weight="700" fill="#7a4b00">EAU</text>
+</svg>

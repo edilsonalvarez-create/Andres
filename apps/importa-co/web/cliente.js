@@ -4,6 +4,7 @@ import { estimarPeso } from '/compartido/categorias/categorias.js';
 import { formatearCop, formatearTrm } from '/compartido/formato/formato.js';
 import { cotizarProducto, codigoCotizacion, enlaceWhatsapp, extraerUrl } from '/compartido/cotizacion/cotizacion.js';
 import * as api from './servicios/cliente.js';
+import { crearTienda } from './tienda.js';
 
 const MAX_FOTO_BYTES = 8 * 1024 * 1024;
 const LADO_MAX_FOTO = 1568;
@@ -290,6 +291,11 @@ async function leerLink() {
     btn.removeAttribute('aria-disabled');
     btn.textContent = 'Leer producto';
     pintarResultado();
+    if (linkEnEspera) {
+      pendiente = { link: linkEnEspera };
+      linkEnEspera = null;
+      mostrarCotizar();
+    }
   }
 }
 
@@ -344,12 +350,12 @@ async function buscarMejorPrecio() {
     const r = await api.buscarPrecio(nombre);
     if (turno !== est.busqueda.turno) return;
     if (r.motivo) {
-      estado.textContent = MENSAJES_BUSQUEDA[r.motivo] ?? 'No pudimos buscar el precio ahora. Escríbelo en dólares o pídenos la cotización por chat.';
+      estado.textContent = MENSAJES_BUSQUEDA[r.motivo] ?? 'No pudimos buscar el precio automáticamente. Pídenos la cotización por WhatsApp con el botón de tu cotización (no tiene costo), o escribe el precio en dólares que ves en la tienda.';
       return;
     }
     est.busqueda = { ...est.busqueda, ofertas: r.ofertas ?? [], nombre: r.nombreBusqueda ?? nombre };
     if (!est.busqueda.ofertas.length) {
-      estado.textContent = 'No encontramos este producto con precio en tiendas de EE. UU. Escribe el precio en dólares o pídenos la cotización por chat.';
+      estado.textContent = 'No encontramos este producto con precio en tiendas de EE. UU. Pídenos la cotización por WhatsApp con el botón de tu cotización (no tiene costo), o escribe el precio en dólares que ves en la tienda.';
       pintarPrecios();
       return;
     }
@@ -358,7 +364,7 @@ async function buscarMejorPrecio() {
     estado.textContent = `Lo buscamos${tituloBusqueda}. Menor precio: ${mejor.tienda}, USD ${mejor.precioUsd.toFixed(2)}. Precios tomados de las tiendas hoy; los confirmamos por chat antes de comprar.`;
     usarOferta(mejor);
   } catch (e) {
-    if (turno === est.busqueda.turno) estado.textContent = MENSAJES_BUSQUEDA[e.codigo] ?? 'No pudimos buscar el precio ahora. Escríbelo en dólares o pídenos la cotización por chat.';
+    if (turno === est.busqueda.turno) estado.textContent = MENSAJES_BUSQUEDA[e.codigo] ?? 'No pudimos buscar el precio automáticamente. Pídenos la cotización por WhatsApp con el botón de tu cotización (no tiene costo), o escribe el precio en dólares que ves en la tienda.';
   } finally {
     if (turno === est.busqueda.turno) {
       btn.removeAttribute('aria-disabled');
@@ -479,97 +485,6 @@ function onFoto(e) {
   else if (est.foto) enfocarFaltante();
 }
 
-function textoDisponibilidad(p) {
-  if (p.disponibilidad === 'pedido_rapido') return p.diasEntrega ? `Pedido rápido: llega en ${p.diasEntrega} días` : 'Pedido rápido';
-  if (p.unidades === 0) return 'Agotado';
-  return p.unidades ? `En stock: ${p.unidades} disponibles` : 'En stock';
-}
-
-function pintarCatalogo() {
-  const cont = $('#catalogo');
-  const q = $('#buscar-catalogo').value.trim().toLowerCase();
-  const items = est.catalogo.filter((p) => !q || `${p.nombre} ${p.marca ?? ''} ${p.categoria ?? ''} ${p.descripcion ?? ''} ${(p.caracteristicas ?? []).map((c) => c.valor).join(' ')}`.toLowerCase().includes(q));
-  if (!items.length) {
-    cont.replaceChildren(h('p', { class: 'nota' }, est.catalogo.length ? 'No hay productos con esa búsqueda.' : 'Pronto tendremos productos disponibles. Mientras tanto, cotiza el que quieras.'));
-    return;
-  }
-  cont.replaceChildren(...items.map(tarjetaCatalogo));
-}
-
-const CARACT_VISIBLES = 4;
-
-function filaCaracteristica(c) {
-  return h('li', null, c.nombre ? h('span', { class: 'caract-nombre' }, `${c.nombre}: `) : null, c.valor);
-}
-
-function galeriaProducto(p) {
-  const fotos = p.imagenes?.length ? p.imagenes : p.imagen ? [p.imagen] : [];
-  const marco = h('div', { class: 'catalogo-foto' }, imagenProducto(fotos[0], p.nombre, 'producto-img producto-img-catalogo'),
-    p.categoria ? h('span', { class: 'catalogo-categoria' }, p.categoria) : null);
-  if (fotos.length < 2) return marco;
-  const miniaturas = h('div', { class: 'catalogo-miniaturas', role: 'group', 'aria-label': `Fotos de ${p.nombre}` },
-    fotos.map((src, i) => {
-      const btn = h('button', { type: 'button', class: 'miniatura', 'aria-label': `Ver foto ${i + 1} de ${fotos.length}`, 'aria-pressed': String(i === 0) },
-        imagenProducto(src, p.nombre, 'miniatura-img'));
-      btn.addEventListener('click', () => {
-        marco.firstChild.replaceWith(imagenProducto(src, p.nombre, 'producto-img producto-img-catalogo'));
-        for (const m of miniaturas.children) m.setAttribute('aria-pressed', String(m === btn));
-      });
-      return btn;
-    }));
-  return h('div', null, marco, miniaturas);
-}
-
-function tarjetaCatalogo(p) {
-  const agotado = p.disponibilidad === 'stock' && p.unidades === 0;
-  const caract = p.caracteristicas ?? [];
-  const resto = caract.slice(CARACT_VISIBLES);
-  const lineas = [p.nombre, p.marca ? `Marca: ${p.marca}` : null, ...caract.map((c) => (c.nombre ? `${c.nombre}: ${c.valor}` : c.valor))].filter(Boolean);
-  return h('article', { class: 'tarjeta tarjeta-catalogo', 'data-producto-id': p.id },
-    galeriaProducto(p),
-    h('div', { class: 'catalogo-info' },
-      p.marca ? h('p', { class: 'meta catalogo-marca' }, p.marca) : null,
-      h('h3', null, p.nombre),
-      p.descripcion ? h('p', { class: 'catalogo-desc' }, p.descripcion) : null,
-      caract.length ? h('ul', { class: 'caracteristicas', 'aria-label': 'Características' }, caract.slice(0, CARACT_VISIBLES).map(filaCaracteristica)) : null,
-      resto.length ? h('details', { class: 'caract-mas' },
-        h('summary', null, `Ver ${resto.length} característica${resto.length > 1 ? 's' : ''} más`),
-        h('ul', { class: 'caracteristicas' }, resto.map(filaCaracteristica))) : null,
-      h('p', { class: 'precio' }, h('strong', null, formatearCop(p.precioCop))),
-      h('p', { class: `disponibilidad disponibilidad-${agotado ? 'agotado' : p.disponibilidad}` }, textoDisponibilidad(p)),
-      p.ejemplo ? h('span', { class: 'insignia insignia-ejemplo' }, 'Producto de ejemplo') : null,
-      h('button', {
-        type: 'button', class: 'btn', disabled: agotado || null, 'data-accion': 'lo-quiero',
-        'aria-label': `Lo quiero: ${p.nombre}`,
-        onclick: () => enviarAlChat(`Hola, quiero este producto disponible:\n${lineas.join('\n')}\nPrecio: ${formatearCop(p.precioCop)}\n${textoDisponibilidad(p)}\nReferencia: ${p.id}`),
-      }, est.tienda.whatsapp ? 'Lo quiero' : 'Copiar pedido')));
-}
-
-function activarPestana(id) {
-  for (const t of document.querySelectorAll('[role="tab"]')) {
-    const activa = t.id === id;
-    t.setAttribute('aria-selected', String(activa));
-    t.tabIndex = activa ? 0 : -1;
-    document.getElementById(t.getAttribute('aria-controls')).hidden = !activa;
-  }
-  try { history.replaceState(null, '', id === 'tab-disponibles' ? '#disponibles' : '#cotizar'); } catch { /* sin historial */ }
-}
-
-function enlazarPestanas() {
-  const tabs = [...document.querySelectorAll('[role="tab"]')];
-  for (const t of tabs) {
-    t.addEventListener('click', () => activarPestana(t.id));
-    t.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      const i = tabs.indexOf(t);
-      const sig = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
-      activarPestana(sig.id);
-      sig.focus();
-    });
-  }
-  if (location.hash === '#disponibles') activarPestana('tab-disponibles');
-}
-
 function pintarFaq() {
   const c = est.valores?.cotizador;
   const entrega = textoEntrega({ min: c?.diasEntregaMin, max: c?.diasEntregaMax });
@@ -580,8 +495,57 @@ function pintarFaq() {
   }
 }
 
+let pendiente = null;
+let linkEnEspera = null;
+
+function limpiarCotizador() {
+  if (est.fotoUrl) URL.revokeObjectURL(est.fotoUrl);
+  est.foto = null;
+  est.fotoUrl = null;
+  est.referenciaCop = null;
+  est.producto = { url: null, imagen: null, tienda: null };
+  est.tipoManual = false;
+  est.codigo = codigoCotizacion();
+  for (const id of ['#link', '#foto', '#nombre', '#precio', '#detalles']) $(id).value = '';
+  $('#cantidad').value = '1';
+  for (const id of ['#link-estado', '#foto-estado']) $(id).textContent = '';
+  reiniciarBusqueda();
+}
+
+function mostrarCotizar() {
+  const p = pendiente;
+  pendiente = null;
+  if (!p || (!p.link && !p.nombre)) return false;
+  if (p.link && $('#btn-leer').getAttribute('aria-disabled') === 'true') {
+    linkEnEspera = p.link;
+    $('#link').value = p.link;
+    return false;
+  }
+  limpiarCotizador();
+  if (p.link) {
+    $('#link').value = p.link;
+    leerLink();
+    return false;
+  }
+  $('#nombre').value = p.nombre;
+  autoTipo();
+  pintarResultado();
+  if (p.buscar && est.tienda.leerFotos) {
+    buscarMejorPrecio();
+    return false;
+  }
+  $('#link-estado').textContent = 'Escribe el precio en dólares que ves en la tienda, o pega el link del producto.';
+  $('#precio').focus();
+  return true;
+}
+
+function irACotizar(opciones = {}) {
+  pendiente = opciones;
+  if (location.hash === '#/cotizar') mostrarCotizar();
+  else location.hash = '#/cotizar';
+}
+
 async function iniciar() {
-  enlazarPestanas();
   const [rParam, rTrm, rTienda, rCatalogo] = await Promise.allSettled([api.getParametros(), api.getTrm(), api.getTienda(), api.getCatalogo()]);
   if (rParam.status === 'fulfilled') est.valores = resolverValores(rParam.value);
   if (rTrm.status === 'fulfilled') est.trm = rTrm.value;
@@ -593,7 +557,6 @@ async function iniciar() {
     $('#foto-ayuda').textContent = 'Leemos la foto automáticamente con inteligencia artificial para llenar el nombre y el precio. No guardamos la imagen.';
     $('label[for="foto"]').textContent = 'O sube una foto o captura del producto y te lo cotizamos';
   }
-  document.title = `${est.tienda.nombre} · Cotiza tu producto de EE. UU.`;
   pintarFaq();
   poblarTipos();
 
@@ -606,9 +569,8 @@ async function iniciar() {
   $('#nombre').addEventListener('input', () => { autoTipo(); pintarResultado(); });
   $('#tipo').addEventListener('change', () => { est.tipoManual = true; pintarResultado(); });
   for (const id of ['#precio', '#cantidad', '#detalles']) $(id).addEventListener('input', pintarResultado);
-  $('#buscar-catalogo').addEventListener('input', pintarCatalogo);
   pintarResultado();
-  pintarCatalogo();
+  crearTienda({ est, imagenProducto, enviarAlChat, mostrarCotizar, irACotizar }).iniciar();
 }
 
 iniciar();

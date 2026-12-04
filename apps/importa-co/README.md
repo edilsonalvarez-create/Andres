@@ -71,8 +71,8 @@ Configuración:
 
 | Variable | Uso |
 |---|---|
-| `VENDEDOR_WHATSAPP` | Número con indicativo, solo dígitos (ej.: `573001234567`). Sin él, el botón copia la cotización. |
-| `TIENDA_NOMBRE` | Nombre visible en la página de clientes. |
+| `VENDEDOR_WHATSAPP` | Número con indicativo, solo dígitos (ej.: `573150667885`). Si no se define, el botón abre el WhatsApp de la tienda. |
+| `TIENDA_NOMBRE` | Nombre visible en la página de clientes. Si no se define, se muestra importa-co. |
 | `IMPORTA_CATALOGO` | Ruta alternativa del catálogo (opcional). |
 | `ANTHROPIC_API_KEY` | Activa la lectura de fotos con IA (Claude). Sin ella, el cliente escribe nombre y precio. Es un secreto: configúrela solo como variable de entorno (Vercel: Settings > Environment Variables), nunca en archivos del repositorio. |
 | `ANTHROPIC_MODEL` | Modelo para leer fotos (opcional, por defecto `claude-opus-5-5`). |

@@ -120,7 +120,8 @@ test("tienda expone solo un WhatsApp valido", () => {
   assert.deepEqual(tienda({ env: { VENDEDOR_WHATSAPP: "573001234567", TIENDA_NOMBRE: "Mi Tienda" } }).cuerpo, { nombre: "Mi Tienda", whatsapp: "573001234567", leerFotos: false });
   assert.equal(tienda({ env: { ANTHROPIC_API_KEY: "x" } }).cuerpo.leerFotos, true);
   assert.equal(tienda({ env: { ANTHROPIC_API_KEY: "x", IMPORTA_SIN_RED: "1" } }).cuerpo.leerFotos, false);
-  assert.equal(tienda({ env: {} }).cuerpo.whatsapp, null);
+  assert.equal(tienda({ env: {} }).cuerpo.whatsapp, "573150667885");
+  assert.equal(tienda({ env: {} }).cuerpo.nombre, "importa-co");
 });
 
 test("extraerProducto: Amazon toma el precio del bloque principal, la foto grande y limpia el titulo", () => {

@@ -15,6 +15,7 @@ import { productoCotizacion } from "./rutas/cotizacion.js";
 import { catalogo } from "./rutas/catalogo.js";
 import { tienda } from "./rutas/tienda.js";
 import { cotizarPublico } from "./rutas/cotizar.js";
+import { ofertasExclusivas } from "./rutas/ofertas-exclusivas.js";
 import { cargarEnvLocal } from "./env.js";
 import {
   BLOQUEO_MS,
@@ -36,6 +37,7 @@ const RUTAS_PUBLICAS = {
   "/api/catalogo": (app) => catalogo(app),
   "/api/cotizacion/producto": (app, params) => productoCotizacion(app, params),
   "/api/cotizar": (app, params) => cotizarPublico(app, params),
+  "/api/ofertas-exclusivas": (app) => ofertasExclusivas(app),
 };
 
 const RUTAS_ADMIN = {

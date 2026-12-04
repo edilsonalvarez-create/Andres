@@ -12,6 +12,7 @@ const GRUPOS = {
   referencia: 'Precio de referencia',
   cache: 'Caché del servidor',
   riesgo: 'Riesgo y simulación',
+  ofertasExclusivas: 'Ofertas exclusivas',
   categorias: 'Categorías de peso',
 };
 

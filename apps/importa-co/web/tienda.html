@@ -41,6 +41,17 @@
       <p class="hero-foto"><a href="#/cotizar">¿No tienes el link? Cotiza con una foto</a></p>
     </div>
 
+    <div class="bloque exclusivas" id="bloque-exclusivas" hidden>
+      <div class="exclusivas-cab">
+        <h2>Ofertas exclusivas para ti</h2>
+        <p id="exclusivas-sub" class="nota">Productos con descuentos reales de 50% o más en tiendas de EE. UU., del mayor al menor descuento.</p>
+      </div>
+      <div id="exclusivas-tabs" class="segmentos" role="tablist" aria-label="Segmentos de ofertas"></div>
+      <div id="exclusivas-inicio" class="catalogo" role="tabpanel" aria-live="polite"></div>
+      <p class="ver-todos" id="exclusivas-ver" hidden><a href="#/ofertas">Ver todas las ofertas</a></p>
+      <p class="nota exclusivas-pie" id="exclusivas-pie"></p>
+    </div>
+
     <div class="bloque">
       <h2>Productos disponibles</h2>
       <div id="productos-inicio" class="catalogo"></div>
@@ -69,7 +80,11 @@
   </section>
 
   <section id="vista-ofertas" class="seccion" hidden aria-labelledby="h-ofertas">
-    <h2 id="h-ofertas">Ofertas</h2>
+    <h2 id="h-ofertas">Ofertas exclusivas para ti</h2>
+    <p class="nota">Descuentos reales de 50% o más, del mayor al menor. El precio ya incluye envío, impuestos y servicio hasta tu casa.</p>
+    <div id="ofertas-tabs" class="segmentos" role="tablist" aria-label="Segmentos de ofertas"></div>
+    <div id="lista-exclusivas" class="catalogo" role="tabpanel" aria-live="polite"></div>
+    <p class="nota exclusivas-pie" id="ofertas-pie"></p>
     <div id="lista-ofertas" class="catalogo"></div>
   </section>
 

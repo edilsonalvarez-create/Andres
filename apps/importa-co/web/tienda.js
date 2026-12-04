@@ -230,13 +230,8 @@ function pintarOfertasSemana() {
 }
 
 function pintarListaOfertas() {
-  const cont = $('#lista-ofertas');
-  const items = ofertas();
-  if (!items.length) {
-    cont.replaceChildren(h('p', { class: 'nota' }, 'No hay productos en oferta.'));
-    return;
-  }
-  cont.replaceChildren(...items.map(tarjetaProducto));
+  pintarExclusivasVista();
+  $('#lista-ofertas').replaceChildren(...ofertas().map(tarjetaProducto));
 }
 
 function pintarCatalogo() {
@@ -574,6 +569,126 @@ function tituloCorto(t) {
   return limpio.length > 90 ? `${limpio.slice(0, 87).trimEnd()}…` : limpio;
 }
 
+const SENALES = {
+  minimo_historico: 'Precio más bajo registrado',
+  mejor_precio: 'Mejor precio del mercado',
+  bajo_promedio: 'Por debajo de su promedio de 90 días',
+};
+const MAX_EXCLUSIVAS_INICIO = 8;
+const exc = { ofertas: [], segmentos: [], descuentoMinPct: 50, generadoEn: null, cargado: false, filtroInicio: 'todas', filtroVista: 'todas' };
+
+function nombreOferta(t) {
+  const base = String(t || '').replace(/\s+for\s+(?:about\s+)?\$[\d,.]+.*$/i, '').replace(/\s+/g, ' ').trim();
+  return tituloCorto(base || t);
+}
+
+function agregarExclusiva(o) {
+  guardarCarrito(agregarItem(leerCarrito(), {
+    tipo: 'cotizacion',
+    id: `of-${o.id}`.slice(0, 40),
+    codigo: est.codigo,
+    nombre: nombreOferta(o.titulo),
+    precioUnitarioCop: o.precioCop,
+    cantidad: 1,
+    url: o.url,
+    imagen: o.imagen,
+    precioUsd: o.precioUsd,
+    categoriaId: o.categoriaId,
+  }));
+  est.codigo = codigoCotizacion();
+  actualizarContador();
+  location.hash = '#/carrito';
+  anunciar(`${nombreOferta(o.titulo)} agregado al carrito.`);
+}
+
+function tarjetaExclusiva(o) {
+  const nombre = nombreOferta(o.titulo);
+  const senal = o.senales.map((s) => SENALES[s]).find(Boolean);
+  return h('article', { class: 'tarjeta tarjeta-catalogo tarjeta-oferta', 'data-oferta-id': o.id, 'data-segmento': o.segmento },
+    h('div', { class: 'oferta-media' },
+      imagenProducto(o.imagen, nombre, 'producto-img producto-img-catalogo'),
+      h('span', { class: 'oferta-badge', 'data-descuento': String(o.descuentoPct) }, `-${o.descuentoPct}%`)),
+    h('h3', { title: o.titulo }, nombre),
+    h('p', { class: 'oferta-precio' },
+      h('strong', null, formatearCop(o.precioCop)),
+      ' ', h('s', { class: 'precio-original' }, formatearCop(o.precioAntesCop))),
+    h('p', { class: 'oferta-ahorro' }, `Ahorras ${formatearCop(o.ahorroCop)}`),
+    senal ? h('p', { class: 'oferta-senal' }, senal) : null,
+    h('button', {
+      type: 'button', class: 'btn btn-grande', 'data-accion': 'lo-quiero',
+      'aria-label': `Lo quiero: ${nombre}`,
+      onclick: () => agregarExclusiva(o),
+    }, 'Lo quiero'));
+}
+
+function pintarTabs(cont, activo, alElegir) {
+  const total = exc.ofertas.length;
+  const opciones = [{ id: 'todas', nombre: 'Todas', n: total }, ...exc.segmentos];
+  poner(cont, opciones.map((s) => h('button', {
+    type: 'button', role: 'tab', class: 'segmento', 'data-segmento': s.id,
+    'aria-selected': s.id === activo ? 'true' : 'false',
+    onclick: () => alElegir(s.id),
+  }, s.nombre, ' ', h('span', { class: 'segmento-n' }, String(s.n)))));
+}
+
+function filtrarExclusivas(seg) {
+  return seg === 'todas' ? exc.ofertas : exc.ofertas.filter((o) => o.segmento === seg);
+}
+
+function textoPieExclusivas() {
+  const hora = exc.generadoEn ? new Date(exc.generadoEn).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' }) : null;
+  return `Precios puestos en Colombia con envío, impuestos y servicio. Descuento calculado contra el precio anterior publicado por la tienda (fuente: DealNews). Sujeto a disponibilidad; lo confirmamos por chat antes de pagar.${hora ? ` Actualizado: ${hora.replace(/\.$/, '')}.` : ''}`;
+}
+
+function pintarExclusivasInicio() {
+  const bloque = $('#bloque-exclusivas');
+  if (!exc.ofertas.length) {
+    bloque.hidden = true;
+    return;
+  }
+  bloque.hidden = false;
+  $('#exclusivas-sub').textContent = `Productos con descuentos reales de ${exc.descuentoMinPct}% o más en tiendas de EE. UU., del mayor al menor descuento.`;
+  pintarTabs($('#exclusivas-tabs'), exc.filtroInicio, (id) => { exc.filtroInicio = id; pintarExclusivasInicio(); });
+  const items = filtrarExclusivas(exc.filtroInicio);
+  poner($('#exclusivas-inicio'), items.slice(0, MAX_EXCLUSIVAS_INICIO).map(tarjetaExclusiva));
+  const ver = $('#exclusivas-ver');
+  ver.hidden = items.length <= MAX_EXCLUSIVAS_INICIO;
+  ver.firstChild.textContent = `Ver las ${items.length} ofertas`;
+  $('#exclusivas-pie').textContent = textoPieExclusivas();
+}
+
+function pintarExclusivasVista() {
+  const cont = $('#lista-exclusivas');
+  if (!exc.cargado) {
+    poner(cont, h('p', { class: 'nota' }, 'Buscando las mejores ofertas...'));
+    return;
+  }
+  if (!exc.ofertas.length) {
+    $('#ofertas-tabs').replaceChildren();
+    poner(cont, h('p', { class: 'nota' }, `Hoy no encontramos productos con ${exc.descuentoMinPct}% o más de descuento verificado. Vuelve más tarde o cotiza el producto que quieras.`));
+    $('#ofertas-pie').textContent = '';
+    return;
+  }
+  pintarTabs($('#ofertas-tabs'), exc.filtroVista, (id) => { exc.filtroVista = id; pintarExclusivasVista(); });
+  poner(cont, filtrarExclusivas(exc.filtroVista).map(tarjetaExclusiva));
+  $('#ofertas-pie').textContent = textoPieExclusivas();
+}
+
+async function cargarExclusivas() {
+  try {
+    const r = await pedir('/api/ofertas-exclusivas');
+    exc.ofertas = Array.isArray(r.ofertas) ? r.ofertas.filter((o) => o && o.precioCop > 0 && o.precioAntesCop > o.precioCop) : [];
+    exc.segmentos = Array.isArray(r.segmentos) ? r.segmentos : [];
+    exc.descuentoMinPct = r.descuentoMinPct ?? 50;
+    exc.generadoEn = r.generadoEn ?? null;
+  } catch {
+    exc.ofertas = [];
+  }
+  exc.cargado = true;
+  pintarExclusivasInicio();
+  pintarExclusivasVista();
+}
+
 function sumarDiasHabiles(fecha, dias) {
   const d = new Date(fecha);
   let n = 0;
@@ -876,6 +991,7 @@ async function iniciar() {
   pintarCatalogo();
   pintarCarrito();
   mostrarVista();
+  cargarExclusivas();
 
   $('#btn-leer').addEventListener('click', leerLink);
   $('#link').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); leerLink(); } });

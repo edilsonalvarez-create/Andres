@@ -72,6 +72,11 @@
     "vigenciaHoras": { "valor": 24, "min": 1, "max": 168, "paso": 1, "unidad": "horas", "etiqueta": "Vigencia de la cotización", "fuente": "Decisión del vendedor", "confianza": "alta" },
     "diasEntregaMax": { "valor": 15, "min": 1, "max": 90, "paso": 1, "unidad": "días hábiles", "etiqueta": "Entrega estimada de productos importados (máximo)", "fuente": "Supuesto, NO VERIFICADO; depende del casillero y la tienda", "confianza": "baja" }
   },
+  "ofertasExclusivas": {
+    "descuentoMinPct": { "valor": 50, "min": 10, "max": 90, "paso": 1, "unidad": "%", "etiqueta": "Descuento mínimo verificado para mostrar una oferta exclusiva", "fuente": "Decisión del vendedor", "confianza": "alta" },
+    "maxOfertas": { "valor": 60, "min": 4, "max": 200, "paso": 1, "unidad": "ofertas", "etiqueta": "Máximo de ofertas exclusivas visibles", "fuente": "Decisión del vendedor", "confianza": "alta" },
+    "precioMinUsd": { "valor": 15, "min": 0, "max": 500, "paso": 1, "unidad": "USD", "etiqueta": "Precio mínimo en tienda para mostrar la oferta (debajo de esto el envío y la comisión se comen el descuento)", "fuente": "Decisión del vendedor", "confianza": "alta" }
+  },
   "riesgo": {
     "simulaciones": { "valor": 400, "min": 100, "max": 2000, "paso": 50, "unidad": "escenarios", "etiqueta": "Escenarios Monte Carlo por oferta", "fuente": "Decisión del arquitecto", "confianza": "alta" },
     "volTrmAnualPct": { "valor": 14, "min": 0, "max": 40, "paso": 0.5, "unidad": "%", "etiqueta": "Volatilidad anual COP/USD", "fuente": "Supuesto, NO VERIFICADO; ajústelo con la volatilidad histórica de la TRM", "confianza": "baja" },

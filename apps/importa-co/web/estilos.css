@@ -390,3 +390,32 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--acento); }
 .cot-btn-primario { background: #fff; color: var(--cot-fondo); border: 1px solid #fff; }
 .cot-otro { display: block; margin: 14px auto 0; background: none; border: 0; color: var(--cot-suave); font: inherit; text-decoration: underline; cursor: pointer; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .carga-anillo { animation: none; } }
+
+.exclusivas-cab h2 { margin-bottom: 4px; }
+.exclusivas-cab .nota { margin-top: 0; }
+.segmentos { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 12px; scrollbar-width: thin; }
+.segmento { flex: 0 0 auto; border: 1px solid var(--borde); background: var(--superficie); color: var(--texto); border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; min-height: 40px; }
+.segmento:hover { border-color: var(--acento); }
+.segmento[aria-selected="true"] { background: var(--acento); border-color: var(--acento); color: var(--acento-texto); }
+.segmento-n { font-weight: 400; opacity: .8; }
+.tarjeta-oferta { display: flex; flex-direction: column; gap: 6px; }
+.tarjeta-oferta h3 { font-size: 1rem; line-height: 1.35; margin: 4px 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.oferta-media { position: relative; background: #fff; border-radius: 8px; }
+.oferta-media .producto-img-catalogo { object-fit: contain; }
+.oferta-badge { position: absolute; top: 8px; left: 8px; background: var(--neg); color: #fff; font-weight: 800; font-size: 1rem; padding: 4px 10px; border-radius: 999px; }
+.oferta-precio { margin: 0; font-size: 1.25rem; }
+.oferta-precio .precio-original { font-size: .9rem; margin-left: 6px; }
+.oferta-ahorro { margin: 0; color: var(--pos); font-weight: 600; font-size: .9rem; }
+.oferta-senal { margin: 0; align-self: flex-start; background: var(--pos-fondo); color: var(--pos); font-size: .8rem; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
+.exclusivas-pie { font-size: .8rem; margin-top: 12px; }
+@media (max-width: 560px) {
+  #exclusivas-inicio, #lista-exclusivas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .tarjeta-oferta { padding: 8px; }
+  .tarjeta-oferta .producto-img-catalogo { height: 130px; }
+  .tarjeta-oferta h3 { font-size: .85rem; }
+  .oferta-precio { font-size: 1.05rem; }
+  .oferta-precio .precio-original { display: block; margin-left: 0; font-size: .8rem; }
+  .oferta-badge { font-size: .85rem; padding: 2px 8px; top: 6px; left: 6px; }
+  .oferta-ahorro, .oferta-senal { font-size: .75rem; }
+  .tarjeta-oferta .btn-grande { padding: 10px 8px; font-size: .95rem; }
+}

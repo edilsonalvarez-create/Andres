@@ -182,30 +182,37 @@ function mensajeCompra(p) {
   return `Hola, quiero comprar este producto:\n${p.nombre}\nPrecio: ${formatearCop(p.precioCop)}\n${textoDisponibilidad(p)}\nReferencia: ${p.id}`;
 }
 
+function comprarProducto(p) {
+  guardarCarrito(agregarItem(leerCarrito(), { tipo: 'catalogo', id: p.id, cantidad: 1 }));
+  actualizarContador();
+  location.hash = '#/carrito';
+  anunciar(`${p.nombre} agregado al carrito.`);
+}
+
 function tarjetaProducto(p) {
   const sinStock = agotado(p);
   return h('article', { class: 'tarjeta tarjeta-catalogo', 'data-producto-id': p.id },
     imagenProducto(p.imagen, p.nombre, 'producto-img producto-img-catalogo'),
     h('h3', null, p.nombre),
-    p.categoria ? h('p', { class: 'meta' }, p.categoria) : null,
-    p.descripcion ? h('p', null, p.descripcion) : null,
     precioVisible(p),
     h('p', { class: `disponibilidad disponibilidad-${sinStock ? 'agotado' : p.disponibilidad}` }, textoDisponibilidad(p)),
     p.ejemplo ? h('span', { class: 'insignia insignia-ejemplo' }, 'Producto de ejemplo') : null,
-    h('div', { class: 'acciones-producto' },
-      h('button', {
-        type: 'button', class: 'btn', disabled: sinStock || null, 'data-accion': 'agregar',
-        'aria-label': `Agregar al carrito: ${p.nombre}`,
-        onclick: () => {
-          guardarCarrito(agregarItem(leerCarrito(), { tipo: 'catalogo', id: p.id, cantidad: 1 }));
-          avisoAgregado(p.nombre);
-        },
-      }, 'Agregar al carrito'),
-      h('button', {
-        type: 'button', class: 'btn btn-secundario', disabled: sinStock || null, 'data-accion': 'comprar-ya',
-        'aria-label': `Comprar ya por WhatsApp: ${p.nombre}`,
-        onclick: () => enviarAlChat(mensajeCompra(p)),
-      }, est.tienda.whatsapp ? 'Comprar ya por WhatsApp' : 'Copiar pedido')));
+    h('button', {
+      type: 'button', class: 'btn btn-grande', disabled: sinStock || null, 'data-accion': 'comprar',
+      'aria-label': `Comprar: ${p.nombre}`,
+      onclick: () => comprarProducto(p),
+    }, sinStock ? 'Agotado' : 'Comprar'));
+}
+
+function pintarProductosInicio() {
+  const cont = $('#productos-inicio');
+  const items = [...est.catalogo].sort((a, b) => Number(agotado(a)) - Number(agotado(b))).slice(0, 8);
+  if (!items.length) {
+    cont.replaceChildren(h('p', { class: 'nota' }, 'Pronto tendremos productos disponibles. Mientras tanto, pega el link del que quieras.'));
+    return;
+  }
+  poner(cont, items.map(tarjetaProducto),
+    est.catalogo.length > items.length ? h('p', { class: 'ver-todos' }, h('a', { href: '#/catalogo' }, `Ver los ${est.catalogo.length} productos`)) : null);
 }
 
 function ofertas() {
@@ -427,9 +434,9 @@ async function pintarResultado() {
       h('strong', { 'data-campo': 'precio-cotizado' }, formatearCop(cot.precioUnitarioCop)),
       f.cantidad > 1 ? h('span', { class: 'total' }, `Total ${f.cantidad} unidades: `, h('strong', null, formatearCop(cot.totalCop))) : null),
     cot.exento ? h('p', { class: 'sello-exento', 'data-campo': 'exento' }, 'Sin arancel ni IVA de importación') : null,
-    tablaDesglose(cot),
+    cot.desglose ? h('details', { class: 'rapido-incluye' }, h('summary', null, 'Qué incluye'), tablaDesglose(cot)) : null,
     h('ul', { class: 'incluye' },
-      cot.desglose ? null : h('li', null, 'Incluye el producto, el envío a Colombia, los impuestos de importación y nuestra gestión.'),
+      h('li', null, 'Todo incluido: producto, envío, impuestos de importación y nuestro servicio.'),
       vigenciaHasta(cot.vigenciaHoras) ? h('li', { 'data-campo': 'vigencia' }, `Cotización válida hasta el ${vigenciaHasta(cot.vigenciaHoras)}; si la tienda cambia el precio antes de comprar, te avisamos antes de cobrar.`) : null,
       entrega ? h('li', null, `Entrega estimada: ${entrega}.`) : null,
       est.trm ? h('li', null, `Calculado con la TRM de hoy: ${formatearTrm(est.trm).texto}.`) : null),
@@ -546,11 +553,8 @@ function pintarFaq() {
 
 function pintarConfianza() {
   const b = est.base;
-  const exencion = $('#beneficio-exencion');
-  if (Number.isFinite(b.umbralExencionUsd) && b.umbralExencionUsd > 0) exencion.textContent = `Compras de hasta USD ${b.umbralExencionUsd} sin arancel ni IVA`;
-  else exencion.remove();
-  const dias = textoDias(b.diasEntrega);
-  if (dias) $('#paso-entrega').textContent = `Lo compramos, lo importamos y te lo entregamos, normalmente ${dias}.`;
+  const dias = textoEntrega(b.diasEntrega);
+  if (dias) $('#paso-entrega').textContent = `Puesto en tu casa. Llega en ${dias}.`;
   const medios = est.tienda.mediosPago || [];
   $('#bloque-pagos').hidden = !medios.length;
   $('#medios-pago').replaceChildren(...medios.map((m) => h('li', null, m)));
@@ -558,9 +562,104 @@ function pintarConfianza() {
   if (est.tienda.whatsapp) {
     wa.href = enlaceWhatsapp(est.tienda.whatsapp, 'Hola, quiero comprar un producto de Estados Unidos.');
     wa.hidden = false;
-  } else {
-    document.querySelector('.beneficios li:last-child')?.remove();
   }
+}
+
+const rapido = { ticket: 0, producto: null, cot: null };
+
+function tituloCorto(t) {
+  const limpio = String(t || '').replace(/\s+/g, ' ').trim();
+  return limpio.length > 90 ? `${limpio.slice(0, 87).trimEnd()}…` : limpio;
+}
+
+function comprarRapido() {
+  const { producto: p, cot } = rapido;
+  if (!p || !cot?.valido) return;
+  guardarCarrito(agregarItem(leerCarrito(), {
+    tipo: 'cotizacion',
+    id: est.codigo,
+    codigo: est.codigo,
+    nombre: tituloCorto(p.titulo) || 'Producto cotizado',
+    precioUnitarioCop: cot.precioUnitarioCop,
+    cantidad: 1,
+    url: p.url,
+    imagen: p.imagen,
+    precioUsd: p.precioUsd,
+    categoriaId: p.categoriaId,
+  }));
+  est.codigo = codigoCotizacion();
+  actualizarContador();
+  location.hash = '#/carrito';
+  anunciar('Producto agregado al carrito.');
+}
+
+function pintarRapido(...nodos) {
+  poner($('#rapido'), ...nodos);
+}
+
+async function precioRapido(precioUsd) {
+  const mi = rapido.ticket;
+  const p = rapido.producto;
+  p.precioUsd = precioUsd;
+  pintarRapido(h('p', { class: 'rapido-estado' }, 'Calculando…'));
+  let cot = null;
+  try {
+    cot = await pedir(`/api/cotizar?${new URLSearchParams({ precioUsd: String(precioUsd), cantidad: '1', categoria: p.categoriaId })}`);
+  } catch { cot = null; }
+  if (mi !== rapido.ticket) return;
+  if (!cot?.valido) {
+    pintarRapido(h('p', { class: 'aviso' }, 'No pudimos calcular este producto. ', h('a', { href: '#/cotizar' }, 'Cotízalo aquí'), ' o escríbenos.'));
+    return;
+  }
+  rapido.cot = cot;
+  const dias = textoEntrega(cot.diasEntrega);
+  const d = cot.desglose;
+  pintarRapido(h('article', { class: 'rapido-tarjeta', 'data-campo': 'rapido' },
+    imagenProducto(p.imagen, p.titulo, 'producto-img rapido-img'),
+    h('div', { class: 'rapido-info' },
+      p.titulo ? h('p', { class: 'rapido-nombre' }, tituloCorto(p.titulo)) : null,
+      h('p', { class: 'rapido-precio' }, h('strong', { 'data-campo': 'precio-rapido' }, formatearCop(cot.precioUnitarioCop))),
+      h('p', { class: 'rapido-entrega' }, dias ? `Puesto en tu casa · Llega en ${dias}` : 'Puesto en tu casa, todo incluido'),
+      h('button', { type: 'button', class: 'btn btn-grande', 'data-accion': 'comprar-rapido', onclick: comprarRapido }, 'Comprar'),
+      d ? h('details', { class: 'rapido-incluye' }, h('summary', null, 'Qué incluye'), tablaDesglose(cot)) : null)));
+}
+
+async function cotizarRapido(texto) {
+  const mi = ++rapido.ticket;
+  rapido.cot = null;
+  const url = extraerUrl(texto);
+  if (!url) {
+    pintarRapido(h('p', { class: 'aviso' }, 'Pega el link completo del producto (empieza por https://).'));
+    return;
+  }
+  pintarRapido(h('p', { class: 'rapido-estado' }, 'Buscando el producto…'));
+  let p = null;
+  let error = null;
+  try { p = await pedir(`/api/cotizacion/producto?url=${encodeURIComponent(url)}`); } catch (e) { error = e; }
+  if (mi !== rapido.ticket) return;
+  rapido.producto = {
+    url: p?.url || url, titulo: p?.titulo || '', imagen: p?.imagen || null,
+    precioUsd: p?.precioUsd || null, categoriaId: idCategoria(p?.titulo || ''),
+  };
+  if (rapido.producto.precioUsd) {
+    await precioRapido(rapido.producto.precioUsd);
+    return;
+  }
+  const motivo = error ? (MENSAJES_LINK[error.codigo] ?? null) : (p?.motivo ? MENSAJES_LINK[p.motivo] : null);
+  const input = h('input', { id: 'precio-rapido', type: 'number', inputmode: 'decimal', min: '0.01', step: '0.01', placeholder: 'Ej.: 89.99' });
+  const form = h('form', { class: 'rapido-precio-form', novalidate: true, onsubmit: (e) => {
+    e.preventDefault();
+    const n = Number(input.value);
+    if (Number.isFinite(n) && n > 0) precioRapido(n);
+    else input.focus();
+  } },
+  h('label', { for: 'precio-rapido' }, '¿Cuánto cuesta en la tienda? (USD)'),
+  h('div', { class: 'fila-link' }, input, h('button', { type: 'submit', class: 'btn' }, 'Calcular')));
+  pintarRapido(
+    rapido.producto.titulo ? h('p', { class: 'rapido-nombre' }, tituloCorto(rapido.producto.titulo)) : null,
+    h('p', { class: 'nota' }, motivo && error ? 'No pudimos leer esa tienda. Escribe el precio que ves y te damos el valor puesto en Colombia.' : 'No vimos el precio. Escríbelo y te damos el valor puesto en Colombia.'),
+    form);
+  input.focus();
 }
 
 function enlazarHero() {
@@ -571,19 +670,7 @@ function enlazarHero() {
       $('#link-hero').focus();
       return;
     }
-    location.hash = '#/cotizar';
-    if (extraerUrl(texto)) {
-      $('#link').value = texto;
-      leerLink();
-    } else {
-      $('#nombre').value = texto.slice(0, 300);
-      est.tipoManual = false;
-      autoTipo();
-      $('#link-estado').textContent = 'Escribe el precio en dólares que ves en la tienda y te damos el precio final.';
-      pintarResultado();
-      $('#precio').focus();
-    }
-    $('#h-resultado').scrollIntoView({ block: 'nearest' });
+    cotizarRapido(texto);
   });
   $('#link-hero').addEventListener('paste', () => setTimeout(() => {
     if (extraerUrl($('#link-hero').value)) $('#form-hero').requestSubmit();
@@ -610,7 +697,7 @@ function mostrarVista() {
   }
   if (vista === 'carrito') pintarCarrito();
   if (vista === 'ofertas') pintarListaOfertas();
-  if (vista === 'inicio') pintarOfertasSemana();
+  if (vista === 'inicio') pintarProductosInicio();
   if (vista === 'catalogo') pintarCatalogo();
   pintarBarraMovil();
 }
@@ -653,6 +740,7 @@ async function iniciar() {
   pintarFaq();
   enlazarHero();
   pintarOfertasSemana();
+  pintarProductosInicio();
   pintarListaOfertas();
   pintarCatalogo();
   pintarCarrito();

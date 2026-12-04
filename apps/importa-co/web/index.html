@@ -20,7 +20,7 @@
       <button type="button" id="salir" class="btn btn-secundario">Salir</button>
     </div>
   </div>
-  <p class="subtitulo">Ofertas de EE. UU. ordenadas por margen de reventa en Colombia</p>
+  <p class="subtitulo">Ofertas de EE. UU. evaluadas por margen, probabilidad y riesgo de reventa en Colombia</p>
   <div class="cabecera-datos">
     <div id="trm" class="trm" aria-label="Tasa representativa del mercado"><span class="etiqueta">TRM</span> <span class="trm-valor">Cargando…</span></div>
     <div class="fuentes-caja">
@@ -31,12 +31,30 @@
 </header>
 
 <main>
+  <section aria-labelledby="h-decision" class="seccion decision-seccion">
+    <div class="decision-cab">
+      <div>
+        <h2 id="h-decision">Centro de decisión</h2>
+        <p class="nota">Cada oferta se simula en cientos de escenarios de TRM, peso, courier, precio de venta y riesgo regulatorio. Los escenarios comparten la TRM y la reforma, así que el riesgo del plan refleja que esos choques golpean a todas las compras a la vez.</p>
+      </div>
+      <div id="escenarios" class="escenarios" role="group" aria-label="Escenario de estrés"></div>
+    </div>
+    <div id="decision" class="decision" aria-live="off"></div>
+  </section>
+
   <section aria-labelledby="h-ranking" class="seccion">
     <h2 id="h-ranking">Ranking de oportunidades</h2>
     <div class="filtros" role="search">
       <div class="campo"><label for="busqueda">Buscar</label><input id="busqueda" type="search" placeholder="Título o tienda" autocomplete="off"></div>
       <div class="campo"><label for="filtro-fuente">Fuente</label><select id="filtro-fuente"><option value="">Todas las fuentes</option></select></div>
       <div class="campo"><label for="canal">Canal de venta</label><select id="canal"></select></div>
+      <div class="campo"><label for="orden">Ordenar por</label><select id="orden">
+        <option value="margen">Margen estimado</option>
+        <option value="utilidad">Utilidad esperada</option>
+        <option value="probabilidad">Probabilidad de lograr el objetivo</option>
+        <option value="retorno">Retorno sobre capital</option>
+        <option value="seguridad">Menor pérdida posible</option>
+      </select></div>
       <div class="campo campo-check"><input id="mostrar-negativos" type="checkbox"><label for="mostrar-negativos">Mostrar negativos</label></div>
     </div>
     <div id="oportunidades" class="oportunidades"></div>

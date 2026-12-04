@@ -10,6 +10,9 @@ import { pintarTrm, pintarFuentes, pintarInsignia } from './componentes/estado.j
 import { pintarRanking } from './componentes/ranking.js';
 import { pintarSupuestos, mostrarErroresSupuestos, sincronizarSupuestos } from './componentes/supuestos.js';
 import { crearCalculadora } from './componentes/calculadora.js';
+import { pintarDecision, pintarEscenarios } from './componentes/decision.js';
+import { ESCENARIOS, generarFactores, parametrosRiesgo, precioParaProbabilidad, sensibilidad, simularOferta } from '/compartido/motor/riesgo.js';
+import { agregarPortafolio, optimizarPortafolio } from '/compartido/motor/portafolio.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -25,7 +28,8 @@ const est = {
   refApi: {},
   imagenes: {},
   pesos: almacen.leerPesos(),
-  vista: { mostrarNegativos: false, canal: null, ...almacen.leerVista() },
+  vista: { mostrarNegativos: false, canal: null, escenario: 'base', orden: 'margen', ...almacen.leerVista() },
+  firmaValores: '',
   busqueda: '',
   fuente: '',
   abiertos: new Set(),
@@ -57,8 +61,54 @@ export function consultaDesdeTitulo(titulo) {
 function recalcularValores() {
   const { valores, errores } = aplicarAjustes(est.config, est.ajustes);
   est.valores = valores;
+  est.firmaValores = JSON.stringify(valores);
   return errores;
 }
+
+const cacheSim = new Map();
+const cacheAnalisis = new Map();
+let factores = null;
+
+function factoresActuales() {
+  const n = Math.max(50, Math.min(5000, Math.round(parametrosRiesgo(est.valores).simulaciones)));
+  if (!factores || factores.n !== n) factores = generarFactores(n, 20261204);
+  return factores;
+}
+
+function escenarioActual() {
+  return Object.hasOwn(ESCENARIOS, est.vista.escenario) ? est.vista.escenario : 'base';
+}
+
+function claveSim(fila, escenario) {
+  const r = fila.referencia;
+  return `${est.firmaValores}|${escenario}|${fila.oferta.id}|${JSON.stringify(fila.entrada)}|${r ? `${r.tipo}:${r.precioCop}:${r.rangoCop?.min}:${r.rangoCop?.max}` : '-'}|${fila.pesoEditado}`;
+}
+
+function simular(fila, escenario) {
+  if (!fila.desglose.valido) return null;
+  const clave = claveSim(fila, escenario);
+  if (cacheSim.has(clave)) return cacheSim.get(clave);
+  if (cacheSim.size > 4000) cacheSim.clear();
+  const sim = simularOferta(fila.entrada, est.valores, {
+    id: fila.oferta.id, referencia: fila.referencia, pesoEditado: fila.pesoEditado, escenario, factores: factoresActuales(),
+  });
+  cacheSim.set(clave, sim);
+  return sim;
+}
+
+function analisisDe(id) {
+  const fila = ultimasFilas.find((f) => f.oferta.id === id);
+  if (!fila?.sim?.conReferencia) return null;
+  const clave = claveSim(fila, escenarioActual());
+  if (cacheAnalisis.has(clave)) return cacheAnalisis.get(clave);
+  if (cacheAnalisis.size > 500) cacheAnalisis.clear();
+  const op = { id, referencia: fila.referencia, pesoEditado: fila.pesoEditado, escenario: escenarioActual() };
+  const a = { factores: sensibilidad(fila.entrada, est.valores, op), precioSeguro: precioParaProbabilidad(fila.entrada, est.valores, op, 0.8) };
+  cacheAnalisis.set(clave, a);
+  return a;
+}
+
+let ultimasFilas = [];
 
 function canalActual() {
   const c = est.vista.canal;
@@ -75,14 +125,80 @@ function construirFilas() {
     const refManual = Number.isFinite(est.refManual[oferta.id]) ? est.refManual[oferta.id] : null;
     const refApi = est.refApi[oferta.id] && Number.isFinite(est.refApi[oferta.id].precioCop) ? est.refApi[oferta.id] : null;
     const referencia = refManual ? { tipo: 'manual', precioCop: refManual }
-      : refApi ? { tipo: 'api', precioCop: refApi.precioCop, n: refApi.n, origen: refApi.origen, url: refApi.muestras?.[0]?.url ?? refApi.url } : null;
+      : refApi ? { tipo: 'api', precioCop: refApi.precioCop, n: refApi.n, rangoCop: refApi.rangoCop ?? null, origen: refApi.origen, url: refApi.muestras?.[0]?.url ?? refApi.url } : null;
     const entrada = {
       precioUsd: oferta.precioUsd, cantidad: 1, envioUsaUsd: oferta.envioUsaUsd || 0,
       pesoLb, dims, trm: est.trm?.valor, precioVentaCop: referencia ? referencia.precioCop : null, canal,
     };
     const imagen = oferta.imagen || est.imagenes[oferta.id] || refApi?.muestras?.find((m) => m.imagen)?.imagen || null;
     const conImagen = imagen === oferta.imagen ? oferta : { ...oferta, imagen };
-    return { oferta: conImagen, desglose: calcularCosto(entrada, est.valores), referencia, refManual, pesoLb, pesoEditado: Boolean(pesoGuardado) };
+    const fila = { oferta: conImagen, entrada, desglose: calcularCosto(entrada, est.valores), referencia, refManual, pesoLb, pesoEditado: Boolean(pesoGuardado) };
+    fila.sim = simular(fila, escenarioActual());
+    fila.idSeguro = oferta.id.replace(/[^a-z0-9]/gi, '_');
+    return fila;
+  });
+}
+
+const CLAVE_ORDEN = {
+  utilidad: (s) => s.utilidad.media,
+  probabilidad: (s) => s.probObjetivo * 1e6 + s.utilidad.media / 1e6,
+  retorno: (s) => s.retornoEsperadoPct,
+  seguridad: (s) => s.utilidad.p5,
+};
+
+function ordenar(visibles) {
+  const clave = CLAVE_ORDEN[est.vista.orden];
+  if (!clave) return visibles;
+  const con = visibles.filter((f) => f.sim?.conReferencia);
+  const sin = visibles.filter((f) => !f.sim?.conReferencia);
+  con.sort((a, b) => clave(b.sim) - clave(a.sim) || (a.oferta.id < b.oferta.id ? -1 : 1));
+  return [...con, ...sin];
+}
+
+function marcarPuestos(visibles, filas) {
+  const escenario = escenarioActual();
+  for (const f of visibles) { f.puesto = null; f.puestoBase = null; }
+  if (escenario === 'base') return;
+  const clave = CLAVE_ORDEN[est.vista.orden] || ((s) => s.margen.media);
+  const con = visibles.filter((f) => f.sim?.conReferencia);
+  con.forEach((f, i) => { f.puesto = i + 1; });
+  const base = filas.filter((f) => f.sim?.conReferencia && con.includes(f))
+    .map((f) => ({ f, s: simular(f, 'base') }))
+    .sort((a, b) => clave(b.s) - clave(a.s) || (a.f.oferta.id < b.f.oferta.id ? -1 : 1));
+  base.forEach((x, i) => { x.f.puestoBase = i + 1; });
+}
+
+function planDeCompra(filas) {
+  const r = parametrosRiesgo(est.valores);
+  const opciones = { presupuestoCop: r.capitalDisponibleCop, concentracionMaxPct: r.concentracionMaxPct, probMinPositivo: r.probMinVigilarPct / 100 };
+  const optimo = optimizarPortafolio(filas.filter((f) => f.sim?.conReferencia), opciones);
+  const resiliencia = optimo.elegidos.length
+    ? Object.values(ESCENARIOS).map((e) => ({
+      id: e.id, nombre: e.nombre,
+      resumen: agregarPortafolio(optimo.elegidos.map((f) => ({ sim: simular(f, e.id) })).filter((x) => x.sim?.conReferencia)),
+    })).filter((x) => x.resumen)
+    : [];
+  return { optimo, resiliencia, r };
+}
+
+function pintarCentro(filas) {
+  const { optimo, resiliencia, r } = planDeCompra(filas);
+  pintarDecision($('#decision'), {
+    filas, optimo, resiliencia, escenario: escenarioActual(), capital: r.capitalDisponibleCop, pendientes,
+  }, {
+    concentracionMaxPct: r.concentracionMaxPct,
+    probMinVigilarPct: r.probMinVigilarPct,
+    onCapital: (n) => {
+      if (!Number.isFinite(n) || n <= 0) return;
+      onCambioSupuesto('riesgo.capitalDisponibleCop', Math.round(n));
+      sincronizarSupuestos($('#panel-supuestos'), est.valores);
+    },
+    onIr: (id) => {
+      const el = document.querySelector(`[data-oferta-id="${CSS.escape(id)}"]`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      el.focus({ preventScroll: true });
+    },
   });
 }
 
@@ -97,7 +213,7 @@ function filtrar(filas) {
 
 const ctxRanking = {
   abiertos: est.abiertos, buscando: est.buscando, mensajesRef: est.mensajesRef,
-  onPeso, onRefManual, onBuscarRef,
+  onPeso, onRefManual, onBuscarRef, analisis: (id) => analisisDe(id),
 };
 
 function anunciar(texto) {
@@ -182,10 +298,15 @@ function pintarYa() {
 function pintarCuerpo() {
   const foco = capturarFoco();
   const filas = filtrar(construirFilas());
-  const { visibles, ocultosNegativos } = rankear(filas, { mostrarNegativos: est.vista.mostrarNegativos });
+  ultimasFilas = filas;
+  const rank = rankear(filas, { mostrarNegativos: est.vista.mostrarNegativos });
+  const visibles = ordenar(rank.visibles);
+  const { ocultosNegativos } = rank;
+  marcarPuestos(visibles, filas);
   ctxRanking.margenObjetivo = est.valores.venta.margenObjetivoPct;
   ctxRanking.hayOfertas = est.ofertas.length > 0;
   pintarRanking($('#ranking'), visibles, ctxRanking);
+  pintarCentro(filas);
   pintarOportunidades(filas);
   const partes = [`${visibles.length} ${visibles.length === 1 ? 'oferta' : 'ofertas'}`];
   if (ocultosNegativos) partes.push(`${ocultosNegativos} con margen negativo ocultas`);
@@ -330,6 +451,20 @@ function enlazarControles() {
     pintar();
   });
   $('#filtro-fuente').addEventListener('change', (e) => { est.fuente = e.target.value; pintar(); });
+  $('#orden').value = CLAVE_ORDEN[est.vista.orden] ? est.vista.orden : 'margen';
+  $('#orden').addEventListener('change', (e) => {
+    est.vista.orden = e.target.value;
+    almacen.guardarVista(est.vista);
+    pintar();
+  });
+  const cambiarEscenario = (id) => {
+    est.vista.escenario = id;
+    almacen.guardarVista(est.vista);
+    pintarEscenarios($('#escenarios'), escenarioActual(), cambiarEscenario);
+    anunciar(`Escenario: ${ESCENARIOS[escenarioActual()].nombre}.`);
+    pintar();
+  };
+  pintarEscenarios($('#escenarios'), escenarioActual(), cambiarEscenario);
   let t = null;
   $('#busqueda').addEventListener('input', (e) => {
     clearTimeout(t);

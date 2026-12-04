@@ -1,6 +1,7 @@
 import { h, vaciar, formatearFecha, urlSegura } from '../dom.js';
 import { formatearCop, formatearUsd, formatearPct } from '/compartido/formato/formato.js';
 import { clasificarMargen } from '/compartido/motor/ranking.js';
+import { bloqueRiesgo, tornado } from './decision.js';
 
 const TEXTO_MARGEN = {
   positivo: 'Margen positivo',
@@ -123,12 +124,32 @@ function tarjeta(fila, ctx) {
       h('p', { class: 'utilidad' }, 'Utilidad: ', h('strong', null, formatearCop(d.utilidadCop)), ' sobre venta de ', formatearCop(d.precioVentaTotalCop)));
   }
 
+  const analisis = () => {
+    const a = ctx.analisis(id);
+    return a ? tornado(a.factores, a.precioSeguro, ctx.margenObjetivo) : null;
+  };
+  const conSim = Boolean(fila.sim?.conReferencia);
   const detalle = h('details', { class: 'detalle', 'data-detalle': id, open: abierta || null },
-    h('summary', null, 'Desglose de costos'),
-    d.valido ? tablaDesglose(d) : null);
-  detalle.addEventListener('toggle', () => (detalle.open ? ctx.abiertos.add(id) : ctx.abiertos.delete(id)));
+    h('summary', null, conSim ? 'Desglose de costos y análisis de riesgo' : 'Desglose de costos'),
+    d.valido ? tablaDesglose(d) : null,
+    abierta && conSim ? analisis() : null);
+  detalle.addEventListener('toggle', () => {
+    if (detalle.open) {
+      ctx.abiertos.add(id);
+      if (conSim && !detalle.querySelector('.tornado')) {
+        const t = analisis();
+        if (t) detalle.append(t);
+      }
+    } else {
+      ctx.abiertos.delete(id);
+    }
+  });
+  const puesto = Number.isInteger(fila.puestoBase) && Number.isInteger(fila.puesto) && fila.puestoBase !== fila.puesto
+    ? h('p', { class: `puesto ${fila.puesto < fila.puestoBase ? 'puesto-sube' : 'puesto-baja'}`, 'data-campo': 'puesto' },
+      fila.puesto < fila.puestoBase ? `Sube del puesto ${fila.puestoBase} al ${fila.puesto} en este escenario` : `Baja del puesto ${fila.puestoBase} al ${fila.puesto} en este escenario`)
+    : null;
 
-  return h('article', { class: `tarjeta margen-borde-${clase}`, 'data-oferta-id': id, 'data-origen': o.origen, 'aria-labelledby': `t-${idPeso}` },
+  return h('article', { class: `tarjeta margen-borde-${clase}`, id: `oferta-${idPeso.slice(5)}`, tabindex: '-1', 'data-oferta-id': id, 'data-origen': o.origen, 'aria-labelledby': `t-${idPeso}` },
     h('header', { class: 'tarjeta-cab' },
       imagenProducto(o),
       h('h3', { id: `t-${idPeso}` }, o.titulo),
@@ -146,6 +167,8 @@ function tarjeta(fila, ctx) {
       h('div', { class: 'campo' }, h('label', { for: idRef }, 'Precio de referencia en Colombia (COP, unitario)'), inputRef, btnBuscar)),
     origenRef, msgRef,
     resultado,
+    bloqueRiesgo(fila.sim, ctx.margenObjetivo),
+    puesto,
     d.valido ? listaAdvertencias(d.advertencias) : null,
     detalle);
 }

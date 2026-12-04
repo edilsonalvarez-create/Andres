@@ -4,7 +4,7 @@ const LB_POR_KG = 2.20462;
 
 const esNumero = (x) => typeof x === "number" && Number.isFinite(x);
 
-function validar(entrada, valores) {
+export function validar(entrada, valores) {
   const errores = [];
   const e = entrada;
   if (e === null || typeof e !== "object" || Array.isArray(e)) {
@@ -91,7 +91,7 @@ function costosVentaUnitarios(pv, canal, v) {
   return d;
 }
 
-function calcularBase(datos, v) {
+export function calcularBase(datos, v) {
   const { precioUsd, cantidad, envioUsaUsd, pesoLb, dims, trm, precioVentaCop: pv, canal } = datos;
 
   const trmCompra = trm * (1 + v.cambio.spreadTarjetaPct / 100);
@@ -219,4 +219,10 @@ export function calcularCosto(entrada, valores) {
   const desglose = calcularBase(datos, valores);
   desglose.precioMinimoVentaCop = minimoParaMargen(datos, valores, valores.venta.margenObjetivoPct);
   return desglose;
+}
+
+export function calcularCostoRapido(entrada, valores) {
+  const { errores, datos } = validar(entrada, valores);
+  if (errores.length) return { valido: false, errores };
+  return calcularBase(datos, valores);
 }

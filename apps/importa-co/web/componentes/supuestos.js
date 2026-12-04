@@ -11,6 +11,7 @@ const GRUPOS = {
   fiscal: 'Parámetros fiscales',
   referencia: 'Precio de referencia',
   cache: 'Caché del servidor',
+  riesgo: 'Riesgo y simulación',
   categorias: 'Categorías de peso',
 };
 

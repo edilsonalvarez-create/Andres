@@ -66,6 +66,22 @@
     "diasEntregaMin": { "valor": 10, "min": 1, "max": 60, "paso": 1, "unidad": "días hábiles", "etiqueta": "Entrega estimada de productos importados (mínimo)", "fuente": "Supuesto, NO VERIFICADO; depende del casillero y la tienda", "confianza": "baja" },
     "diasEntregaMax": { "valor": 15, "min": 1, "max": 90, "paso": 1, "unidad": "días hábiles", "etiqueta": "Entrega estimada de productos importados (máximo)", "fuente": "Supuesto, NO VERIFICADO; depende del casillero y la tienda", "confianza": "baja" }
   },
+  "riesgo": {
+    "simulaciones": { "valor": 400, "min": 100, "max": 2000, "paso": 50, "unidad": "escenarios", "etiqueta": "Escenarios Monte Carlo por oferta", "fuente": "Decisión del arquitecto", "confianza": "alta" },
+    "volTrmAnualPct": { "valor": 14, "min": 0, "max": 40, "paso": 0.5, "unidad": "%", "etiqueta": "Volatilidad anual COP/USD", "fuente": "Supuesto, NO VERIFICADO; ajústelo con la volatilidad histórica de la TRM", "confianza": "baja" },
+    "diasLiquidacionTarjeta": { "valor": 20, "min": 0, "max": 60, "paso": 1, "unidad": "días", "etiqueta": "Días hasta que la tarjeta liquida la compra en COP", "fuente": "Supuesto, NO VERIFICADO; depende del corte de la tarjeta", "confianza": "baja" },
+    "errorPesoEstimadoPct": { "valor": 30, "min": 0, "max": 100, "paso": 1, "unidad": "%", "etiqueta": "Incertidumbre del peso estimado por categoría", "fuente": "Supuesto, NO VERIFICADO", "confianza": "baja" },
+    "errorPesoEditadoPct": { "valor": 5, "min": 0, "max": 50, "paso": 1, "unidad": "%", "etiqueta": "Incertidumbre del peso ingresado a mano", "fuente": "Supuesto, NO VERIFICADO", "confianza": "baja" },
+    "variacionCourierPct": { "valor": 10, "min": 0, "max": 50, "paso": 1, "unidad": "%", "etiqueta": "Variación de la tarifa del courier", "fuente": "Supuesto, NO VERIFICADO", "confianza": "baja" },
+    "probReformaUmbralPct": { "valor": 10, "min": 0, "max": 100, "paso": 1, "unidad": "%", "etiqueta": "Probabilidad de perder la exención courier antes de nacionalizar", "fuente": "Supuesto del usuario; ver riesgo legislativo en aduana.umbralExencionUsd", "confianza": "baja" },
+    "dispersionPrecioPct": { "valor": 12, "min": 0, "max": 50, "paso": 1, "unidad": "%", "etiqueta": "Dispersión del precio de venta", "fuente": "Se usa el rango real de MercadoLibre cuando existe; si no, este supuesto", "confianza": "media" },
+    "probRebajaPct": { "valor": 20, "min": 0, "max": 100, "paso": 1, "unidad": "%", "etiqueta": "Probabilidad de tener que rebajar para vender", "fuente": "Supuesto, NO VERIFICADO", "confianza": "baja" },
+    "rebajaPct": { "valor": 10, "min": 0, "max": 60, "paso": 1, "unidad": "%", "etiqueta": "Tamaño de la rebaja", "fuente": "Supuesto, NO VERIFICADO", "confianza": "baja" },
+    "probMinComprarPct": { "valor": 80, "min": 50, "max": 99, "paso": 1, "unidad": "%", "etiqueta": "Probabilidad mínima de lograr el margen objetivo para recomendar comprar", "fuente": "Decisión del usuario (apetito de riesgo)", "confianza": "alta" },
+    "probMinVigilarPct": { "valor": 55, "min": 0, "max": 99, "paso": 1, "unidad": "%", "etiqueta": "Probabilidad mínima de margen positivo para vigilar", "fuente": "Decisión del usuario (apetito de riesgo)", "confianza": "alta" },
+    "capitalDisponibleCop": { "valor": 5000000, "min": 100000, "max": 1000000000, "paso": 100000, "unidad": "COP", "etiqueta": "Capital disponible para comprar", "fuente": "Decisión del usuario", "confianza": "alta" },
+    "concentracionMaxPct": { "valor": 35, "min": 5, "max": 100, "paso": 1, "unidad": "%", "etiqueta": "Máximo del capital en una sola oferta", "fuente": "Decisión del usuario (diversificación)", "confianza": "alta" }
+  },
   "categorias": {
     "tabla": { "unidad": "lb / in", "etiqueta": "Peso y dimensiones estimadas por categoría", "fuente": "Estimación del arquitecto, NO VERIFICADO; editable por oferta", "confianza": "baja", "valor": [
       { "id": "ropa", "nombre": "Ropa", "palabras": ["shirt", "jacket", "hoodie", "jeans", "pants", "dress", "t shirt", "polo", "blazer", "sweater", "fleece", "boxer", "briefs", "socks", "leggings", "shorts"], "pesoLb": 1, "dims": { "largoIn": 12, "anchoIn": 10, "altoIn": 3 } },

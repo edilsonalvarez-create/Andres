@@ -82,7 +82,7 @@ Configuración:
 
 Parámetros en `config/parametros.default.json`, sección `cotizador`: margen, medio de pago, redondeo y días de entrega (los días son un supuesto no verificado; ajústelos a su casillero).
 
-Formato de `data/catalogo.json` (cada producto): `id`, `nombre`, `precioCop` (obligatorios), `descripcion`, `categoria`, `imagen` (URL https o `/catalogo/archivo.jpg` dentro de `web/catalogo/`), `disponibilidad` (`stock` o `pedido_rapido`), `unidades`, `diasEntrega`, `activo` (`false` lo oculta). Reemplace los dos productos de ejemplo.
+Formato de `data/catalogo.json` (cada producto): `id`, `nombre`, `precioCop` (obligatorios), `descripcion`, `categoria`, `marca`, `imagen` (foto principal: URL https o `/catalogo/archivo.jpg` dentro de `web/catalogo/`), `imagenes` (fotos adicionales, hasta 6 en total; se ven como miniaturas), `caracteristicas` (hasta 12, como `{"nombre": "Talla", "valor": "42"}` o texto; se muestran 4 y el resto en "Ver más", y van en el mensaje de WhatsApp), `disponibilidad` (`stock` o `pedido_rapido`), `unidades`, `diasEntrega`, `activo` (`false` lo oculta). Reemplace los dos productos de ejemplo.
 
 Lectura de fotos: el navegador reduce la imagen a máximo 1568 px en JPEG y la envía a `POST /api/cotizacion/foto`, que la analiza con salida JSON estricta (nombre, marca, precio USD visible, tienda, categoría, talla/color). Los datos se llenan solo en los campos vacíos y el cliente los revisa. El resultado se guarda en caché por contenido de la imagen (7 días), así la misma foto no se cobra dos veces; la imagen no se guarda. Solo acepta peticiones del mismo origen. Verificado en vivo: captura de Nike Air Force 1 leída en ~2,5 s (USD 115, calzado, $ 777.000).
 

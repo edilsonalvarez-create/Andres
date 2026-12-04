@@ -237,3 +237,23 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--acento); }
 .faq-lista summary::after { content: "+"; position: absolute; right: 4px; top: 10px; font-size: 1.25rem; line-height: 1; color: var(--texto-suave); }
 .faq-lista details[open] summary::after { content: "\2212"; }
 .faq-lista details p { margin: 0 0 12px; color: var(--texto-suave); }
+
+.tarjeta-catalogo { padding: 0; overflow: hidden; gap: 0; }
+.catalogo-foto { position: relative; background: #fff; border-bottom: 1px solid var(--borde); }
+.cliente .tarjeta-catalogo .producto-img-catalogo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; border: 0; border-radius: 0; padding: 12px; background: #fff; }
+.tarjeta-catalogo .producto-img-vacia { aspect-ratio: 4 / 3; height: auto; width: 100%; border: 0; border-radius: 0; }
+.catalogo-categoria { position: absolute; left: 10px; top: 10px; font-size: .75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--superficie); color: var(--texto); border: 1px solid var(--borde); }
+.catalogo-miniaturas { display: flex; gap: 6px; padding: 8px 12px 0; overflow-x: auto; }
+.miniatura { flex: none; width: 48px; height: 48px; padding: 2px; border: 1px solid var(--borde); border-radius: 6px; background: #fff; cursor: pointer; }
+.miniatura[aria-pressed="true"] { border: 2px solid var(--acento); }
+.miniatura-img, .miniatura .producto-img-vacia { width: 100%; height: 100%; object-fit: contain; font-size: 1rem; border: 0; }
+.catalogo-info { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 14px; flex: 1; }
+.catalogo-info .btn { margin-top: auto; }
+.catalogo-marca { text-transform: uppercase; letter-spacing: .04em; font-size: .75rem; font-weight: 600; }
+.catalogo-desc { color: var(--texto-suave); font-size: .875rem; }
+.caracteristicas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: .875rem; }
+.caracteristicas li { position: relative; padding-left: 16px; }
+.caracteristicas li::before { content: ""; position: absolute; left: 2px; top: .55em; width: 6px; height: 6px; border-radius: 50%; background: var(--acento); }
+.caract-nombre { color: var(--texto-suave); }
+.caract-mas summary { cursor: pointer; font-size: .875rem; font-weight: 600; color: var(--acento); min-height: 32px; display: flex; align-items: center; }
+.caract-mas .caracteristicas { margin-top: 4px; }

@@ -488,27 +488,61 @@ function textoDisponibilidad(p) {
 function pintarCatalogo() {
   const cont = $('#catalogo');
   const q = $('#buscar-catalogo').value.trim().toLowerCase();
-  const items = est.catalogo.filter((p) => !q || `${p.nombre} ${p.categoria ?? ''} ${p.descripcion ?? ''}`.toLowerCase().includes(q));
+  const items = est.catalogo.filter((p) => !q || `${p.nombre} ${p.marca ?? ''} ${p.categoria ?? ''} ${p.descripcion ?? ''} ${(p.caracteristicas ?? []).map((c) => c.valor).join(' ')}`.toLowerCase().includes(q));
   if (!items.length) {
     cont.replaceChildren(h('p', { class: 'nota' }, est.catalogo.length ? 'No hay productos con esa búsqueda.' : 'Pronto tendremos productos disponibles. Mientras tanto, cotiza el que quieras.'));
     return;
   }
-  cont.replaceChildren(...items.map((p) => {
-    const agotado = p.disponibilidad === 'stock' && p.unidades === 0;
-    return h('article', { class: 'tarjeta tarjeta-catalogo', 'data-producto-id': p.id },
-      imagenProducto(p.imagen, p.nombre, 'producto-img producto-img-catalogo'),
+  cont.replaceChildren(...items.map(tarjetaCatalogo));
+}
+
+const CARACT_VISIBLES = 4;
+
+function filaCaracteristica(c) {
+  return h('li', null, c.nombre ? h('span', { class: 'caract-nombre' }, `${c.nombre}: `) : null, c.valor);
+}
+
+function galeriaProducto(p) {
+  const fotos = p.imagenes?.length ? p.imagenes : p.imagen ? [p.imagen] : [];
+  const marco = h('div', { class: 'catalogo-foto' }, imagenProducto(fotos[0], p.nombre, 'producto-img producto-img-catalogo'),
+    p.categoria ? h('span', { class: 'catalogo-categoria' }, p.categoria) : null);
+  if (fotos.length < 2) return marco;
+  const miniaturas = h('div', { class: 'catalogo-miniaturas', role: 'group', 'aria-label': `Fotos de ${p.nombre}` },
+    fotos.map((src, i) => {
+      const btn = h('button', { type: 'button', class: 'miniatura', 'aria-label': `Ver foto ${i + 1} de ${fotos.length}`, 'aria-pressed': String(i === 0) },
+        imagenProducto(src, p.nombre, 'miniatura-img'));
+      btn.addEventListener('click', () => {
+        marco.firstChild.replaceWith(imagenProducto(src, p.nombre, 'producto-img producto-img-catalogo'));
+        for (const m of miniaturas.children) m.setAttribute('aria-pressed', String(m === btn));
+      });
+      return btn;
+    }));
+  return h('div', null, marco, miniaturas);
+}
+
+function tarjetaCatalogo(p) {
+  const agotado = p.disponibilidad === 'stock' && p.unidades === 0;
+  const caract = p.caracteristicas ?? [];
+  const resto = caract.slice(CARACT_VISIBLES);
+  const lineas = [p.nombre, p.marca ? `Marca: ${p.marca}` : null, ...caract.map((c) => (c.nombre ? `${c.nombre}: ${c.valor}` : c.valor))].filter(Boolean);
+  return h('article', { class: 'tarjeta tarjeta-catalogo', 'data-producto-id': p.id },
+    galeriaProducto(p),
+    h('div', { class: 'catalogo-info' },
+      p.marca ? h('p', { class: 'meta catalogo-marca' }, p.marca) : null,
       h('h3', null, p.nombre),
-      p.categoria ? h('p', { class: 'meta' }, p.categoria) : null,
-      p.descripcion ? h('p', null, p.descripcion) : null,
+      p.descripcion ? h('p', { class: 'catalogo-desc' }, p.descripcion) : null,
+      caract.length ? h('ul', { class: 'caracteristicas', 'aria-label': 'Características' }, caract.slice(0, CARACT_VISIBLES).map(filaCaracteristica)) : null,
+      resto.length ? h('details', { class: 'caract-mas' },
+        h('summary', null, `Ver ${resto.length} característica${resto.length > 1 ? 's' : ''} más`),
+        h('ul', { class: 'caracteristicas' }, resto.map(filaCaracteristica))) : null,
       h('p', { class: 'precio' }, h('strong', null, formatearCop(p.precioCop))),
       h('p', { class: `disponibilidad disponibilidad-${agotado ? 'agotado' : p.disponibilidad}` }, textoDisponibilidad(p)),
       p.ejemplo ? h('span', { class: 'insignia insignia-ejemplo' }, 'Producto de ejemplo') : null,
       h('button', {
         type: 'button', class: 'btn', disabled: agotado || null, 'data-accion': 'lo-quiero',
         'aria-label': `Lo quiero: ${p.nombre}`,
-        onclick: () => enviarAlChat(`Hola, quiero este producto disponible:\n${p.nombre}\nPrecio: ${formatearCop(p.precioCop)}\n${textoDisponibilidad(p)}\nReferencia: ${p.id}`),
-      }, est.tienda.whatsapp ? 'Lo quiero' : 'Copiar pedido'));
-  }));
+        onclick: () => enviarAlChat(`Hola, quiero este producto disponible:\n${lineas.join('\n')}\nPrecio: ${formatearCop(p.precioCop)}\n${textoDisponibilidad(p)}\nReferencia: ${p.id}`),
+      }, est.tienda.whatsapp ? 'Lo quiero' : 'Copiar pedido')));
 }
 
 function activarPestana(id) {

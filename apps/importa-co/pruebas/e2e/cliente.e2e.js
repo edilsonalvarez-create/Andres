@@ -234,9 +234,13 @@ await caso("Cliente: pestaña Disponibles con teclado y Lo quiero abre WhatsApp"
   afirmar(await page.locator("#panel-disponibles").isVisible(), "no cambió de pestaña");
   await page.waitForSelector("[data-producto-id]");
   afirmar(await page.locator(".insignia-ejemplo").first().isVisible(), "productos de ejemplo sin marcar");
+  const primera = page.locator("[data-producto-id]").first();
+  await page.waitForFunction(() => { const i = document.querySelector("[data-producto-id] img.producto-img-catalogo"); return i && i.complete && i.naturalWidth > 0; });
+  afirmar((await primera.locator(".caracteristicas li").count()) > 0, "la tarjeta no muestra características");
   await page.locator('[data-producto-id] [data-accion="lo-quiero"]').first().click();
   const abiertos = await page.evaluate(() => window.__abiertos);
   afirmar(abiertos[0]?.startsWith("https://wa.me/573001234567?text="), "no abrió WhatsApp");
+  afirmar(/Contenido: 236 ml/.test(decodeURIComponent(abiertos[0])), "el mensaje no incluye las características");
   await page.fill("#buscar-catalogo", "tenis");
   afirmar((await page.locator("[data-producto-id]").count()) === 1, "el buscador no filtra");
 });

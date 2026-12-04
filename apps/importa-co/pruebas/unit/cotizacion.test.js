@@ -106,6 +106,18 @@ test("normalizarCatalogo descarta productos invalidos, duplicados, inactivos e i
   assert.equal(items[2].imagen, null);
 });
 
+test("normalizarCatalogo admite caracteristicas, marca y varias imagenes seguras", () => {
+  const [p] = normalizarCatalogo({ productos: [{
+    id: "x", nombre: "Perfume", marca: "Marca", precioCop: 300000, imagen: "/catalogo/p1.jpg",
+    imagenes: ["/catalogo/p2.webp", "javascript:alert(1)", "/catalogo/p1.jpg", "https://cdn.example.com/p3.jpg"],
+    caracteristicas: [{ nombre: "Tamaño", valor: "100 ml" }, "Original con factura", { nombre: "Vacía" }, 7],
+  }] });
+  assert.equal(p.marca, "Marca");
+  assert.deepEqual(p.imagenes, ["/catalogo/p1.jpg", "/catalogo/p2.webp", "https://cdn.example.com/p3.jpg"]);
+  assert.equal(p.imagen, "/catalogo/p1.jpg");
+  assert.deepEqual(p.caracteristicas, [{ nombre: "Tamaño", valor: "100 ml" }, { nombre: null, valor: "Original con factura" }]);
+});
+
 test("ruta de catalogo lee el archivo configurado y tolera su ausencia", async () => {
   const dir = mkdtempSync(join(tmpdir(), "catalogo-"));
   const ruta = join(dir, "catalogo.json");

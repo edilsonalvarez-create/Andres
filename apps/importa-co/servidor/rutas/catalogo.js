@@ -22,6 +22,29 @@ function imagenSegura(v) {
   }
 }
 
+const MAX_CARACTERISTICAS = 12;
+const MAX_IMAGENES = 6;
+
+function caracteristicas(v) {
+  if (!Array.isArray(v)) return [];
+  const r = [];
+  for (const c of v.slice(0, MAX_CARACTERISTICAS)) {
+    if (typeof c === "string") {
+      const valor = texto(c, 160);
+      if (valor) r.push({ nombre: null, valor });
+    } else if (c && typeof c === "object") {
+      const valor = texto(String(c.valor ?? ""), 160);
+      if (valor) r.push({ nombre: texto(c.nombre, 60), valor });
+    }
+  }
+  return r;
+}
+
+function imagenes(principal, extra) {
+  const todas = [principal, ...(Array.isArray(extra) ? extra : [])].map(imagenSegura).filter(Boolean);
+  return [...new Set(todas)].slice(0, MAX_IMAGENES);
+}
+
 export function normalizarCatalogo(crudo) {
   const lista = Array.isArray(crudo) ? crudo : Array.isArray(crudo?.productos) ? crudo.productos : [];
   const vistos = new Set();
@@ -36,13 +59,17 @@ export function normalizarCatalogo(crudo) {
     const disponibilidad = DISPONIBILIDAD.has(p.disponibilidad) ? p.disponibilidad : "stock";
     const dias = Number(p.diasEntrega);
     const unidades = Number(p.unidades);
+    const fotos = imagenes(p.imagen, p.imagenes);
     items.push({
       id,
       nombre,
+      marca: texto(p.marca, 60),
       descripcion: texto(p.descripcion, 600),
       categoria: texto(p.categoria, 60),
       precioCop: Math.round(precioCop),
-      imagen: imagenSegura(p.imagen),
+      imagen: fotos[0] ?? null,
+      imagenes: fotos,
+      caracteristicas: caracteristicas(p.caracteristicas),
       disponibilidad,
       diasEntrega: Number.isFinite(dias) && dias > 0 ? Math.round(dias) : null,
       unidades: Number.isFinite(unidades) && unidades >= 0 ? Math.floor(unidades) : null,

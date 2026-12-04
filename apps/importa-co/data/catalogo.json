@@ -1,5 +1,5 @@
 {
-  "nota": "Catálogo de productos disponibles. Reemplace estos productos de ejemplo por los suyos. disponibilidad: stock (lo tiene ya) o pedido_rapido (lo trae en diasEntrega días). imagen: URL https o /catalogo/archivo.jpg dentro de web/catalogo/.",
+  "nota": "Catálogo de productos disponibles. Reemplace estos productos de ejemplo por los suyos. disponibilidad: stock (lo tiene ya) o pedido_rapido (lo trae en diasEntrega días). imagen: foto principal (URL https o /catalogo/archivo.jpg dentro de web/catalogo/). imagenes: fotos adicionales (hasta 6 en total). caracteristicas: lista de {nombre, valor} o textos (hasta 12). marca: opcional.",
   "productos": [
     {
       "id": "ejemplo-jabon-facial",
@@ -7,10 +7,33 @@
       "descripcion": "Producto de ejemplo. Reemplácelo por un producto real de su inventario.",
       "categoria": "Cuidado personal",
       "precioCop": 65000,
-      "imagen": null,
+      "imagen": "/catalogo/ejemplo-jabon.svg",
       "disponibilidad": "stock",
       "unidades": 4,
-      "ejemplo": true
+      "ejemplo": true,
+      "marca": "Marca de ejemplo",
+      "caracteristicas": [
+        {
+          "nombre": "Contenido",
+          "valor": "236 ml"
+        },
+        {
+          "nombre": "Tipo de piel",
+          "valor": "Normal a seca"
+        },
+        {
+          "nombre": "Origen",
+          "valor": "Estados Unidos"
+        },
+        {
+          "nombre": "Estado",
+          "valor": "Nuevo, sellado"
+        },
+        {
+          "nombre": "Vencimiento",
+          "valor": "Ejemplo: 2028"
+        }
+      ]
     },
     {
       "id": "ejemplo-tenis",
@@ -18,10 +41,29 @@
       "descripcion": "Producto de ejemplo. Reemplácelo por un producto real de su inventario.",
       "categoria": "Calzado",
       "precioCop": 420000,
-      "imagen": null,
+      "imagen": "/catalogo/ejemplo-tenis.svg",
       "disponibilidad": "pedido_rapido",
       "diasEntrega": 7,
-      "ejemplo": true
+      "ejemplo": true,
+      "marca": "Marca de ejemplo",
+      "caracteristicas": [
+        {
+          "nombre": "Talla",
+          "valor": "42 (US 9)"
+        },
+        {
+          "nombre": "Color",
+          "valor": "Azul y blanco"
+        },
+        {
+          "nombre": "Uso",
+          "valor": "Running y entrenamiento"
+        },
+        {
+          "nombre": "Estado",
+          "valor": "Nuevo en caja"
+        }
+      ]
     }
   ]
 }

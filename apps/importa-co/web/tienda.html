@@ -27,16 +27,18 @@
   <div id="aviso-carrito" class="aviso-carrito" hidden></div>
 
   <section id="vista-inicio" class="seccion" aria-labelledby="h-inicio">
-    <div class="hero">
-      <h1 id="h-inicio" class="hero-titulo">¿Cuánto vale puesto en Colombia?</h1>
-      <p class="hero-texto">Pega el link y te decimos cuánto vale puesto en tu casa y cuándo llega. Todo incluido.</p>
+    <div class="hero hero-cotizador" id="cotizador">
+      <p class="hero-sello">Cotizador</p>
+      <h1 id="h-inicio" class="hero-titulo">Cotiza tu producto en segundos</h1>
+      <p class="hero-texto">Pega el link del producto y obtén el precio final en pesos al instante. Sin registro, sin esperas.</p>
       <form id="form-hero" class="hero-form" novalidate autocomplete="off">
         <label for="link-hero" class="solo-lector">Link del producto</label>
         <input id="link-hero" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="Pega aquí el link del producto">
-        <button type="submit" class="btn btn-grande">Ver precio</button>
+        <button type="submit" class="btn btn-grande">Cotizar</button>
       </form>
+      <p class="hero-tiendas" id="hero-tiendas">Compatible con Amazon, Walmart, Target, Best Buy, eBay, Nike, Apple y más tiendas de EE. UU.</p>
       <div id="rapido" class="rapido" aria-live="polite"></div>
-      <p class="hero-tiendas">Amazon, Walmart, Target, Nike, Sephora, Best Buy, eBay y más · <a href="#/cotizar">¿No tienes el link? Cotiza con una foto</a></p>
+      <p class="hero-foto"><a href="#/cotizar">¿No tienes el link? Cotiza con una foto</a></p>
     </div>
 
     <div class="bloque">

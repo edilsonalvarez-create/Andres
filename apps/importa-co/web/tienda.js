@@ -565,16 +565,86 @@ function pintarConfianza() {
   }
 }
 
-const rapido = { ticket: 0, producto: null, cot: null };
+const rapido = { ticket: 0, producto: null, cot: null, carga: null };
+const TIENDAS_DESTACADAS = ['Amazon', 'Walmart', 'Target', 'Best Buy', 'eBay', 'Nike', 'Apple'];
+const reducirMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function tituloCorto(t) {
   const limpio = String(t || '').replace(/\s+/g, ' ').trim();
   return limpio.length > 90 ? `${limpio.slice(0, 87).trimEnd()}…` : limpio;
 }
 
-function comprarRapido() {
+function sumarDiasHabiles(fecha, dias) {
+  const d = new Date(fecha);
+  let n = 0;
+  while (n < dias) {
+    d.setDate(d.getDate() + 1);
+    if (d.getDay() !== 0 && d.getDay() !== 6) n++;
+  }
+  return d;
+}
+
+function fechaEstimada(dias) {
+  if (!dias?.min || !dias?.max) return null;
+  const f = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'long' });
+  const hoy = new Date();
+  const a = f.format(sumarDiasHabiles(hoy, dias.min));
+  const b = f.format(sumarDiasHabiles(hoy, dias.max));
+  return a === b ? a : `${a} a ${b}`;
+}
+
+const usd = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+
+function modoCotizador(modo) {
+  $('#form-hero').hidden = modo === 'cargando' || modo === 'resultado';
+  $('#hero-tiendas').hidden = modo === 'cargando' || modo === 'resultado';
+}
+
+function detenerCarga() {
+  if (rapido.carga) clearInterval(rapido.carga);
+  rapido.carga = null;
+}
+
+function mostrarCarga(inicio = 0) {
+  detenerCarga();
+  const fases = [[0, 'Buscando producto…'], [35, 'Leyendo precio y peso…'], [65, 'Calculando envío e impuestos…'], [88, 'Casi listo…']];
+  const texto = h('p', { class: 'carga-texto' }, fases[0][1]);
+  const relleno = h('span', { class: 'carga-relleno' });
+  const pct = h('span', { class: 'carga-pct' }, '0%');
+  const barra = h('div', { class: 'carga-barra', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '0', 'aria-label': 'Progreso de la cotización' }, relleno);
+  pintarRapido(h('div', { class: 'cot-tarjeta cot-carga', 'data-estado': 'cargando' },
+    h('span', { class: 'carga-anillo', 'aria-hidden': 'true' }), texto, barra, pct));
+  let p = inicio;
+  const pintarPct = () => {
+    relleno.style.width = `${p}%`;
+    pct.textContent = `${Math.round(p)}%`;
+    barra.setAttribute('aria-valuenow', String(Math.round(p)));
+    texto.textContent = fases.filter(([desde]) => p >= desde).pop()[1];
+  };
+  rapido.carga = setInterval(() => {
+    p = Math.min(95, p + (95 - p) * 0.05 + 0.3);
+    pintarPct();
+  }, 120);
+  pintarPct();
+  return () => {
+    p = 100;
+    pintarPct();
+    detenerCarga();
+  };
+}
+
+function cotizarOtro() {
+  rapido.ticket++;
+  detenerCarga();
+  pintarRapido();
+  modoCotizador('inicio');
+  $('#link-hero').value = '';
+  $('#link-hero').focus();
+}
+
+function agregarRapido() {
   const { producto: p, cot } = rapido;
-  if (!p || !cot?.valido) return;
+  if (!p || !cot?.valido) return false;
   guardarCarrito(agregarItem(leerCarrito(), {
     tipo: 'cotizacion',
     id: est.codigo,
@@ -589,39 +659,99 @@ function comprarRapido() {
   }));
   est.codigo = codigoCotizacion();
   actualizarContador();
-  location.hash = '#/carrito';
-  anunciar('Producto agregado al carrito.');
+  return true;
 }
 
 function pintarRapido(...nodos) {
   poner($('#rapido'), ...nodos);
 }
 
-async function precioRapido(precioUsd) {
-  const mi = rapido.ticket;
+function avisoTienda() {
+  const wa = est.tienda.whatsapp;
+  modoCotizador('error');
+  pintarRapido(h('div', { class: 'cot-tarjeta cot-aviso', 'data-estado': 'tienda-no-soportada', role: 'alert' },
+    h('p', { class: 'cot-aviso-titulo' }, 'Todavía no cotizamos automáticamente desde esa tienda.'),
+    h('p', { class: 'cot-aviso-texto' }, 'Búscalo en una de estas tiendas, cotízalo con una foto o escríbenos y lo revisamos contigo.'),
+    h('ul', { class: 'cot-chips' }, TIENDAS_DESTACADAS.map((t) => h('li', null, t))),
+    h('div', { class: 'cot-acciones' },
+      h('a', { class: 'btn', href: '#/cotizar' }, 'Cotizar con foto'),
+      wa ? h('a', { class: 'btn btn-secundario', href: enlaceWhatsapp(wa, `Hola, quiero cotizar este producto: ${rapido.producto?.url ?? ''}`), target: '_blank', rel: 'noopener' }, 'Escribir por WhatsApp') : null)));
+}
+
+function pedirPrecio(texto) {
+  modoCotizador('error');
+  const input = h('input', { id: 'precio-rapido', type: 'number', inputmode: 'decimal', min: '0.01', step: '0.01', placeholder: 'Ej.: 89.99' });
+  const p = rapido.producto;
+  pintarRapido(h('form', { class: 'cot-tarjeta cot-precio', novalidate: true, 'data-estado': 'falta-precio', onsubmit: (e) => {
+    e.preventDefault();
+    const n = Number(input.value);
+    if (Number.isFinite(n) && n > 0) precioRapido(n);
+    else input.focus();
+  } },
+  p.titulo ? h('div', { class: 'cot-cab' }, imagenProducto(p.imagen, p.titulo, 'producto-img cot-img'), h('p', { class: 'cot-titulo' }, tituloCorto(p.titulo))) : null,
+  h('p', { class: 'cot-aviso-texto' }, texto),
+  h('label', { for: 'precio-rapido' }, '¿Cuánto cuesta en la tienda? (USD)'),
+  h('div', { class: 'fila-link' }, input, h('button', { type: 'submit', class: 'btn' }, 'Calcular'))));
+  input.focus();
+}
+
+async function precioRapido(precioUsd, inicio = 0) {
+  const mi = ++rapido.ticket;
   const p = rapido.producto;
   p.precioUsd = precioUsd;
-  pintarRapido(h('p', { class: 'rapido-estado' }, 'Calculando…'));
+  modoCotizador('cargando');
+  const fin = mostrarCarga(inicio);
   let cot = null;
   try {
     cot = await pedir(`/api/cotizar?${new URLSearchParams({ precioUsd: String(precioUsd), cantidad: '1', categoria: p.categoriaId })}`);
   } catch { cot = null; }
   if (mi !== rapido.ticket) return;
+  fin();
   if (!cot?.valido) {
-    pintarRapido(h('p', { class: 'aviso' }, 'No pudimos calcular este producto. ', h('a', { href: '#/cotizar' }, 'Cotízalo aquí'), ' o escríbenos.'));
+    modoCotizador('error');
+    pintarRapido(h('div', { class: 'cot-tarjeta cot-aviso', role: 'alert' },
+      h('p', { class: 'cot-aviso-titulo' }, 'No pudimos calcular este producto.'),
+      h('p', { class: 'cot-aviso-texto' }, cot?.motivo === 'trm_no_disponible' ? 'No tenemos la tasa de cambio de hoy. Inténtalo en unos minutos o escríbenos.' : 'Escríbenos y lo cotizamos contigo.'),
+      h('div', { class: 'cot-acciones' }, h('a', { class: 'btn', href: '#/cotizar' }, 'Cotizar manualmente'))));
     return;
   }
   rapido.cot = cot;
-  const dias = textoEntrega(cot.diasEntrega);
-  const d = cot.desglose;
-  pintarRapido(h('article', { class: 'rapido-tarjeta', 'data-campo': 'rapido' },
-    imagenProducto(p.imagen, p.titulo, 'producto-img rapido-img'),
-    h('div', { class: 'rapido-info' },
-      p.titulo ? h('p', { class: 'rapido-nombre' }, tituloCorto(p.titulo)) : null,
-      h('p', { class: 'rapido-precio' }, h('strong', { 'data-campo': 'precio-rapido' }, formatearCop(cot.precioUnitarioCop))),
-      h('p', { class: 'rapido-entrega' }, dias ? `Puesto en tu casa · Llega en ${dias}` : 'Puesto en tu casa, todo incluido'),
-      h('button', { type: 'button', class: 'btn btn-grande', 'data-accion': 'comprar-rapido', onclick: comprarRapido }, 'Comprar'),
-      d ? h('details', { class: 'rapido-incluye' }, h('summary', null, 'Qué incluye'), tablaDesglose(cot)) : null)));
+  const fecha = fechaEstimada(cot.diasEntrega);
+  const totalUsd = cot.trm ? cot.precioUnitarioCop / cot.trm : null;
+  const fila = (a, b, clase) => h('div', { class: `cot-fila${clase ? ` ${clase}` : ''}` }, h('span', null, a), h('span', null, b));
+  const listo = () => {
+    modoCotizador('resultado');
+    pintarRapido(h('article', { class: 'cot-tarjeta cot-resultado', 'data-campo': 'rapido' },
+      h('div', { class: 'cot-cab' },
+        imagenProducto(p.imagen, p.titulo, 'producto-img cot-img'),
+        h('div', { class: 'cot-cab-texto' },
+          h('p', { class: 'cot-titulo' }, tituloCorto(p.titulo) || 'Tu producto'),
+          h('p', { class: 'cot-meta' }, `Precio: ${usd(precioUsd)}`),
+          Number.isFinite(cot.pesoEstimadoLb) ? h('p', { class: 'cot-meta' }, `Peso estimado: ${cot.pesoEstimadoLb} lb`) : null,
+          fecha ? h('p', { class: 'cot-pastilla' }, `Fecha estimada: ${fecha}`) : null)),
+      h('div', { class: 'cot-filas' },
+        fila('Valor del producto', usd(precioUsd), 'cot-fila-fuerte'),
+        totalUsd ? fila('Envío, impuestos y servicio', usd(Math.max(0, totalUsd - precioUsd))) : null,
+        totalUsd ? fila('Total USD', usd(totalUsd), 'cot-fila-total') : null,
+        cot.trm ? fila('TRM actual', `${formatearCop(Math.round(cot.trm))} / USD`, 'cot-fila-suave') : null,
+        cot.exento ? fila('Impuestos de importación', 'Exento', 'cot-fila-suave') : null),
+      fecha ? h('div', { class: 'cot-fecha' }, h('span', null, 'Fecha estimada'), h('span', null, fecha)) : null,
+      h('div', { class: 'cot-final' },
+        h('p', { class: 'cot-final-etiqueta' }, 'Precio final en COP'),
+        h('p', { class: 'cot-final-valor', 'data-campo': 'precio-rapido' }, formatearCop(cot.precioUnitarioCop)),
+        h('p', { class: 'cot-final-nota' }, 'Incluye envío internacional, seguro, impuestos de importación y nuestro servicio.')),
+      h('div', { class: 'cot-botones' },
+        h('button', { type: 'button', class: 'cot-btn cot-btn-secundario', 'data-accion': 'agregar-rapido', onclick: () => {
+          if (agregarRapido()) avisoAgregado(tituloCorto(p.titulo) || 'El producto');
+        } }, 'Agregar al carrito'),
+        h('button', { type: 'button', class: 'cot-btn cot-btn-primario', 'data-accion': 'comprar-rapido', onclick: () => {
+          if (agregarRapido()) location.hash = '#/carrito';
+        } }, 'Continuar y comprar')),
+      h('button', { type: 'button', class: 'cot-otro', onclick: cotizarOtro }, 'Cotizar otro producto')));
+    $('#rapido').scrollIntoView({ block: 'nearest', behavior: reducirMovimiento() ? 'auto' : 'smooth' });
+  };
+  if (reducirMovimiento()) listo();
+  else setTimeout(() => { if (mi === rapido.ticket) listo(); }, 250);
 }
 
 async function cotizarRapido(texto) {
@@ -629,10 +759,14 @@ async function cotizarRapido(texto) {
   rapido.cot = null;
   const url = extraerUrl(texto);
   if (!url) {
-    pintarRapido(h('p', { class: 'aviso' }, 'Pega el link completo del producto (empieza por https://).'));
+    modoCotizador('error');
+    pintarRapido(h('div', { class: 'cot-tarjeta cot-aviso', role: 'alert' },
+      h('p', { class: 'cot-aviso-titulo' }, 'Ese no parece un link de producto.'),
+      h('p', { class: 'cot-aviso-texto' }, 'Copia la dirección completa del producto, por ejemplo https://www.amazon.com/...')));
     return;
   }
-  pintarRapido(h('p', { class: 'rapido-estado' }, 'Buscando el producto…'));
+  modoCotizador('cargando');
+  const fin = mostrarCarga();
   let p = null;
   let error = null;
   try { p = await pedir(`/api/cotizacion/producto?url=${encodeURIComponent(url)}`); } catch (e) { error = e; }
@@ -642,24 +776,20 @@ async function cotizarRapido(texto) {
     precioUsd: p?.precioUsd || null, categoriaId: idCategoria(p?.titulo || ''),
   };
   if (rapido.producto.precioUsd) {
-    await precioRapido(rapido.producto.precioUsd);
+    detenerCarga();
+    await precioRapido(rapido.producto.precioUsd, 55);
     return;
   }
-  const motivo = error ? (MENSAJES_LINK[error.codigo] ?? null) : (p?.motivo ? MENSAJES_LINK[p.motivo] : null);
-  const input = h('input', { id: 'precio-rapido', type: 'number', inputmode: 'decimal', min: '0.01', step: '0.01', placeholder: 'Ej.: 89.99' });
-  const form = h('form', { class: 'rapido-precio-form', novalidate: true, onsubmit: (e) => {
-    e.preventDefault();
-    const n = Number(input.value);
-    if (Number.isFinite(n) && n > 0) precioRapido(n);
-    else input.focus();
-  } },
-  h('label', { for: 'precio-rapido' }, '¿Cuánto cuesta en la tienda? (USD)'),
-  h('div', { class: 'fila-link' }, input, h('button', { type: 'submit', class: 'btn' }, 'Calcular')));
-  pintarRapido(
-    rapido.producto.titulo ? h('p', { class: 'rapido-nombre' }, tituloCorto(rapido.producto.titulo)) : null,
-    h('p', { class: 'nota' }, motivo && error ? 'No pudimos leer esa tienda. Escribe el precio que ves y te damos el valor puesto en Colombia.' : 'No vimos el precio. Escríbelo y te damos el valor puesto en Colombia.'),
-    form);
-  input.focus();
+  fin();
+  detenerCarga();
+  const motivo = error?.codigo ?? p?.motivo ?? null;
+  if (motivo === 'tienda_no_soportada') {
+    avisoTienda();
+    return;
+  }
+  pedirPrecio(rapido.producto.titulo
+    ? 'Encontramos el producto, pero la tienda no mostró el precio. Escríbelo y te damos el valor puesto en Colombia.'
+    : 'No pudimos leer esa página. Escribe el precio que ves en la tienda y te damos el valor puesto en Colombia.');
 }
 
 function enlazarHero() {

@@ -80,6 +80,11 @@ await caso("Cliente: link leído calcula precio en COP y Aceptar abre WhatsApp c
   const precio = limpiar(await page.locator('[data-campo="precio-cotizado"]').textContent());
   afirmar(REGEX_COP.test(precio), `precio con formato inválido: ${precio}`);
   afirmar(!/\b(null|undefined|NaN)\b/.test(await page.locator("#resultado").textContent()), "la cotización muestra null, undefined o NaN");
+  afirmar((await page.locator("#progreso li.hecho").count()) === 3, "el avance no marca los 3 pasos");
+  const totalResumen = limpiar(await page.locator('[data-campo="resumen-pedido"] tr.total td').textContent());
+  afirmar(totalResumen === precio, `el resumen no cuadra con el precio: ${totalResumen} vs ${precio}`);
+  afirmar((await page.locator(".faq details").count()) >= 5, "faltan las preguntas frecuentes");
+  afirmar(/días hábiles/.test(await page.locator("#faq-entrega").textContent()), "la FAQ no muestra el tiempo de entrega");
   await page.click('[data-accion="enviar-cotizacion"]');
   const abiertos = await page.evaluate(() => window.__abiertos);
   afirmar(abiertos.length === 1 && abiertos[0].startsWith("https://wa.me/573001234567?text="), `enlace inesperado: ${abiertos}`);

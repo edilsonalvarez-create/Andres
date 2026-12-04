@@ -130,10 +130,37 @@ async function enviarAlChat(texto) {
   window.open(enlaceWhatsapp(numero, texto), '_blank', 'noopener');
 }
 
+function actualizarProgreso(f, listo) {
+  const hechos = { producto: Boolean(f.nombre || est.foto || est.producto.url), precio: Boolean(f.precioUsd), cotizacion: listo };
+  let actualMarcado = false;
+  for (const li of document.querySelectorAll('#progreso li')) {
+    const hecho = hechos[li.dataset.paso];
+    const actual = !hecho && !actualMarcado;
+    if (actual) actualMarcado = true;
+    li.className = hecho ? 'hecho' : actual ? 'actual' : '';
+    if (actual) li.setAttribute('aria-current', 'step');
+    else li.removeAttribute('aria-current');
+  }
+}
+
+function resumenPedido(f, cot) {
+  const productoCop = Math.round(f.precioUsd * f.cantidad * est.trm.valor);
+  const resto = cot.totalCop - productoCop;
+  if (!(resto > 0)) return null;
+  return h('table', { class: 'desglose resumen-pedido', 'data-campo': 'resumen-pedido' },
+    h('caption', { class: 'solo-lector' }, 'Resumen del pedido'),
+    h('tbody', null,
+      h('tr', null, h('th', { scope: 'row' }, `Producto en EE. UU. (USD ${(f.precioUsd * f.cantidad).toFixed(2)})`), h('td', null, formatearCop(productoCop))),
+      h('tr', null, h('th', { scope: 'row' }, 'Envío, impuestos (EE. UU. y Colombia) y gestión'), h('td', null, formatearCop(resto))),
+      h('tr', { class: 'total' }, h('th', { scope: 'row' }, 'Total puesto en Colombia'), h('td', null, formatearCop(cot.totalCop)))));
+}
+
 function pintarResultado() {
   const cuerpo = $('#resultado-cuerpo');
   const f = leerFormulario();
   const hayAlgo = f.nombre || f.precioUsd || est.foto || est.producto.url;
+  const cotPrevia = f.precioUsd && est.trm?.valor ? cotizarActual() : null;
+  actualizarProgreso(f, Boolean(cotPrevia?.valido));
   if (!hayAlgo) {
     poner(cuerpo, h('p', { class: 'nota' }, 'Pega un link o sube una foto para empezar.'));
     return;
@@ -175,6 +202,7 @@ function pintarResultado() {
       h('span', { class: 'etiqueta' }, f.cantidad > 1 ? `Precio por unidad puesto en Colombia` : 'Precio puesto en Colombia'),
       h('strong', { 'data-campo': 'precio-cotizado' }, formatearCop(cot.precioUnitarioCop)),
       f.cantidad > 1 ? h('span', { class: 'total' }, `Total ${f.cantidad} unidades: `, h('strong', null, formatearCop(cot.totalCop))) : null),
+    resumenPedido(f, cot),
     h('ul', { class: 'incluye' },
       h('li', null, 'Incluye el producto, el envío a Colombia, los impuestos de importación y nuestra gestión.'),
       entrega ? h('li', null, `Entrega estimada: ${entrega}.`) : null,
@@ -283,9 +311,13 @@ function usarOferta(o) {
 function pintarPrecios() {
   const lista = $('#precios-usa');
   const { ofertas, elegida } = est.busqueda;
+  const menor = ofertas[0]?.precioUsd;
   poner(lista, ofertas.map((o, i) => h('li', { class: o.url === elegida ? 'oferta-usa elegida' : 'oferta-usa', 'data-oferta': String(i) },
     h('span', { class: 'oferta-tienda' }, o.tienda, i === 0 ? h('span', { class: 'etiqueta-mejor' }, 'Menor precio') : null),
-    h('strong', { class: 'oferta-precio' }, `USD ${o.precioUsd.toFixed(2)}`),
+    h('span', { class: 'oferta-precio' },
+      h('strong', null, `USD ${o.precioUsd.toFixed(2)}`),
+      i > 0 && o.precioUsd > menor ? h('small', { class: 'oferta-dif' }, `+USD ${(o.precioUsd - menor).toFixed(2)}`) : null),
+    o.titulo ? h('span', { class: 'oferta-titulo' }, o.titulo) : null,
     h('a', { href: urlSegura(o.url) ?? '#', target: '_blank', rel: 'noopener noreferrer' }, 'Ver en la tienda'),
     o.url === elegida
       ? h('span', { class: 'oferta-usada' }, 'En uso')
@@ -504,6 +536,16 @@ function enlazarPestanas() {
   if (location.hash === '#disponibles') activarPestana('tab-disponibles');
 }
 
+function pintarFaq() {
+  const c = est.valores?.cotizador;
+  const entrega = textoEntrega({ min: c?.diasEntregaMin, max: c?.diasEntregaMax });
+  if (entrega) $('#faq-entrega').textContent = `Estimamos ${entrega} desde que confirmas el pedido. Depende de la tienda y del envío; te lo confirmamos por chat.`;
+  const a = est.valores?.aduana;
+  if (a?.maxValorEnvioUsd && a?.maxUnidadesMismaClase && a?.maxPesoKg) {
+    $('#faq-limites').textContent = `Por courier se pueden traer hasta USD ${a.maxValorEnvioUsd.toLocaleString('es-CO')} por envío, ${a.maxPesoKg} kg y ${a.maxUnidadesMismaClase} unidades del mismo producto. Si tu pedido supera esos límites, lo revisamos contigo por chat.`;
+  }
+}
+
 async function iniciar() {
   enlazarPestanas();
   const [rParam, rTrm, rTienda, rCatalogo] = await Promise.allSettled([api.getParametros(), api.getTrm(), api.getTienda(), api.getCatalogo()]);
@@ -518,6 +560,7 @@ async function iniciar() {
     $('label[for="foto"]').textContent = 'O sube una foto o captura del producto y te lo cotizamos';
   }
   document.title = `${est.tienda.nombre} · Cotiza tu producto de EE. UU.`;
+  pintarFaq();
   poblarTipos();
 
   $('#btn-leer').addEventListener('click', leerLink);

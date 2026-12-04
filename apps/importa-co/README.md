@@ -76,6 +76,8 @@ Configuración:
 | `IMPORTA_CATALOGO` | Ruta alternativa del catálogo (opcional). |
 | `ANTHROPIC_API_KEY` | Activa la lectura de fotos con IA (Claude). Sin ella, el cliente escribe nombre y precio. Es un secreto: configúrela solo como variable de entorno (Vercel: Settings > Environment Variables), nunca en archivos del repositorio. |
 | `ANTHROPIC_MODEL` | Modelo para leer fotos (opcional, por defecto `claude-opus-5-5`). |
+| `ANTHROPIC_MODEL_BUSQUEDA` | Modelo para buscar precios (opcional; por defecto el mismo de las fotos). |
+| `BUSQUEDA_MAX_HORA_IP` / `BUSQUEDA_MAX_DIA` | Topes de búsquedas de precio por IP por hora (10) y por día (150). |
 | `FOTO_MAX_HORA_IP` / `FOTO_MAX_DIA` | Topes de fotos analizadas por IP por hora (20) y por día en total (300), para controlar el costo. |
 
 Parámetros en `config/parametros.default.json`, sección `cotizador`: margen, medio de pago, redondeo y días de entrega (los días son un supuesto no verificado; ajústelos a su casillero).
@@ -83,6 +85,8 @@ Parámetros en `config/parametros.default.json`, sección `cotizador`: margen, m
 Formato de `data/catalogo.json` (cada producto): `id`, `nombre`, `precioCop` (obligatorios), `descripcion`, `categoria`, `imagen` (URL https o `/catalogo/archivo.jpg` dentro de `web/catalogo/`), `disponibilidad` (`stock` o `pedido_rapido`), `unidades`, `diasEntrega`, `activo` (`false` lo oculta). Reemplace los dos productos de ejemplo.
 
 Lectura de fotos: el navegador reduce la imagen a máximo 1568 px en JPEG y la envía a `POST /api/cotizacion/foto`, que la analiza con salida JSON estricta (nombre, marca, precio USD visible, tienda, categoría, talla/color). Los datos se llenan solo en los campos vacíos y el cliente los revisa. El resultado se guarda en caché por contenido de la imagen (7 días), así la misma foto no se cobra dos veces; la imagen no se guarda. Solo acepta peticiones del mismo origen. Verificado en vivo: captura de Nike Air Force 1 leída en ~2,5 s (USD 115, calzado, $ 777.000).
+
+Búsqueda del menor precio: si la foto o el link no traen precio en dólares, `POST /api/cotizacion/buscar` convierte el nombre al nombre comercial en inglés y lo busca en la web solo dentro de las tiendas de EE. UU. de la lista (búsqueda web de Claude). Se descartan usados, reacondicionados, otras versiones y accesorios; queda la oferta más barata por tienda, y el cliente puede elegir otra. Resultado en caché 12 horas por nombre. Verificado en vivo el 4 de diciembre de 2026: "Consola Switch 2 Bunlde + Mario Kart World Negro Nintendo" (captura de Mercado Libre) encontró Walmart USD 499, GameStop y Best Buy USD 499,99 en ~15 s. Los precios vienen de los resultados de búsqueda y pueden diferir del precio final en la tienda; por eso la página indica que se confirman por chat.
 
 Tiendas verificadas en vivo el 3 de diciembre de 2026: Nike y Ulta (nombre, precio y foto), Amazon (nombre, precio y foto cuando el producto tiene precio visible). Walmart, Sephora y eBay bloquean la lectura automática desde servidores; en esos casos el cliente escribe nombre y precio o sube la foto. Solo se leen tiendas de la lista en `fuentes/cotizacion/producto.js`, por https.
 

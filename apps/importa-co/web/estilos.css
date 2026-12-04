@@ -181,3 +181,16 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--acento); }
 .cliente input, .cliente select { width: 100%; max-width: 100%; min-width: 0; }
 .cliente .fila-link input { width: auto; }
 .cliente .cotizador > * { min-width: 0; }
+.buscador-precios { gap: 8px; }
+.buscador-precios .btn { align-self: flex-start; }
+.buscador-precios[hidden] { display: none; }
+.precios-usa { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.precios-usa:empty { display: none; }
+.oferta-usa { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--borde); border-radius: 6px; }
+.oferta-usa.elegida { border-color: var(--pos); background: var(--pos-fondo); }
+.oferta-tienda { font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.etiqueta-mejor { font-size: 0.75rem; font-weight: 600; padding: 1px 6px; border-radius: 10px; background: var(--pos); color: #fff; }
+.oferta-precio { text-align: right; }
+.oferta-usa a { font-size: 0.875rem; overflow-wrap: anywhere; }
+.oferta-usada { justify-self: end; font-size: 0.875rem; color: var(--pos); font-weight: 600; }
+.btn-pequeno { min-height: 32px; padding: 2px 10px; font-size: 0.875rem; justify-self: end; }

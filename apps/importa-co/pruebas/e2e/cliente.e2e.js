@@ -173,6 +173,36 @@ await caso("Cliente: captura de tienda colombiana explica el precio en pesos y m
   await page.waitForFunction(() => /está a/.test(document.querySelector('[data-campo="referencia-cop"]').textContent));
 });
 
+await caso("Cliente: foto sin precio en dólares busca el menor precio en EE. UU. y cotiza", async (page) => {
+  let buscado = null;
+  await page.route("**/api/tienda", async (r) => {
+    const real = await (await r.fetch()).json();
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...real, leerFotos: true }) });
+  });
+  await page.route("**/api/cotizacion/foto", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ esProducto: true, nombre: "Consola Switch 2 Bunlde + Mario Kart World Negro Nintendo", marca: "Nintendo", precioUsd: null, precioCop: 2172513, otraMoneda: false, tienda: "Mercado Libre", categoria: "consola", detalles: "Color: Negro" }) }));
+  await page.route("**/api/cotizacion/buscar", (r) => {
+    buscado = r.request().postDataJSON();
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ nombreBusqueda: "Nintendo Switch 2 + Mario Kart World Bundle", consultado: "2026-12-04T12:00:00Z", ofertas: [
+      { tienda: "Walmart", titulo: "Nintendo Switch 2 + Mario Kart World Bundle", precioUsd: 499, url: "https://www.walmart.com/ip/x/1" },
+      { tienda: "Best Buy", titulo: "Switch 2 + Mario Kart World Bundle", precioUsd: 499.99, url: "https://www.bestbuy.com/product/j7" },
+    ] }) });
+  });
+  await abrir(page);
+  afirmar(await page.locator("#buscador-precios").isVisible(), "no muestra el buscador de precios");
+  await page.setInputFiles("#foto", { name: "meli.png", mimeType: "image/png", buffer: PNG });
+  await page.waitForSelector('[data-campo="precio-cotizado"]');
+  afirmar(buscado?.nombre === "Consola Switch 2 Bunlde + Mario Kart World Negro Nintendo", "no buscó con el nombre leído");
+  afirmar((await page.inputValue("#precio")) === "499", "no usó el menor precio");
+  afirmar((await page.locator(".oferta-usa").count()) === 2, "no lista las tiendas");
+  afirmar(/Walmart/.test(await page.locator(".oferta-usa.elegida").textContent()), "no marca la oferta en uso");
+  afirmar(/Menor precio: Walmart, USD 499.00/.test(await page.locator("#busqueda-estado").textContent()), "sin resumen de la búsqueda");
+  await page.click('.oferta-usa:not(.elegida) [data-accion="usar-oferta"]');
+  afirmar((await page.inputValue("#precio")) === "499.99", "no cambia a la otra tienda");
+  await page.click('[data-accion="enviar-cotizacion"]');
+  const texto = await page.evaluate(() => navigator.clipboard.readText().catch(() => window.__copiado ?? ""));
+  if (texto) afirmar(/Best Buy/.test(texto) && /bestbuy\.com/.test(texto), "el mensaje no incluye tienda y link");
+});
+
 await caso("Cliente: si el lector de fotos falla, pide nombre y precio", async (page) => {
   await page.route("**/api/tienda", async (r) => {
     const real = await (await r.fetch()).json();

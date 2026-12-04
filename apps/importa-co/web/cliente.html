@@ -43,6 +43,11 @@
           <div class="campo campo-ancho"><label for="nombre">Nombre del producto</label><input id="nombre" name="nombre" type="text" maxlength="300" placeholder="Ej.: Nike Air Max 90 talla 42"></div>
           <div class="campo"><label for="precio">Precio en EE. UU. (USD)</label><input id="precio" name="precio" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="Ej.: 89.99"></div>
           <div class="campo"><label for="cantidad">Cantidad</label><input id="cantidad" name="cantidad" type="number" inputmode="numeric" min="1" max="6" step="1" value="1"></div>
+          <div class="campo campo-ancho buscador-precios" id="buscador-precios" hidden>
+            <button type="button" id="btn-buscar-precio" class="btn btn-secundario">Buscar el menor precio en EE. UU.</button>
+            <p id="busqueda-estado" class="estado-link" role="status" aria-live="polite"></p>
+            <ul id="precios-usa" class="precios-usa" aria-label="Precios encontrados en tiendas de EE. UU."></ul>
+          </div>
           <div class="campo campo-ancho"><label for="tipo">Tipo de producto</label><select id="tipo" name="tipo"></select><small id="tipo-ayuda">Lo usamos para estimar el peso del envío.</small></div>
           <div class="campo campo-ancho"><label for="detalles">Talla, color u otros detalles (opcional)</label><input id="detalles" name="detalles" type="text" maxlength="200"></div>
         </div>

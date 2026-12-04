@@ -17,6 +17,7 @@ const est = {
   producto: { url: null, imagen: null, tienda: null },
   foto: null,
   referenciaCop: null,
+  busqueda: { ofertas: [], nombre: null, elegida: null, turno: 0 },
   fotoUrl: null,
   tipoManual: false,
   codigo: codigoCotizacion(),
@@ -91,6 +92,7 @@ function mensajeCotizacion(f, cot) {
   const lineas = [`Hola, quiero cotizar este producto (${est.codigo}):`];
   lineas.push(`Producto: ${f.nombre || 'ver foto'}`);
   if (f.detalles) lineas.push(`Detalles: ${f.detalles}`);
+  if (est.producto.tienda) lineas.push(`Tienda en EE. UU.: ${est.producto.tienda}`);
   if (est.producto.url) lineas.push(`Link: ${est.producto.url}`);
   lineas.push(`Cantidad: ${f.cantidad}`);
   if (f.precioUsd) lineas.push(`Precio en EE. UU.: USD ${f.precioUsd.toFixed(2)}`);
@@ -236,6 +238,7 @@ async function leerLink() {
   campo.value = url;
   if (btn.getAttribute('aria-disabled') === 'true') return;
   ultimoLeido = url;
+  reiniciarBusqueda();
   btn.setAttribute('aria-disabled', 'true');
   btn.textContent = 'Leyendo…';
   estado.textContent = 'Consultando la tienda…';
@@ -247,7 +250,10 @@ async function leerLink() {
     est.tipoManual = false;
     autoTipo();
     if (p.motivo) estado.textContent = MENSAJES_LINK[p.motivo] ?? MENSAJES_LINK.sin_datos;
-    else if (!p.precioUsd) estado.textContent = 'Encontramos el producto, pero no el precio. Escríbelo en dólares.';
+    else if (!p.precioUsd && est.tienda.leerFotos && p.titulo) {
+      estado.textContent = 'Encontramos el producto, pero no el precio. Lo buscamos en otras tiendas de EE. UU.';
+      buscarMejorPrecio();
+    } else if (!p.precioUsd) estado.textContent = 'Encontramos el producto, pero no el precio. Escríbelo en dólares.';
     else estado.textContent = 'Producto encontrado. Revisa los datos.';
   } catch (e) {
     est.producto = { url, imagen: null, tienda: null };
@@ -257,6 +263,85 @@ async function leerLink() {
     btn.textContent = 'Leer producto';
     pintarResultado();
   }
+}
+
+const MENSAJES_BUSQUEDA = {
+  limite_ip: 'Ya hiciste varias búsquedas en la última hora. Escribe el precio en dólares o pídenos la cotización por chat.',
+  limite_diario: 'Hoy ya no podemos hacer más búsquedas automáticas. Escribe el precio en dólares o pídenos la cotización por chat.',
+  ia_ocupada: 'El buscador está ocupado. Intenta de nuevo en un momento.',
+  sin_clave: 'La búsqueda automática de precios no está disponible.',
+};
+
+function usarOferta(o) {
+  $('#precio').value = String(o.precioUsd);
+  est.producto = { ...est.producto, url: o.url, tienda: o.tienda };
+  est.busqueda.elegida = o.url;
+  pintarPrecios();
+  pintarResultado();
+}
+
+function pintarPrecios() {
+  const lista = $('#precios-usa');
+  const { ofertas, elegida } = est.busqueda;
+  poner(lista, ofertas.map((o, i) => h('li', { class: o.url === elegida ? 'oferta-usa elegida' : 'oferta-usa', 'data-oferta': String(i) },
+    h('span', { class: 'oferta-tienda' }, o.tienda, i === 0 ? h('span', { class: 'etiqueta-mejor' }, 'Menor precio') : null),
+    h('strong', { class: 'oferta-precio' }, `USD ${o.precioUsd.toFixed(2)}`),
+    h('a', { href: urlSegura(o.url) ?? '#', target: '_blank', rel: 'noopener noreferrer' }, 'Ver en la tienda'),
+    o.url === elegida
+      ? h('span', { class: 'oferta-usada' }, 'En uso')
+      : h('button', { type: 'button', class: 'btn btn-pequeno', 'data-accion': 'usar-oferta', onclick: () => usarOferta(o) }, 'Usar este precio'))));
+}
+
+async function buscarMejorPrecio() {
+  const estado = $('#busqueda-estado');
+  const btn = $('#btn-buscar-precio');
+  const nombre = $('#nombre').value.trim();
+  if (nombre.length < 3) {
+    estado.textContent = 'Escribe primero el nombre del producto.';
+    $('#nombre').focus();
+    return;
+  }
+  if (btn.getAttribute('aria-disabled') === 'true') return;
+  const turno = ++est.busqueda.turno;
+  btn.setAttribute('aria-disabled', 'true');
+  btn.textContent = 'Buscando…';
+  estado.textContent = 'Buscando el producto en Amazon, Walmart, Target, Best Buy y otras tiendas de EE. UU. Puede tardar hasta 30 segundos.';
+  est.busqueda = { ...est.busqueda, ofertas: [], elegida: null };
+  pintarPrecios();
+  try {
+    const r = await api.buscarPrecio(nombre);
+    if (turno !== est.busqueda.turno) return;
+    if (r.motivo) {
+      estado.textContent = MENSAJES_BUSQUEDA[r.motivo] ?? 'No pudimos buscar el precio ahora. Escríbelo en dólares o pídenos la cotización por chat.';
+      return;
+    }
+    est.busqueda = { ...est.busqueda, ofertas: r.ofertas ?? [], nombre: r.nombreBusqueda ?? nombre };
+    if (!est.busqueda.ofertas.length) {
+      estado.textContent = 'No encontramos este producto con precio en tiendas de EE. UU. Escribe el precio en dólares o pídenos la cotización por chat.';
+      pintarPrecios();
+      return;
+    }
+    const mejor = est.busqueda.ofertas[0];
+    const tituloBusqueda = r.nombreBusqueda && r.nombreBusqueda !== nombre ? ` como "${r.nombreBusqueda}"` : '';
+    estado.textContent = `Lo buscamos${tituloBusqueda}. Menor precio: ${mejor.tienda}, USD ${mejor.precioUsd.toFixed(2)}. Precios tomados de las tiendas hoy; los confirmamos por chat antes de comprar.`;
+    usarOferta(mejor);
+  } catch (e) {
+    if (turno === est.busqueda.turno) estado.textContent = MENSAJES_BUSQUEDA[e.codigo] ?? 'No pudimos buscar el precio ahora. Escríbelo en dólares o pídenos la cotización por chat.';
+  } finally {
+    if (turno === est.busqueda.turno) {
+      btn.removeAttribute('aria-disabled');
+      btn.textContent = 'Buscar el menor precio en EE. UU.';
+    }
+  }
+}
+
+function reiniciarBusqueda() {
+  est.busqueda = { ofertas: [], nombre: null, elegida: null, turno: est.busqueda.turno + 1 };
+  $('#busqueda-estado').textContent = '';
+  const btn = $('#btn-buscar-precio');
+  btn.removeAttribute('aria-disabled');
+  btn.textContent = 'Buscar el menor precio en EE. UU.';
+  pintarPrecios();
 }
 
 function enfocarFaltante() {
@@ -334,7 +419,8 @@ async function analizarFoto(archivo) {
   } finally {
     if (est.foto === archivo) {
       pintarResultado();
-      enfocarFaltante();
+      if (!leerFormulario().precioUsd && $('#nombre').value.trim().length >= 3) buscarMejorPrecio();
+      else enfocarFaltante();
     }
   }
 }
@@ -345,6 +431,7 @@ function onFoto(e) {
   est.foto = null;
   est.fotoUrl = null;
   est.referenciaCop = null;
+  reiniciarBusqueda();
   if (archivo) {
     if (!archivo.type.startsWith('image/') || archivo.size > MAX_FOTO_BYTES) {
       anunciar('La foto debe ser una imagen de máximo 8 MB.');
@@ -426,6 +513,7 @@ async function iniciar() {
   if (rCatalogo.status === 'fulfilled') est.catalogo = rCatalogo.value.productos ?? [];
   $('#tienda-nombre').textContent = est.tienda.nombre;
   if (est.tienda.leerFotos) {
+    $('#buscador-precios').hidden = false;
     $('#foto-ayuda').textContent = 'Leemos la foto automáticamente con inteligencia artificial para llenar el nombre y el precio. No guardamos la imagen.';
     $('label[for="foto"]').textContent = 'O sube una foto o captura del producto y te lo cotizamos';
   }
@@ -437,6 +525,7 @@ async function iniciar() {
   $('#link').addEventListener('paste', leerAlPegar);
   $('#link').addEventListener('change', leerAlPegar);
   $('#foto').addEventListener('change', onFoto);
+  $('#btn-buscar-precio').addEventListener('click', buscarMejorPrecio);
   $('#nombre').addEventListener('input', () => { autoTipo(); pintarResultado(); });
   $('#tipo').addEventListener('change', () => { est.tipoManual = true; pintarResultado(); });
   for (const id of ['#precio', '#cantidad', '#detalles']) $(id).addEventListener('input', pintarResultado);

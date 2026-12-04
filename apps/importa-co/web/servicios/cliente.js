@@ -32,3 +32,4 @@ export const getProductoCotizacion = (url) => pedir(`/api/cotizacion/producto?ur
 export const getTienda = () => pedir('/api/tienda');
 export const getCatalogo = () => pedir('/api/catalogo');
 export const leerFoto = (imagen, tipo) => pedir('/api/cotizacion/foto', { timeoutMs: 60000, cuerpo: { imagen, tipo } });
+export const buscarPrecio = (nombre) => pedir('/api/cotizacion/buscar', { timeoutMs: 70000, cuerpo: { nombre } });

@@ -14,6 +14,7 @@ import { productoCotizacion } from "./rutas/cotizacion.js";
 import { catalogo } from "./rutas/catalogo.js";
 import { tienda } from "./rutas/tienda.js";
 import { productoFoto } from "./rutas/foto.js";
+import { buscarPrecioUsa } from "./rutas/buscar.js";
 
 const RUTAS_API = {
   "/api/ofertas": (app) => ofertas(app),
@@ -29,6 +30,7 @@ const RUTAS_API = {
 
 const RUTAS_POST = {
   "/api/cotizacion/foto": (app, cuerpo, info) => productoFoto(app, cuerpo, info),
+  "/api/cotizacion/buscar": (app, cuerpo, info) => buscarPrecioUsa(app, cuerpo, info),
 };
 
 const MAX_CUERPO = 5 * 1024 * 1024;

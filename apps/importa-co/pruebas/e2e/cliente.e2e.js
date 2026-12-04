@@ -220,6 +220,27 @@ await caso("Cliente: si el lector de fotos falla, pide nombre y precio", async (
   afirmar(await page.locator('[data-campo="falta-precio"]').isVisible(), "no indica que falta el precio");
 });
 
+await caso("Cliente: si Walmart bloquea la lectura, toma el nombre del link y busca el menor precio", async (page) => {
+  const URL_W = "https://www.walmart.com/ip/Verizon-iPhone-17-Pro-Max-256GB-Cosmic-Orange/1234567890";
+  await page.route("**/api/tienda", async (r) => {
+    const real = await (await r.fetch()).json();
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...real, leerFotos: true }) });
+  });
+  await page.route("**/api/cotizacion/producto?*", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ url: URL_W, titulo: null, precioUsd: null, imagen: null, tienda: "Walmart", motivo: "tienda_bloquea" }) }));
+  let pedido = null;
+  await page.route("**/api/cotizacion/buscar", (r) => {
+    pedido = JSON.parse(r.request().postData());
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ nombreBusqueda: "iPhone 17 Pro Max 256GB", ofertas: [{ tienda: "Walmart", titulo: "iPhone 17 Pro Max", precioUsd: 1199.99, url: "https://www.walmart.com/ip/x/1" }] }) });
+  });
+  await abrir(page);
+  await page.fill("#link", URL_W);
+  await page.click("#btn-leer");
+  await page.waitForSelector('[data-campo="precio-cotizado"]');
+  afirmar((await page.inputValue("#nombre")) === "Verizon iPhone 17 Pro Max 256GB Cosmic Orange", "no tomó el nombre del link");
+  afirmar(pedido?.nombre === "Verizon iPhone 17 Pro Max 256GB Cosmic Orange", "no buscó el precio con el nombre del link");
+  afirmar((await page.inputValue("#precio")) === "1199.99", "no puso el precio encontrado");
+});
+
 await caso("Cliente: tienda no soportada muestra mensaje claro", async (page) => {
   await abrir(page);
   await page.fill("#link", "https://tienda-desconocida.example/producto");

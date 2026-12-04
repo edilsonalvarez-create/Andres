@@ -2,7 +2,7 @@ import { h, vaciar, urlSegura } from './dom.js';
 import { resolverValores } from '/compartido/parametros/parametros.js';
 import { estimarPeso } from '/compartido/categorias/categorias.js';
 import { formatearCop, formatearTrm } from '/compartido/formato/formato.js';
-import { cotizarProducto, codigoCotizacion, enlaceWhatsapp, extraerUrl } from '/compartido/cotizacion/cotizacion.js';
+import { cotizarProducto, codigoCotizacion, enlaceWhatsapp, extraerUrl, nombreDesdeUrl } from '/compartido/cotizacion/cotizacion.js';
 import * as api from './servicios/cliente.js';
 import { crearTienda } from './tienda.js';
 
@@ -247,6 +247,25 @@ const MENSAJES_LINK = {
 
 let ultimoLeido = null;
 
+function rescatarDesdeLink(url, mensaje) {
+  const estado = $('#link-estado');
+  const nombre = $('#nombre').value.trim() || nombreDesdeUrl(url);
+  if (!nombre || $('#precio').value) {
+    estado.textContent = mensaje;
+    return;
+  }
+  $('#nombre').value = nombre;
+  est.tipoManual = false;
+  autoTipo();
+  if (est.tienda.leerFotos) {
+    estado.textContent = 'La tienda no nos dejó ver el precio, así que tomamos el nombre del link y buscamos el menor precio en tiendas de EE. UU.';
+    buscarMejorPrecio();
+  } else {
+    estado.textContent = 'La tienda no nos dejó ver el precio. Tomamos el nombre del link; escribe el precio en dólares que ves en la tienda.';
+    $('#precio').focus();
+  }
+}
+
 async function leerLink() {
   const campo = $('#link');
   const estado = $('#link-estado');
@@ -278,7 +297,8 @@ async function leerLink() {
     if (p.precioUsd) $('#precio').value = String(p.precioUsd);
     est.tipoManual = false;
     autoTipo();
-    if (p.motivo) estado.textContent = MENSAJES_LINK[p.motivo] ?? MENSAJES_LINK.sin_datos;
+    if (p.motivo === 'tienda_no_soportada' || p.motivo === 'url_invalida') estado.textContent = MENSAJES_LINK[p.motivo];
+    else if (p.motivo) rescatarDesdeLink(est.producto.url, MENSAJES_LINK[p.motivo] ?? MENSAJES_LINK.sin_datos);
     else if (!p.precioUsd && est.tienda.leerFotos && p.titulo) {
       estado.textContent = 'Encontramos el producto, pero no el precio. Lo buscamos en otras tiendas de EE. UU.';
       buscarMejorPrecio();
@@ -286,7 +306,8 @@ async function leerLink() {
     else estado.textContent = 'Producto encontrado. Revisa los datos.';
   } catch (e) {
     est.producto = { url, imagen: null, tienda: null };
-    estado.textContent = MENSAJES_LINK[e.codigo] ?? e.message;
+    if (e.codigo === 'tienda_no_soportada' || e.codigo === 'url_invalida') estado.textContent = MENSAJES_LINK[e.codigo];
+    else rescatarDesdeLink(url, MENSAJES_LINK[e.codigo] ?? e.message);
   } finally {
     btn.removeAttribute('aria-disabled');
     btn.textContent = 'Leer producto';

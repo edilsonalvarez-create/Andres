@@ -67,3 +67,22 @@ export function extraerUrl(texto) {
     return null;
   }
 }
+
+const SEGMENTOS_GENERICOS = /^(ip|dp|gp|p|product|products|site|shop|item|itm|en|us|en-us|s|t|-|a-\d+|[a-z0-9]{1,3})$/i;
+
+export function nombreDesdeUrl(url) {
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  const candidatos = u.pathname.split('/')
+    .map((s) => { try { return decodeURIComponent(s); } catch { return s; } })
+    .map((s) => s.replace(/\.(p|html?|aspx?)$/i, ''))
+    .filter((s) => s && !SEGMENTOS_GENERICOS.test(s) && /[a-z]/i.test(s) && /[-_+ ]/.test(s) && !/^[A-Z0-9]{8,}$/.test(s));
+  if (!candidatos.length) return null;
+  const mejor = candidatos.sort((a, b) => b.split(/[-_+ ]/).length - a.split(/[-_+ ]/).length)[0];
+  const nombre = mejor.replace(/[-_+]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return nombre.split(' ').length >= 2 && nombre.length >= 6 ? nombre.slice(0, 200) : null;
+}

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { resolverValores } from "../../compartido/parametros/parametros.js";
 import { calcularCosto } from "../../compartido/motor/costos.js";
-import { cotizarProducto, codigoCotizacion, enlaceWhatsapp, extraerUrl } from "../../compartido/cotizacion/cotizacion.js";
+import { cotizarProducto, codigoCotizacion, enlaceWhatsapp, extraerUrl, nombreDesdeUrl } from "../../compartido/cotizacion/cotizacion.js";
 import { extraerProducto, tiendaPermitida, nombreTienda, productoDeLink } from "../../fuentes/cotizacion/producto.js";
 import { normalizarCatalogo, catalogo } from "../../servidor/rutas/catalogo.js";
 import { whatsappValido, tienda } from "../../servidor/rutas/tienda.js";
@@ -168,4 +168,14 @@ test("ruta de cotizacion acepta texto compartido y links sin https", async () =>
   assert.equal(r.cuerpo.motivo, undefined);
   assert.equal(r.cuerpo.precioUsd, 130);
   assert.equal((await productoCotizacion(app, new URLSearchParams({ url: "sin link" }))).cuerpo.motivo, "url_invalida");
+});
+
+test("nombreDesdeUrl saca el nombre del producto del link de las tiendas", () => {
+  assert.equal(nombreDesdeUrl("https://www.walmart.com/ip/Verizon-iPhone-17-Pro-Max-256GB-Cosmic-Orange/123456789?classType=VARIANT"), "Verizon iPhone 17 Pro Max 256GB Cosmic Orange");
+  assert.equal(nombreDesdeUrl("https://www.amazon.com/CeraVe-Hydrating-Facial-Cleanser-Fragrance/dp/B01MSSDEPK"), "CeraVe Hydrating Facial Cleanser Fragrance");
+  assert.equal(nombreDesdeUrl("https://www.target.com/p/stanley-40oz-quencher-tumbler/-/A-87654321"), "stanley 40oz quencher tumbler");
+  assert.equal(nombreDesdeUrl("https://www.bestbuy.com/site/apple-airpods-pro-2/6447382.p?skuId=6447382"), "apple airpods pro 2");
+  assert.equal(nombreDesdeUrl("https://a.co/d/6x2Yh1Z"), null);
+  assert.equal(nombreDesdeUrl("https://www.amazon.com/dp/B01MSSDEPK"), null);
+  assert.equal(nombreDesdeUrl("no es url"), null);
 });

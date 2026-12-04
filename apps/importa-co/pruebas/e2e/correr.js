@@ -2,16 +2,27 @@ import { spawn } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { randomBytes } from "node:crypto";
+import { hashClave } from "../../servidor/auth.js";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const RAIZ = join(AQUI, "..", "..");
 const ARRANQUE_MS = 15000;
+const ADMIN = { usuario: "admin-e2e", clave: randomBytes(12).toString("base64url") };
+const VENDEDOR = { usuario: "ventas-e2e", clave: randomBytes(12).toString("base64url") };
+const ENV_PANEL = {
+  PANEL_SECRETO: randomBytes(32).toString("base64url"),
+  PANEL_USUARIOS: JSON.stringify([
+    { usuario: ADMIN.usuario, rol: "admin", clave: hashClave(ADMIN.clave) },
+    { usuario: VENDEDOR.usuario, rol: "vendedor", clave: hashClave(VENDEDOR.clave) },
+  ]),
+};
 
 function arrancarServidor() {
   return new Promise((resolve, reject) => {
     const hijo = spawn(process.execPath, ["servidor/index.js"], {
       cwd: RAIZ,
-      env: { ...process.env, IMPORTA_SIN_RED: "1", PORT: "0", VENDEDOR_WHATSAPP: "573001234567", TIENDA_NOMBRE: "Tienda de prueba" },
+      env: { ...process.env, ...ENV_PANEL, IMPORTA_SIN_RED: "1", PORT: "0", VENDEDOR_WHATSAPP: "573001234567", TIENDA_NOMBRE: "Tienda de prueba" },
       stdio: ["ignore", "pipe", "pipe"],
     });
     let buf = "";
@@ -37,7 +48,7 @@ function ejecutar(archivo, url) {
   return new Promise((resolve) => {
     const hijo = spawn(process.execPath, [join(AQUI, archivo)], {
       cwd: RAIZ,
-      env: { ...process.env, E2E_URL: url },
+      env: { ...process.env, E2E_URL: url, E2E_ADMIN: JSON.stringify(ADMIN), E2E_VENDEDOR: JSON.stringify(VENDEDOR) },
       stdio: "inherit",
     });
     hijo.on("exit", (c) => resolve(c ?? 1));

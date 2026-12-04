@@ -6,6 +6,13 @@ import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import http from "node:http";
 import { crearServidor } from "../../servidor/index.js";
+import { crearToken, hashClave } from "../../servidor/auth.js";
+
+const ENV_PANEL = {
+  PANEL_SECRETO: "s".repeat(40),
+  PANEL_USUARIOS: JSON.stringify([{ usuario: "admin", rol: "admin", clave: hashClave("clave-de-prueba-123") }]),
+};
+const ADMIN = { Cookie: `importa_panel=${crearToken({ usuario: "admin", rol: "admin" }, ENV_PANEL)}` };
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const dirs = [];
@@ -14,7 +21,7 @@ const servidores = [];
 async function levantar(opts) {
   const dirCache = mkdtempSync(join(tmpdir(), "importa-cache-"));
   dirs.push(dirCache);
-  const s = crearServidor({ dirCache, ...opts });
+  const s = crearServidor({ dirCache, ...opts, env: { ...ENV_PANEL, ...opts.env } });
   servidores.push(s);
   await new Promise((r) => s.listen(0, "127.0.0.1", r));
   return `http://127.0.0.1:${s.address().port}`;
@@ -33,8 +40,8 @@ function crudo(base, path, method = "GET", headers = {}) {
   });
 }
 
-async function json(base, path) {
-  const r = await crudo(base, path);
+async function json(base, path, headers = {}) {
+  const r = await crudo(base, path, "GET", headers);
   return { ...r, cuerpo: JSON.parse(r.texto) };
 }
 
@@ -57,13 +64,13 @@ test("GET / devuelve 200 html con cabeceras de seguridad", async () => {
 });
 
 test("/compartido/*.js se sirve como text/javascript", async () => {
-  const r = await crudo(base, "/compartido/motor/costos.js");
+  const r = await crudo(base, "/compartido/motor/costos.js", "GET", ADMIN);
   assert.equal(r.status, 200);
   assert.match(r.headers["content-type"], /^text\/javascript/);
 });
 
 test("/api/ofertas: todo ejemplo sin red", async () => {
-  const r = await json(base, "/api/ofertas");
+  const r = await json(base, "/api/admin/ofertas", ADMIN);
   assert.equal(r.status, 200);
   assert.match(r.headers["content-type"], /application\/json/);
   assert.equal(r.cuerpo.origen, "ejemplo");
@@ -82,13 +89,13 @@ test("/api/trm, /api/parametros", async () => {
   assert.equal(t.status, 200);
   assert.equal(t.cuerpo.origen, "ejemplo");
   assert.ok(t.cuerpo.valor > 0);
-  const p = await json(base, "/api/parametros");
+  const p = await json(base, "/api/admin/parametros", ADMIN);
   assert.equal(p.status, 200);
   assert.equal(p.cuerpo.cambio.spreadTarjetaPct.valor, 3);
 });
 
 test("/api/estado marca no configuradas sin filtrar secretos", async () => {
-  const r = await json(base, "/api/estado");
+  const r = await json(base, "/api/admin/estado", ADMIN);
   assert.equal(r.status, 200);
   assert.equal(r.cuerpo.sinRed, true);
   const ebay = r.cuerpo.fuentes.find((f) => f.id === "ebay");
@@ -99,12 +106,12 @@ test("/api/estado marca no configuradas sin filtrar secretos", async () => {
 
 test("/api/referencia valida q", async () => {
   for (const q of ["", "a", "x".repeat(101), "%00%00"]) {
-    const r = await json(base, `/api/referencia?q=${q}`);
+    const r = await json(base, `/api/admin/referencia?q=${q}`, ADMIN);
     assert.equal(r.status, 400, q);
     assert.equal(r.cuerpo.error.codigo, "q_invalido");
   }
-  assert.equal((await json(base, "/api/referencia")).status, 400);
-  const ok = await json(base, "/api/referencia?q=sony%20wh-1000xm5");
+  assert.equal((await json(base, "/api/admin/referencia", ADMIN)).status, 400);
+  const ok = await json(base, "/api/admin/referencia?q=sony%20wh-1000xm5", ADMIN);
   assert.equal(ok.status, 200);
   assert.ok(["ejemplo", "ninguno"].includes(ok.cuerpo.origen));
 });
@@ -157,7 +164,7 @@ test("fetch falso con RSS real produce origen real solo en esa fuente", async ()
     throw new Error("red caída");
   };
   const b = await levantar({ env: {}, fetch: fetchFalso });
-  const r = await json(b, "/api/ofertas");
+  const r = await json(b, "/api/admin/ofertas", ADMIN);
   assert.equal(r.status, 200);
   assert.equal(r.cuerpo.origen, "real");
   assert.ok(r.cuerpo.ofertas.every((o) => o.origen === "real"));
@@ -212,7 +219,7 @@ test("50 GET concurrentes a /api/ofertas -> maximo 1 fetch por fuente", async ()
     throw new Error("caido");
   };
   const b = await levantar({ env: {}, fetch: fetchContado });
-  const rs = await Promise.all(Array.from({ length: 50 }, () => json(b, "/api/ofertas")));
+  const rs = await Promise.all(Array.from({ length: 50 }, () => json(b, "/api/admin/ofertas", ADMIN)));
   assert.ok(rs.every((r) => r.status === 200));
   assert.ok(llamadas.size > 0);
   for (const [host, n] of llamadas) assert.ok(n <= 1, `${host}: ${n}`);
@@ -243,7 +250,7 @@ test("estatico: symlink hacia fuera y dotfiles -> 404", async () => {
 test("referencia: precioCop null del adaptador -> motivo sin_resultados", async () => {
   const fetchVacio = async () => new Response(JSON.stringify({ results: [] }), { status: 200 });
   const b = await levantar({ env: {}, fetch: fetchVacio });
-  const r = await json(b, "/api/referencia?q=producto%20inexistente%20zzz");
+  const r = await json(b, "/api/admin/referencia?q=producto%20inexistente%20zzz", ADMIN);
   assert.equal(r.status, 200);
   assert.equal(r.cuerpo.precioCop, null);
   assert.notEqual(r.cuerpo.motivo, undefined);

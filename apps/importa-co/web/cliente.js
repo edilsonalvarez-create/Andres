@@ -1,17 +1,18 @@
 import { h, vaciar, urlSegura } from './dom.js';
-import { resolverValores } from '/compartido/parametros/parametros.js';
-import { estimarPeso } from '/compartido/categorias/categorias.js';
+import { categoriaDe } from '/compartido/categorias/categorias.js';
 import { formatearCop, formatearTrm } from '/compartido/formato/formato.js';
-import { cotizarProducto, codigoCotizacion, enlaceWhatsapp, extraerUrl, nombreDesdeUrl } from '/compartido/cotizacion/cotizacion.js';
+import { codigoCotizacion, enlaceWhatsapp, extraerUrl, nombreDesdeUrl } from '/compartido/cotizacion/cotizacion.js';
 import * as api from './servicios/cliente.js';
 import { crearTienda } from './tienda.js';
+import { crearCarrito } from './carrito.js';
 
 const MAX_FOTO_BYTES = 8 * 1024 * 1024;
 const LADO_MAX_FOTO = 1568;
 const $ = (s) => document.querySelector(s);
 
 const est = {
-  valores: null,
+  condiciones: { categorias: [], entrega: null, limites: null },
+  cot: null,
   trm: null,
   tienda: { nombre: 'importa-co', whatsapp: null, leerFotos: false },
   catalogo: [],
@@ -50,7 +51,7 @@ function imagenProducto(src, nombre, clase = 'producto-img') {
 }
 
 function categorias() {
-  return est.valores?.categorias?.tabla ?? [];
+  return est.condiciones.categorias;
 }
 
 function poblarTipos() {
@@ -68,8 +69,8 @@ function autoTipo() {
   if (est.tipoManual) return;
   const nombre = $('#nombre').value.trim();
   if (!nombre) return;
-  const r = estimarPeso(nombre, categorias());
-  if (r.categoriaId) $('#tipo').value = r.categoriaId;
+  const cat = categoriaDe(nombre, categorias());
+  if (cat) $('#tipo').value = cat.id;
 }
 
 function leerFormulario() {
@@ -99,7 +100,7 @@ function mensajeCotizacion(f, cot) {
   if (f.precioUsd) lineas.push(`Precio en EE. UU.: USD ${f.precioUsd.toFixed(2)}`);
   if (cot?.valido) {
     lineas.push(`Precio puesto en Colombia: ${formatearCop(cot.precioUnitarioCop)} c/u, total ${formatearCop(cot.totalCop)}`);
-    lineas.push(`TRM usada: ${formatearTrm(est.trm?.valor).texto}`);
+    lineas.push(`TRM usada: ${formatearTrm(cot.trm?.valor).texto}`);
     lineas.push('Acepto la cotización.');
   } else {
     lineas.push('¿Me puedes dar el precio puesto en Colombia?');
@@ -145,7 +146,7 @@ function actualizarProgreso(f, listo) {
 }
 
 function resumenPedido(f, cot) {
-  const productoCop = Math.round(f.precioUsd * f.cantidad * est.trm.valor);
+  const productoCop = Math.round(f.precioUsd * f.cantidad * cot.trm.valor);
   const resto = cot.totalCop - productoCop;
   if (!(resto > 0)) return null;
   return h('table', { class: 'desglose resumen-pedido', 'data-campo': 'resumen-pedido' },
@@ -160,7 +161,7 @@ function pintarResultado() {
   const cuerpo = $('#resultado-cuerpo');
   const f = leerFormulario();
   const hayAlgo = f.nombre || f.precioUsd || est.foto || est.producto.url;
-  const cotPrevia = f.precioUsd && est.trm?.valor ? cotizarActual() : null;
+  const cotPrevia = cotizacionVigente(f);
   actualizarProgreso(f, Boolean(cotPrevia?.valido));
   if (!hayAlgo) {
     poner(cuerpo, h('p', { class: 'nota' }, 'Pega un link o sube una foto para empezar.'));
@@ -174,10 +175,6 @@ function pintarResultado() {
       est.producto.tienda ? h('p', { class: 'meta' }, est.producto.tienda) : null,
       f.detalles ? h('p', { class: 'meta' }, f.detalles) : null));
 
-  if (!est.trm?.valor) {
-    poner(cuerpo, cabecera, h('p', { class: 'aviso' }, 'No pudimos obtener la tasa de cambio de hoy. Envíanos el producto y te cotizamos por chat.'), botonEnviar(f, null));
-    return;
-  }
   const comparacion = est.referenciaCop
     ? h('p', { class: 'nota', 'data-campo': 'referencia-cop' }, `En ${est.referenciaCop.tienda} (Colombia) lo venden a ${formatearCop(est.referenciaCop.valor)}.`)
     : null;
@@ -189,15 +186,23 @@ function pintarResultado() {
       botonEnviar(f, null));
     return;
   }
-  const cot = cotizarProducto({ precioUsd: f.precioUsd, cantidad: f.cantidad, pesoLbUnidad: f.categoria?.pesoLb ?? 3, trm: est.trm.valor }, est.valores);
+  const cot = cotizacionVigente(f);
+  if (!cot) {
+    poner(cuerpo, cabecera, h('p', { class: 'nota', role: 'status' }, 'Calculando tu precio en pesos…'), comparacion);
+    programarCotizacion(f);
+    return;
+  }
   if (!cot.valido) {
-    poner(cuerpo, cabecera, h('p', { class: 'aviso' }, 'No pudimos calcular este producto automáticamente. Envíalo y te cotizamos por chat.'), botonEnviar(f, null));
+    const texto = cot.motivo === 'trm_no_disponible'
+      ? 'No pudimos obtener la tasa de cambio de hoy. Envíanos el producto y te cotizamos por chat.'
+      : 'No pudimos calcular este producto automáticamente. Envíalo y te cotizamos por chat.';
+    poner(cuerpo, cabecera, h('p', { class: 'aviso' }, texto), botonEnviar(f, null));
     return;
   }
   const entrega = textoEntrega(cot.diasEntrega);
   const avisos = [];
-  if (est.trm.origen === 'ejemplo') avisos.push('Tasa de cambio de referencia: el valor exacto se confirma por chat.');
-  if (cot.advertencias.some((a) => ['valor_max', 'unidades_max', 'peso_max'].includes(a.codigo))) avisos.push('Este pedido supera los límites de envío por courier; lo revisamos contigo por chat.');
+  if (cot.trm.origen === 'ejemplo') avisos.push('Tasa de cambio de referencia: el valor exacto se confirma por chat.');
+  if (cot.superaLimites) avisos.push('Este pedido supera los límites de envío por courier; lo revisamos contigo por chat.');
   poner(cuerpo, cabecera,
     h('div', { class: 'precio-final' },
       h('span', { class: 'etiqueta' }, f.cantidad > 1 ? `Precio por unidad puesto en Colombia` : 'Precio puesto en Colombia'),
@@ -207,33 +212,73 @@ function pintarResultado() {
     h('ul', { class: 'incluye' },
       h('li', null, 'Incluye el producto, el envío a Colombia, los impuestos de importación y nuestra gestión.'),
       entrega ? h('li', null, `Entrega estimada: ${entrega}.`) : null,
-      h('li', null, `Calculado con la TRM de hoy: ${formatearTrm(est.trm.valor).texto}.`)),
+      h('li', null, `Calculado con la TRM de hoy: ${formatearTrm(cot.trm.valor).texto}.`)),
     est.referenciaCop
       ? h('p', { class: 'ahorro', 'data-campo': 'referencia-cop' }, est.referenciaCop.valor > cot.precioUnitarioCop
         ? `Ahorras ${formatearCop(est.referenciaCop.valor - cot.precioUnitarioCop)} frente a ${est.referenciaCop.tienda} (${formatearCop(est.referenciaCop.valor)}).`
         : `En ${est.referenciaCop.tienda} (Colombia) está a ${formatearCop(est.referenciaCop.valor)}.`)
       : null,
     avisos.length ? h('ul', { class: 'avisos' }, avisos.map((a) => h('li', null, a))) : null,
-    h('p', { class: 'nota' }, `Cotización ${est.codigo}. Peso estimado ${Math.round((f.categoria?.pesoLb ?? 3) * f.cantidad * 10) / 10} lb; si el producto pesa más, te avisamos antes de comprarlo.`),
+    h('p', { class: 'nota' }, `Cotización ${est.codigo}. Peso estimado ${cot.pesoEstimadoLb} lb; si el producto pesa más, te avisamos antes de comprarlo.`),
     botonEnviar(f, cot));
+}
+
+function agregarCotizacionAlCarrito(f, cot) {
+  const ok = carrito.agregar({
+    tipo: 'cotizacion',
+    codigo: est.codigo,
+    nombre: [f.nombre || 'Producto de EE. UU.', f.detalles].filter(Boolean).join(' · '),
+    url: est.producto.url,
+    tienda: est.producto.tienda,
+    imagen: est.producto.imagen,
+    precioUsd: f.precioUsd,
+    precioUnitarioCop: cot.precioUnitarioCop,
+    cantidad: f.cantidad,
+  });
+  if (ok) avisarCarrito(f.nombre || 'Tu producto');
 }
 
 function botonEnviar(f, cot) {
   const etiqueta = cot?.valido ? 'Aceptar y enviar por WhatsApp' : 'Pedir cotización por WhatsApp';
   const sinNumero = !est.tienda.whatsapp;
   return h('div', { class: 'acciones' },
+    cot?.valido && f.nombre ? h('button', {
+      type: 'button', class: 'btn btn-grande', 'data-accion': 'agregar-cotizacion',
+      onclick: () => agregarCotizacionAlCarrito(leerFormulario(), cotizacionVigente() ?? cot),
+    }, 'Agregar al carrito') : null,
     h('button', {
-      type: 'button', class: 'btn btn-grande', 'data-accion': 'enviar-cotizacion',
-      onclick: () => enviarAlChat(mensajeCotizacion(leerFormulario(), cot?.valido ? cotizarActual() : null)),
+      type: 'button', class: cot?.valido && f.nombre ? 'btn btn-grande btn-secundario' : 'btn btn-grande', 'data-accion': 'enviar-cotizacion',
+      onclick: () => enviarAlChat(mensajeCotizacion(leerFormulario(), cot?.valido ? cotizacionVigente() : null)),
     }, sinNumero ? 'Copiar cotización' : etiqueta),
     est.foto && !navigator.canShare?.({ files: [est.foto] }) && !sinNumero ? h('p', { class: 'nota' }, 'Al abrir el chat, adjunta la foto del producto.') : null,
     sinNumero ? h('p', { class: 'nota' }, 'El vendedor aún no configuró su WhatsApp; copia la cotización y envíasela.') : null);
 }
 
-function cotizarActual() {
-  const f = leerFormulario();
-  if (!f.precioUsd || !est.trm?.valor) return null;
-  return cotizarProducto({ precioUsd: f.precioUsd, cantidad: f.cantidad, pesoLbUnidad: f.categoria?.pesoLb ?? 3, trm: est.trm.valor }, est.valores);
+function claveCotizacion(f) {
+  return f.precioUsd ? `${f.precioUsd}|${f.cantidad}|${f.categoria?.id ?? 'otros'}` : null;
+}
+
+function cotizacionVigente(f = leerFormulario()) {
+  const clave = claveCotizacion(f);
+  return clave && est.cot?.clave === clave ? est.cot.datos : null;
+}
+
+let temporizadorCot = null;
+
+function programarCotizacion(f) {
+  const clave = claveCotizacion(f);
+  clearTimeout(temporizadorCot);
+  temporizadorCot = setTimeout(async () => {
+    let datos;
+    try {
+      datos = await api.calcularPrecio({ precioUsd: f.precioUsd, cantidad: f.cantidad, categoriaId: f.categoria?.id ?? null });
+    } catch {
+      datos = { valido: false, motivo: 'error' };
+    }
+    if (claveCotizacion(leerFormulario()) !== clave) return;
+    est.cot = { clave, datos };
+    pintarResultado();
+  }, 200);
 }
 
 const MENSAJES_LINK = {
@@ -511,13 +556,38 @@ function onFoto(e) {
 }
 
 function pintarFaq() {
-  const c = est.valores?.cotizador;
-  const entrega = textoEntrega({ min: c?.diasEntregaMin, max: c?.diasEntregaMax });
+  const entrega = textoEntrega(est.condiciones.entrega);
   if (entrega) $('#faq-entrega').textContent = `Estimamos ${entrega} desde que confirmas el pedido. Depende de la tienda y del envío; te lo confirmamos por chat.`;
-  const a = est.valores?.aduana;
+  const a = est.condiciones.limites;
   if (a?.maxValorEnvioUsd && a?.maxUnidadesMismaClase && a?.maxPesoKg) {
     $('#faq-limites').textContent = `Por courier se pueden traer hasta USD ${a.maxValorEnvioUsd.toLocaleString('es-CO')} por envío, ${a.maxPesoKg} kg y ${a.maxUnidadesMismaClase} unidades del mismo producto. Si tu pedido supera esos límites, lo revisamos contigo por chat.`;
   }
+}
+
+let tienda = null;
+let temporizadorAviso = null;
+
+const carrito = crearCarrito({
+  alCambiar: () => {
+    pintarContadorCarrito();
+    tienda?.carritoCambiado();
+  },
+});
+
+function pintarContadorCarrito() {
+  const n = carrito.unidades();
+  const el = $('#carrito-cantidad');
+  el.textContent = String(n);
+  el.setAttribute('aria-label', `${n} producto${n === 1 ? '' : 's'}`);
+  el.classList.toggle('carrito-con-items', n > 0);
+}
+
+function avisarCarrito(nombre) {
+  const aviso = $('#aviso-carrito');
+  poner(aviso, h('span', { class: 'aviso-carrito-texto' }, h('strong', null, 'Agregado a tu carrito'), h('span', { class: 'aviso-carrito-nombre' }, nombre)), h('a', { href: '#/carrito', class: 'btn btn-pequeno' }, 'Ver carrito'));
+  aviso.hidden = false;
+  clearTimeout(temporizadorAviso);
+  temporizadorAviso = setTimeout(() => { aviso.hidden = true; }, 6000);
 }
 
 let pendiente = null;
@@ -571,8 +641,8 @@ function irACotizar(opciones = {}) {
 }
 
 async function iniciar() {
-  const [rParam, rTrm, rTienda, rCatalogo] = await Promise.allSettled([api.getParametros(), api.getTrm(), api.getTienda(), api.getCatalogo()]);
-  if (rParam.status === 'fulfilled') est.valores = resolverValores(rParam.value);
+  const [rParam, rTrm, rTienda, rCatalogo] = await Promise.allSettled([api.getCondiciones(), api.getTrm(), api.getTienda(), api.getCatalogo()]);
+  if (rParam.status === 'fulfilled') est.condiciones = { ...est.condiciones, ...rParam.value };
   if (rTrm.status === 'fulfilled') est.trm = rTrm.value;
   if (rTienda.status === 'fulfilled') est.tienda = rTienda.value;
   if (rCatalogo.status === 'fulfilled') est.catalogo = rCatalogo.value.productos ?? [];
@@ -595,7 +665,10 @@ async function iniciar() {
   $('#tipo').addEventListener('change', () => { est.tipoManual = true; pintarResultado(); });
   for (const id of ['#precio', '#cantidad', '#detalles']) $(id).addEventListener('input', pintarResultado);
   pintarResultado();
-  crearTienda({ est, imagenProducto, enviarAlChat, mostrarCotizar, irACotizar }).iniciar();
+  pintarContadorCarrito();
+  window.addEventListener('hashchange', () => { $('#aviso-carrito').hidden = true; });
+  tienda = crearTienda({ est, imagenProducto, enviarAlChat, mostrarCotizar, irACotizar, carrito, avisarCarrito });
+  tienda.iniciar();
 }
 
 iniciar();

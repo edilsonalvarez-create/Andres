@@ -26,8 +26,16 @@ const pct = (s) => Number(limpiar(s).replace("%", "").replace(",", ".").replace(
 let browser;
 const resultados = [];
 
-async function nuevaPagina(fn, { sinConsola = true } = {}) {
+const ADMIN = JSON.parse(process.env.E2E_ADMIN ?? "{}");
+const VENDEDOR = JSON.parse(process.env.E2E_VENDEDOR ?? "{}");
+const PANEL = BASE + "/admin";
+
+async function nuevaPagina(fn, { sinConsola = true, sesion = ADMIN } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  if (sesion) {
+    const r = await ctx.request.post(BASE + "/api/admin/ingresar", { data: { usuario: sesion.usuario, clave: sesion.clave }, headers: { Origin: BASE } });
+    if (!r.ok()) throw new Error(`No se pudo iniciar sesión en el panel (${r.status()})`);
+  }
   const page = await ctx.newPage();
   page.setDefaultTimeout(8000);
   const errores = [];
@@ -60,7 +68,7 @@ async function caso(nombre, fn, opts) {
 function afirmar(cond, msg) { if (!cond) throw new Error(msg); }
 
 async function cargar(page) {
-  await page.goto(BASE + "/");
+  await page.goto(PANEL);
   await page.waitForSelector("[data-oferta-id]");
   await esperarCola(page);
 }
@@ -82,10 +90,37 @@ async function primerMargen(page) {
 
 browser = await chromium.launch();
 
+await caso("Panel: sin sesión pide ingreso; con credenciales malas avisa y con las correctas abre el panel", async (page) => {
+  await page.goto(PANEL);
+  await page.waitForSelector("#form-ingreso");
+  afirmar(!(await page.locator("#ranking").count()), "muestra el panel sin sesión");
+  const interna = await page.request.get(BASE + "/api/admin/parametros");
+  afirmar(interna.status() === 401, `API interna sin sesión respondió ${interna.status()}`);
+  await page.fill("#usuario", ADMIN.usuario);
+  await page.fill("#clave", "clave-incorrecta-xyz");
+  await page.click("#btn-ingresar");
+  await page.waitForFunction(() => /incorrectos/.test(document.querySelector("#ingreso-estado").textContent));
+  await page.fill("#clave", ADMIN.clave);
+  await page.click("#btn-ingresar");
+  await page.waitForSelector("[data-oferta-id]");
+  afirmar(/Administrador/.test(await page.locator("#sesion-usuario").textContent()), "no muestra el usuario y el rol");
+  await page.click("#btn-salir");
+  await page.waitForSelector("#form-ingreso");
+  const tras = await page.request.get(BASE + "/api/admin/sesion");
+  afirmar(tras.status() === 401, "la sesión sigue activa después de salir");
+}, { sesion: null, sinConsola: false });
+
+await caso("Panel: el rol vendedor ve márgenes pero no el estado de las fuentes", async (page) => {
+  await cargar(page);
+  afirmar(await page.locator('[data-oferta-id] [data-campo="margenPct"]').count() > 0, "no ve márgenes");
+  afirmar(!(await page.locator("#fuentes-caja").isVisible()), "ve el estado de las fuentes");
+  afirmar(/Vendedor/.test(await page.locator("#sesion-usuario").textContent()), "no muestra el rol");
+}, { sesion: VENDEDOR });
+
 await caso("CA1: GET / devuelve 200", async (page) => {
   const r = await page.request.get(BASE + "/");
   afirmar(r.status() === 200, `estado ${r.status()}`);
-  const r2 = await page.goto(BASE + "/");
+  const r2 = await page.goto(PANEL);
   afirmar(r2.status() === 200, `navegación ${r2.status()}`);
 });
 
@@ -100,8 +135,8 @@ await caso("CA2: insignia 'Datos de ejemplo' y tarjetas data-origen=ejemplo", as
 });
 
 await caso("CA2: /api/* abortado muestra error controlado sin NaN", async (page) => {
-  await page.route("**/api/**", (r) => r.abort());
-  await page.goto(BASE + "/");
+  await page.route(/\/api\/(?!admin\/sesion)/, (r) => r.abort());
+  await page.goto(PANEL);
   await page.waitForSelector(".error-bloque");
   const txt = await page.locator("body").innerText();
   afirmar(!/NaN|undefined/.test(txt), "aparece NaN/undefined");
@@ -192,7 +227,7 @@ await caso("CA8: TRM con fuente y fecha, y valores COP con formato", async (page
 
 await caso("B4: oferta sin referencia muestra 'Sin referencia' y 'Precio mínimo' y queda al final", async (page) => {
   let atendidas = 0;
-  await page.route("**/api/referencia**", async (r) => {
+  await page.route("**/api/admin/referencia**", async (r) => {
     if (atendidas++ === 0) {
       const q = new URL(r.request().url()).searchParams.get("q");
       return r.fulfill({ json: { q, precioCop: null, n: 0, muestras: [], origen: "ninguno" } });
@@ -212,8 +247,8 @@ await caso("B4: oferta sin referencia muestra 'Sin referencia' y 'Precio mínimo
 
 await caso("Referencia manual: cambia el margen y persiste tras recargar", async (page) => {
   let objetivo = null;
-  await page.route("**/api/referencia**", (r) => r.fulfill({ json: { q: "x", precioCop: null, n: 0, muestras: [], origen: "ninguno", motivo: "sin_resultados" } }));
-  await page.goto(BASE + "/");
+  await page.route("**/api/admin/referencia**", (r) => r.fulfill({ json: { q: "x", precioCop: null, n: 0, muestras: [], origen: "ninguno", motivo: "sin_resultados" } }));
+  await page.goto(PANEL);
   await page.waitForSelector("[data-oferta-id]");
   await esperarCola(page);
   const tarjeta = page.locator("[data-oferta-id]").first();

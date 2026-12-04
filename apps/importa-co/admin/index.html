@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Panel · Márgenes de importación</title>
+<link rel="stylesheet" href="/estilos.css">
+<meta name="robots" content="noindex, nofollow">
+<script type="module" src="/admin/app.js"></script>
+</head>
+<body>
+<a class="salto" href="#ranking">Saltar al ranking</a>
+<header class="cabecera">
+  <div class="cabecera-fila">
+    <h1>importa-co</h1>
+    <div id="insignia-global" hidden></div>
+    <div class="sesion-panel">
+      <span id="sesion-usuario" class="sesion-usuario"></span>
+      <a class="enlace-cliente" href="/" target="_blank" rel="noopener">Ver tienda</a>
+      <button type="button" id="btn-salir" class="btn btn-pequeno btn-secundario">Cerrar sesión</button>
+    </div>
+  </div>
+  <p class="subtitulo">Ofertas de EE. UU. ordenadas por margen de reventa en Colombia</p>
+  <div class="cabecera-datos">
+    <div id="trm" class="trm" aria-label="Tasa representativa del mercado"><span class="etiqueta">TRM</span> <span class="trm-valor">Cargando…</span></div>
+    <div class="fuentes-caja" id="fuentes-caja">
+      <span class="etiqueta">Fuentes</span>
+      <ul id="fuentes" class="fuentes" aria-label="Estado de las fuentes"></ul>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section aria-labelledby="h-ranking" class="seccion">
+    <h2 id="h-ranking">Ranking de oportunidades</h2>
+    <div class="filtros" role="search">
+      <div class="campo"><label for="busqueda">Buscar</label><input id="busqueda" type="search" placeholder="Título o tienda" autocomplete="off"></div>
+      <div class="campo"><label for="filtro-fuente">Fuente</label><select id="filtro-fuente"><option value="">Todas las fuentes</option></select></div>
+      <div class="campo"><label for="canal">Canal de venta</label><select id="canal"></select></div>
+      <div class="campo campo-check"><input id="mostrar-negativos" type="checkbox"><label for="mostrar-negativos">Mostrar negativos</label></div>
+    </div>
+    <div id="oportunidades" class="oportunidades"></div>
+    <p id="resumen" class="resumen"></p>
+    <div id="ranking" class="ranking" tabindex="-1"></div>
+  </section>
+
+  <section aria-labelledby="h-supuestos" class="seccion">
+    <details class="panel" open>
+      <summary id="h-supuestos">Supuestos</summary>
+      <div id="panel-supuestos"></div>
+    </details>
+  </section>
+
+  <section id="calculadora" aria-labelledby="h-calc" class="seccion">
+    <details class="panel" open>
+      <summary id="h-calc">Calculadora manual</summary>
+      <div id="calculadora-cuerpo"></div>
+    </details>
+  </section>
+</main>
+
+<footer class="pie">
+  <p>Estimación. Verifique tarifas con su casillero y normativa con la DIAN. No se modela el IVA descontable de la importación para responsables de IVA.</p>
+</footer>
+<div id="anuncio" class="solo-lector" aria-live="polite" role="status"></div>
+</body>
+</html>

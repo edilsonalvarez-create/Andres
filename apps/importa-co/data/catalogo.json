@@ -63,7 +63,8 @@
           "nombre": "Estado",
           "valor": "Nuevo en caja"
         }
-      ]
+      ],
+      "precioAnteriorCop": 520000
     },
     {
       "id": "ejemplo-perfume",
@@ -115,7 +116,8 @@
       ],
       "disponibilidad": "pedido_rapido",
       "diasEntrega": 8,
-      "ejemplo": true
+      "ejemplo": true,
+      "precioAnteriorCop": 1050000
     },
     {
       "id": "ejemplo-reloj",
@@ -167,7 +169,8 @@
       ],
       "disponibilidad": "stock",
       "unidades": 5,
-      "ejemplo": true
+      "ejemplo": true,
+      "precioAnteriorCop": 185000
     }
   ]
 }

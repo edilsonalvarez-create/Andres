@@ -20,7 +20,7 @@ Requiere Node 22.9 o superior. No tiene dependencias de npm: no hay paso de inst
 npm start
 ```
 
-Sirve la aplicación en http://localhost:3000 (página de clientes: http://localhost:3000/cotizar).
+Sirve la tienda pública en http://localhost:3000 y el panel de administración en http://localhost:3000/admin (requiere usuario; ver "Panel de administración"). La dirección antigua `/cotizar` redirige a la tienda.
 
 Configuración local: copie `ejemplo.env` como `.env` en esta carpeta y complete `ANTHROPIC_API_KEY`, `VENDEDOR_WHATSAPP` y `TIENDA_NOMBRE`. `npm start` lo lee automáticamente; `.env` no se sube a GitHub.
 
@@ -47,7 +47,9 @@ Variables de entorno (se leen solo en el servidor):
 
 Las claves nunca aparecen en logs ni en `/api/estado`, que solo informa "configurada" o "no configurada".
 
-Endpoints principales: `/api/ofertas`, `/api/trm`, `/api/referencia?q=<texto>`, `/api/parametros` y `/api/estado`.
+Endpoints públicos (tienda): `/api/tienda`, `/api/catalogo`, `/api/trm`, `/api/cotizacion/condiciones`, `/api/cotizacion/producto`, `POST /api/cotizacion/calcular`, `POST /api/cotizacion/foto` y `POST /api/cotizacion/buscar`. Ninguno devuelve costos, márgenes, comisiones ni proveedores: el precio cotizado se calcula en el servidor y solo se envía el precio final.
+
+Endpoints internos (requieren sesión del panel): `/api/admin/ofertas`, `/api/admin/referencia?q=<texto>`, `/api/admin/imagen`, `/api/admin/parametros`, `/api/admin/estado` y `/api/admin/sesion`. Sin sesión responden 401; sin el permiso del rol, 403.
 
 ## 3. Fuentes de datos
 
@@ -60,7 +62,46 @@ Endpoints principales: `/api/ofertas`, `/api/trm`, `/api/referencia?q=<texto>`, 
 | TRM (datos.gov.co) | TRM | No (`DATOS_GOV_APP_TOKEN` opcional) | Fuente de la tasa de cambio |
 | MercadoLibre Colombia | Precio de referencia | `MELI_CLIENT_ID` y `MELI_CLIENT_SECRET` (o `MELI_ACCESS_TOKEN`) | Ver nota |
 
-## Página de clientes (`/cotizar`)
+## Panel de administración (`/admin`)
+
+El panel (ranking de oportunidades, márgenes, supuestos de costos, calculadora y estado de fuentes) vive en `/admin` y está protegido en el servidor, no solo en pantalla:
+
+- Sin sesión, `/admin` muestra solo el formulario de ingreso. Los archivos del panel (`/admin/*`) y los módulos de cálculo de costos (`/compartido/motor`, `/compartido/parametros`, `/compartido/cotizacion/precio.js`) responden 404.
+- La sesión es una cookie `HttpOnly`, `SameSite=Strict` y `Secure` (fuera de localhost), firmada con HMAC-SHA256 y vigente 8 horas. En cada petición se verifica que el usuario siga existiendo con el mismo rol: al quitar un usuario o cambiar su rol, su sesión deja de servir.
+- Las contraseñas se guardan solo como hash scrypt. Tras 8 intentos fallidos por IP o por usuario, el ingreso se bloquea 15 minutos. El límite vive en la memoria de cada instancia del servidor.
+- Ingreso y salida exigen la cabecera `Origin` del propio sitio.
+
+Roles y permisos:
+
+| Rol | Ranking, márgenes, supuestos y calculadora | Estado de fuentes y variables de entorno |
+|---|---|---|
+| `admin` | Sí | Sí |
+| `vendedor` | Sí | No |
+
+Configuración (variables de entorno; en Vercel: Settings > Environment Variables):
+
+| Variable | Uso |
+|---|---|
+| `PANEL_SECRETO` | Clave para firmar las sesiones, mínimo 32 caracteres aleatorios. Cambiarla cierra todas las sesiones. |
+| `PANEL_USUARIOS` | Lista JSON de usuarios: `[{"usuario":"admin","rol":"admin","clave":"scrypt$..."}]`. |
+
+Si falta alguna de las dos, el panel queda cerrado: nadie puede ingresar.
+
+Para crear un usuario, escriba la contraseña (mínimo 12 caracteres) en la entrada estándar. El comando imprime la entrada JSON con el hash; si la contraseña llega vacía, genera una aleatoria y la muestra una sola vez:
+
+```bash
+node scripts/usuario-panel.js ventas vendedor
+```
+
+Los ajustes del panel (supuestos, referencias manuales, pesos) se siguen guardando en el navegador de quien los edita, igual que antes.
+
+## Tienda pública (`/`)
+
+La raíz muestra la tienda: buscador, categorías, ofertas con precio anterior y porcentaje de descuento, productos con foto y características, carrito y cotizador de cualquier producto de EE. UU. El carrito admite productos del catálogo y productos cotizados; se guarda en el navegador del comprador y el pedido se envía por WhatsApp. Los precios de los productos del catálogo se toman del catálogo vigente al mostrar el carrito, no del navegador.
+
+Para marcar una oferta en `data/catalogo.json`, agregue `precioAnteriorCop` mayor que `precioCop`. Los campos internos que se agreguen al catálogo (por ejemplo costos o proveedores) no se publican: la API solo envía los campos de la lista blanca.
+
+## Cotizador de la tienda (`/#/cotizar`)
 
 Página pública separada del panel del vendedor; no muestra márgenes ni supuestos.
 
@@ -163,8 +204,10 @@ config/        parametros.default.json: supuestos con valor, fuente y confianza.
 data/ejemplo/  Datos de ejemplo para el modo sin red.
 data/cache/    Caché en disco (se crea sola; ignorada por git).
 fuentes/       Adaptadores de ofertas, TRM y referencia; registro.js con caché, respaldo y marca de ejemplo.
-servidor/      Servidor HTTP, rutas /api/* y archivos estáticos.
-web/           Interfaz en JavaScript sin dependencias.
+servidor/      Servidor HTTP, rutas /api/*, sesiones del panel (auth.js) y archivos estáticos.
+web/           Tienda pública (raíz /).
+admin/         Panel de administración (/admin), servido solo con sesión.
+scripts/       Utilidades, como crear usuarios del panel.
 pruebas/       unit/, e2e/ y fixtures/.
 docs/          Documentación técnica.
 ```

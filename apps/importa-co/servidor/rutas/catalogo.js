@@ -60,6 +60,7 @@ export function normalizarCatalogo(crudo) {
     const dias = Number(p.diasEntrega);
     const unidades = Number(p.unidades);
     const fotos = imagenes(p.imagen, p.imagenes);
+    const anterior = Number(p.precioAnteriorCop);
     items.push({
       id,
       nombre,
@@ -67,6 +68,7 @@ export function normalizarCatalogo(crudo) {
       descripcion: texto(p.descripcion, 600),
       categoria: texto(p.categoria, 60),
       precioCop: Math.round(precioCop),
+      precioAnteriorCop: Number.isFinite(anterior) && anterior > precioCop ? Math.round(anterior) : null,
       imagen: fotos[0] ?? null,
       imagenes: fotos,
       caracteristicas: caracteristicas(p.caracteristicas),

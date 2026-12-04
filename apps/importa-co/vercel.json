@@ -4,7 +4,7 @@
   "outputDirectory": "vercel-public",
   "functions": {
     "api/index.js": {
-      "includeFiles": "{web/**,compartido/**,config/**,data/ejemplo/**,data/catalogo.json,fuentes/**}",
+      "includeFiles": "{web/**,admin/**,compartido/**,config/**,data/ejemplo/**,data/catalogo.json,fuentes/**}",
       "maxDuration": 60
     }
   },

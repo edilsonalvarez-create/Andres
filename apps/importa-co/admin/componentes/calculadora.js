@@ -1,4 +1,4 @@
-import { h, vaciar } from '../dom.js';
+import { h, vaciar } from '/dom.js';
 import { calcularCosto } from '/compartido/motor/costos.js';
 import { formatearCop, formatearPct } from '/compartido/formato/formato.js';
 import { tablaDesglose, listaAdvertencias } from './ranking.js';

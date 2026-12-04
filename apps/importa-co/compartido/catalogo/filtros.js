@@ -11,6 +11,11 @@ export function slug(v) {
   return s || (t ? `c-${[...t].map((c) => c.codePointAt(0).toString(36)).join('')}`.slice(0, 60) : '');
 }
 
+export function descuentoPct(p) {
+  const a = p?.precioAnteriorCop;
+  return Number.isFinite(a) && a > p.precioCop ? Math.round((1 - p.precioCop / a) * 100) : 0;
+}
+
 export function agotado(p) {
   return p.disponibilidad === 'stock' && p.unidades === 0;
 }
@@ -49,6 +54,7 @@ export function leerFiltros(params) {
     min,
     max,
     orden: ORDENES.includes(orden) ? orden : 'relevancia',
+    ofertas: g('of') === '1',
   };
 }
 
@@ -59,6 +65,7 @@ export function filtrosAParams(f) {
   if (f.disponibilidad) p.set('disp', f.disponibilidad);
   if (f.min !== null && f.min !== undefined) p.set('min', String(f.min));
   if (f.max !== null && f.max !== undefined) p.set('max', String(f.max));
+  if (f.ofertas) p.set('of', '1');
   if (f.orden && f.orden !== 'relevancia') p.set('orden', f.orden);
   return p.toString();
 }
@@ -84,6 +91,7 @@ export function filtrarCatalogo(items, filtros) {
   const porFacetas = (r, sin) => r.filter(({ p }) =>
     (sin === 'categoria' || !f.categoria || slug(p.categoria) === f.categoria)
     && (sin === 'disponibilidad' || !f.disponibilidad || (p.disponibilidad === f.disponibilidad && !agotado(p)))
+    && (!f.ofertas || descuentoPct(p) > 0)
     && (f.min === null || p.precioCop >= f.min)
     && (f.max === null || p.precioCop <= f.max));
   const resultado = porFacetas(base);
@@ -125,6 +133,7 @@ export function leerRuta(hash) {
   if (crudo === 'disponibles') return { vista: 'buscar', params: new URLSearchParams() };
   if (crudo === 'cotizar') return { vista: 'cotizar', params: new URLSearchParams() };
   if (crudo === '') return { vista: 'inicio' };
+  if (crudo === '/carrito') return { vista: 'carrito' };
   if (!crudo.startsWith('/')) return { vista: null };
   const [ruta, qs = ''] = crudo.slice(1).split('?');
   const [seccion, id] = ruta.split('/');

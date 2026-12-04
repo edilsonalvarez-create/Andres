@@ -1,6 +1,6 @@
-import * as api from './servicios/cliente.js';
+import * as api from './servicios/api.js';
 import * as almacen from './almacen/local.js';
-import { h, vaciar } from './dom.js';
+import { h, vaciar } from '/dom.js';
 import { aplicarAjustes, resolverValores } from '/compartido/parametros/parametros.js';
 import { calcularCosto } from '/compartido/motor/costos.js';
 import { rankear } from '/compartido/motor/ranking.js';
@@ -359,12 +359,31 @@ async function iniciarImagenes() {
   await Promise.all([trabajador(), trabajador(), trabajador()]);
 }
 
+const ROLES = { admin: 'Administrador', vendedor: 'Vendedor' };
+
+async function prepararSesion() {
+  const sesion = await api.getSesion();
+  $('#sesion-usuario').textContent = `${sesion.usuario} · ${ROLES[sesion.rol] ?? sesion.rol}`;
+  $('#btn-salir').addEventListener('click', async () => {
+    try { await api.salir(); } finally { location.replace('/admin'); }
+  });
+  if (!sesion.permisos.includes('sistema')) $('#fuentes-caja').hidden = true;
+  return sesion;
+}
+
 async function iniciar() {
+  let sesion;
+  try {
+    sesion = await prepararSesion();
+  } catch {
+    return;
+  }
+  const verSistema = sesion.permisos.includes('sistema');
   const cuerpo = $('#ranking');
   cuerpo.setAttribute('aria-busy', 'true');
   cuerpo.append(h('p', { class: 'cargando', role: 'status' }, 'Cargando ofertas…'));
   const [rParam, rTrm, rOfertas, rEstado] = await Promise.allSettled([
-    api.getParametros(), api.getTrm(), api.getOfertas(), api.getEstado(),
+    api.getParametros(), api.getTrm(), api.getOfertas(), verSistema ? api.getEstado() : Promise.resolve(null),
   ]);
   cuerpo.removeAttribute('aria-busy');
   vaciar(cuerpo);
@@ -386,7 +405,7 @@ async function iniciar() {
   }
 
   pintarTrm($('#trm'), est.trm, rTrm.status === 'rejected' ? rTrm.reason.message : null);
-  pintarFuentes($('#fuentes'), est.estado, rEstado.status === 'rejected' ? rEstado.reason.message : null);
+  if (verSistema) pintarFuentes($('#fuentes'), est.estado, rEstado.status === 'rejected' ? rEstado.reason.message : null);
   pintarSupuestos($('#panel-supuestos'), est.config, est.valores, onCambioSupuesto, onRestablecer);
   poblarFiltros();
   enlazarControles();
@@ -406,6 +425,7 @@ async function iniciar() {
   pintar();
   iniciarImagenes();
   await iniciarCola();
+  if (!verSistema) return;
   try {
     est.estado = await api.getEstado();
     pintarFuentes($('#fuentes'), est.estado, null);

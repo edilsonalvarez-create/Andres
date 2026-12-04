@@ -1,4 +1,4 @@
-import { h, vaciar, formatearFecha, urlSegura } from '../dom.js';
+import { h, vaciar, formatearFecha, urlSegura } from '/dom.js';
 import { formatearCop, formatearUsd, formatearPct } from '/compartido/formato/formato.js';
 import { clasificarMargen } from '/compartido/motor/ranking.js';
 

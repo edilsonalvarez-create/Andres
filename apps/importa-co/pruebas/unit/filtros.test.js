@@ -37,7 +37,7 @@ test("filtra por categoría, disponibilidad y rango; facetas ignoran su propio f
 
 test("leerFiltros valida valores y filtrosAParams es su inverso", () => {
   const f = leerFiltros(new URLSearchParams("q=tenis&cat=calzado&disp=xxx&min=500&max=100&orden=raro"));
-  assert.deepEqual(f, { q: "tenis", categoria: "calzado", disponibilidad: null, min: 100, max: 500, orden: "relevancia" });
+  assert.deepEqual(f, { q: "tenis", categoria: "calzado", disponibilidad: null, min: 100, max: 500, orden: "relevancia", ofertas: false });
   assert.deepEqual(leerFiltros(new URLSearchParams(filtrosAParams(f))), f);
   assert.equal(leerFiltros(new URLSearchParams("min=-3&max=abc")).min, null);
 });
@@ -60,4 +60,15 @@ test("leerRuta interpreta las rutas de la tienda y las heredadas", async () => {
   assert.equal(leerRuta("#contenido").vista, null);
   assert.ok(slug("日本").length > 2);
   assert.notEqual(slug("日本"), slug("中国"));
+});
+
+test("ofertas: descuento calculado, filtro of=1 y ruta del carrito", async () => {
+  const { descuentoPct, leerRuta } = await import("../../compartido/catalogo/filtros.js");
+  const items = [{ ...P[0], precioAnteriorCop: 400000 }, P[1], { ...P[3], precioAnteriorCop: 300000 }];
+  assert.equal(descuentoPct(items[0]), 20);
+  assert.equal(descuentoPct(items[1]), 0);
+  assert.equal(descuentoPct(items[2]), 0);
+  assert.deepEqual(filtrarCatalogo(items, leerFiltros(new URLSearchParams("of=1"))).productos.map((p) => p.id), ["a"]);
+  assert.equal(filtrosAParams({ ...leerFiltros({}), ofertas: true }), "of=1");
+  assert.equal(leerRuta("#/carrito").vista, "carrito");
 });

@@ -1,4 +1,4 @@
-import { h, vaciar } from '../dom.js';
+import { h, vaciar } from '/dom.js';
 
 const GRUPOS = {
   cambio: 'Cambio de divisas',

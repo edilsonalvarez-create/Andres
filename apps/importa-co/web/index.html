@@ -4,60 +4,218 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>importa-co · Márgenes de importación</title>
+<title>Tienda</title>
+<meta name="description" content="Productos de Estados Unidos con precio final en pesos: envío e impuestos incluidos. Entrega inmediata, pedido rápido o cotiza cualquier producto.">
 <link rel="stylesheet" href="/estilos.css">
-<script type="module" src="/app.js"></script>
+<script type="module" src="/cliente.js"></script>
 </head>
-<body>
-<a class="salto" href="#ranking">Saltar al ranking</a>
-<header class="cabecera">
-  <div class="cabecera-fila">
-    <h1>importa-co</h1>
-    <div id="insignia-global" hidden></div>
-    <a class="enlace-cliente" href="/cotizar" target="_blank" rel="noopener">Ver página de clientes</a>
+<body class="cliente">
+<a class="salto" href="#contenido">Saltar al contenido</a>
+<header class="barra-tienda">
+  <div class="barra-fila">
+    <a href="#/" class="marca-tienda" id="tienda-nombre">importa-co</a>
+    <form id="form-buscar" class="busqueda-principal" role="search" autocomplete="off">
+      <label for="q" class="solo-lector">Buscar productos o pegar un link de EE. UU.</label>
+      <input id="q" name="q" type="search" enterkeyhint="search" placeholder="Busca un producto o pega el link de una tienda de EE. UU." maxlength="2000">
+      <button type="submit" class="btn-buscar">Buscar</button>
+    </form>
+    <a id="btn-chat-cabecera" class="chat-cabecera" href="#/cotizar">Cotizar</a>
+    <a id="btn-carrito" class="carrito-cabecera" href="#/carrito" data-nav="carrito"><span class="carrito-texto">Carrito</span> <span id="carrito-cantidad" class="carrito-cantidad" aria-label="0 productos">0</span></a>
   </div>
-  <p class="subtitulo">Ofertas de EE. UU. ordenadas por margen de reventa en Colombia</p>
-  <div class="cabecera-datos">
-    <div id="trm" class="trm" aria-label="Tasa representativa del mercado"><span class="etiqueta">TRM</span> <span class="trm-valor">Cargando…</span></div>
-    <div class="fuentes-caja">
-      <span class="etiqueta">Fuentes</span>
-      <ul id="fuentes" class="fuentes" aria-label="Estado de las fuentes"></ul>
-    </div>
-  </div>
+  <nav class="nav-categorias" aria-label="Categorías">
+    <ul id="nav-categorias">
+      <li><a href="#/" data-nav="inicio">Inicio</a></li>
+      <li><a href="#/buscar?of=1" data-nav="ofertas">Ofertas</a></li>
+      <li><a href="#/buscar" data-nav="buscar">Disponibles ya</a></li>
+      <li><a href="#/cotizar" data-nav="cotizar">Cotizar de EE. UU.</a></li>
+    </ul>
+  </nav>
 </header>
 
-<main>
-  <section aria-labelledby="h-ranking" class="seccion">
-    <h2 id="h-ranking">Ranking de oportunidades</h2>
-    <div class="filtros" role="search">
-      <div class="campo"><label for="busqueda">Buscar</label><input id="busqueda" type="search" placeholder="Título o tienda" autocomplete="off"></div>
-      <div class="campo"><label for="filtro-fuente">Fuente</label><select id="filtro-fuente"><option value="">Todas las fuentes</option></select></div>
-      <div class="campo"><label for="canal">Canal de venta</label><select id="canal"></select></div>
-      <div class="campo campo-check"><input id="mostrar-negativos" type="checkbox"><label for="mostrar-negativos">Mostrar negativos</label></div>
+<main id="contenido" tabindex="-1">
+  <section id="vista-inicio" class="vista" aria-labelledby="h-inicio" hidden>
+    <div class="banner">
+      <div class="banner-texto">
+        <h1 id="h-inicio">Compra en Estados Unidos y recíbelo en Colombia</h1>
+        <p class="subtitulo">Te damos el precio final en pesos, con envío e impuestos incluidos. Confirmas por chat antes de pagar.</p>
+        <ul class="sellos" aria-label="Lo que incluye tu compra">
+          <li>Precio final en pesos</li>
+          <li>Incluye envío e impuestos</li>
+          <li>Buscamos el menor precio en EE. UU.</li>
+          <li>Confirmas por chat antes de pagar</li>
+        </ul>
+        <div class="banner-ctas">
+          <a class="btn btn-grande" href="#/buscar?of=1" data-accion="ver-ofertas">Ver ofertas</a>
+          <a class="btn btn-grande btn-claro" href="#/buscar">Ver productos disponibles</a>
+        </div>
+      </div>
+      <form id="form-link-inicio" class="banner-cotizar" autocomplete="off">
+        <label for="link-inicio" class="banner-cotizar-titulo">¿Viste algo en una tienda de EE. UU.?</label>
+        <input id="link-inicio" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="Pega aquí el link de Amazon, Walmart, Nike...">
+        <button type="submit" class="btn btn-grande">Cotizar este producto</button>
+        <a href="#/cotizar" class="enlace-foto">o cotiza con una foto o captura</a>
+      </form>
     </div>
-    <div id="oportunidades" class="oportunidades"></div>
-    <p id="resumen" class="resumen"></p>
-    <div id="ranking" class="ranking" tabindex="-1"></div>
+
+    <section id="bloque-ofertas" class="bloque bloque-ofertas" aria-labelledby="h-ofertas" hidden>
+      <div class="bloque-cab">
+        <h2 id="h-ofertas">Ofertas de la semana</h2>
+        <a href="#/buscar?of=1">Ver todas las ofertas</a>
+      </div>
+      <div id="ofertas-inicio" class="grilla-productos"></div>
+    </section>
+
+    <section class="bloque" aria-labelledby="h-formas">
+      <h2 id="h-formas">Tres formas de comprar</h2>
+      <ul class="formas-comprar">
+        <li><a href="#/buscar?disp=stock" class="forma forma-stock"><span class="forma-titulo">Entrega inmediata</span><span>Productos que ya tenemos en Colombia, listos para enviar.</span></a></li>
+        <li><a href="#/buscar?disp=pedido_rapido" class="forma forma-rapido"><span class="forma-titulo">Pedido rápido</span><span>Los traemos de EE. UU. en pocos días; el plazo aparece en cada producto.</span></a></li>
+        <li><a href="#/cotizar" class="forma forma-cotizar"><span class="forma-titulo">Cualquier producto de EE. UU.</span><span>Pega el link o sube una foto y te damos el precio en pesos.</span></a></li>
+      </ul>
+    </section>
+
+    <section class="bloque" aria-labelledby="h-categorias">
+      <h2 id="h-categorias">Categorías</h2>
+      <ul id="lista-categorias" class="lista-categorias"></ul>
+    </section>
+
+    <section class="bloque" aria-labelledby="h-disponibles">
+      <div class="bloque-cab">
+        <h2 id="h-disponibles">Disponibles para entrega rápida</h2>
+        <a href="#/buscar">Ver todos</a>
+      </div>
+      <div id="catalogo" class="grilla-productos"></div>
+    </section>
+
+    <section class="como-funciona bloque" aria-labelledby="h-como">
+      <h2 id="h-como">Cómo funciona</h2>
+      <p class="nota">De un link o una foto a tu precio en pesos, en menos de un minuto.</p>
+      <ol class="pasos">
+        <li class="paso">
+          <span class="paso-num" aria-hidden="true">1</span>
+          <h3>Cuéntanos qué quieres</h3>
+          <p>Pega el link de la tienda o sube una foto o captura del producto.</p>
+          <ul class="paso-beneficios"><li>Leemos nombre, precio y tienda</li><li>Sirve el texto de "Compartir"</li></ul>
+        </li>
+        <li class="paso">
+          <span class="paso-num" aria-hidden="true">2</span>
+          <h3>Comparamos tiendas de EE. UU.</h3>
+          <p>Buscamos el mismo producto, nuevo, en Amazon, Walmart, Target, Best Buy y más.</p>
+          <ul class="paso-beneficios"><li>Ves el menor precio primero</li><li>Cada precio con su link a la tienda</li></ul>
+        </li>
+        <li class="paso">
+          <span class="paso-num" aria-hidden="true">3</span>
+          <h3>Recibe tu precio y confirma</h3>
+          <p>Te mostramos el valor final puesto en Colombia y lo confirmas por WhatsApp.</p>
+          <ul class="paso-beneficios"><li>Sin costos ocultos</li><li>Pagas después de confirmar</li></ul>
+        </li>
+      </ol>
+    </section>
+
+    <section class="faq bloque" aria-labelledby="h-faq">
+      <div class="faq-intro">
+        <h2 id="h-faq">Preguntas frecuentes</h2>
+        <p class="nota">¿No encuentras tu respuesta? Escríbenos por WhatsApp con tu cotización.</p>
+      </div>
+      <div class="faq-lista">
+        <details><summary>¿Qué incluye el precio?</summary><p>El producto, el envío a Colombia, los impuestos de importación y nuestra gestión. Lo calculamos con la tasa de cambio (TRM) del día.</p></details>
+        <details><summary>¿Cuándo pago?</summary><p>Después de confirmar la cotización por chat. El valor final se confirma antes de pagar.</p></details>
+        <details><summary>¿Cuánto tarda en llegar?</summary><p id="faq-entrega">Te damos un tiempo estimado en la cotización y lo confirmamos por chat.</p></details>
+        <details><summary>¿Cómo encuentran el menor precio?</summary><p>Buscamos el mismo producto, nuevo, en tiendas de Estados Unidos y te mostramos cada precio con el link a la tienda para que lo verifiques. Descartamos usados, reacondicionados y versiones distintas.</p></details>
+        <details><summary>¿Y si el producto pesa más de lo estimado?</summary><p>Estimamos el peso según el tipo de producto. Si pesa más, te avisamos antes de comprarlo.</p></details>
+        <details><summary>¿Hay límites por envío?</summary><p id="faq-limites">Los envíos por courier tienen límites de valor, peso y unidades. Si tu pedido los supera, lo revisamos contigo por chat.</p></details>
+      </div>
+    </section>
   </section>
 
-  <section aria-labelledby="h-supuestos" class="seccion">
-    <details class="panel" open>
-      <summary id="h-supuestos">Supuestos</summary>
-      <div id="panel-supuestos"></div>
-    </details>
+  <section id="vista-buscar" class="vista" aria-labelledby="h-buscar" hidden>
+    <nav class="migas" aria-label="Ruta"><a href="#/">Inicio</a> <span aria-hidden="true">›</span> <span>Disponibles ya</span></nav>
+    <div class="resultados-cab">
+      <div>
+        <h1 id="h-buscar">Disponibles ya</h1>
+        <p id="resultados-conteo" class="nota" role="status" aria-live="polite"></p>
+      </div>
+      <div class="campo campo-orden"><label for="orden">Ordenar por</label>
+        <select id="orden"><option value="relevancia">Más relevantes</option><option value="menor_precio">Menor precio</option><option value="mayor_precio">Mayor precio</option></select>
+      </div>
+    </div>
+    <div class="resultados">
+      <details id="filtros" class="filtros-tienda" open>
+        <summary>Filtrar</summary>
+        <div id="filtros-cuerpo"></div>
+      </details>
+      <div class="resultados-lista">
+        <div id="resultados" class="lista-resultados"></div>
+        <aside id="no-lo-encuentras" class="panel no-lo-encuentras" aria-labelledby="h-no-esta">
+          <h2 id="h-no-esta">¿No encuentras lo que buscas?</h2>
+          <p>Lo buscamos en Amazon, Walmart, Target, Best Buy y otras tiendas de EE. UU. y te damos el precio puesto en Colombia.</p>
+          <button type="button" id="btn-buscar-eeuu" class="btn">Buscarlo en EE. UU.</button>
+        </aside>
+      </div>
+    </div>
   </section>
 
-  <section id="calculadora" aria-labelledby="h-calc" class="seccion">
-    <details class="panel" open>
-      <summary id="h-calc">Calculadora manual</summary>
-      <div id="calculadora-cuerpo"></div>
-    </details>
+  <section id="vista-carrito" class="vista" aria-labelledby="h-carrito" hidden>
+    <nav class="migas" aria-label="Ruta"><a href="#/">Inicio</a> <span aria-hidden="true">›</span> <span>Carrito</span></nav>
+    <h1 id="h-carrito" class="titulo-vista">Tu carrito</h1>
+    <div id="carrito-cuerpo"></div>
+  </section>
+
+  <section id="vista-producto" class="vista" aria-labelledby="h-producto" hidden>
+    <div id="producto-detalle"></div>
+  </section>
+
+  <section id="panel-cotizar" class="vista" aria-labelledby="h-cotizar" hidden>
+    <nav class="migas" aria-label="Ruta"><a href="#/">Inicio</a> <span aria-hidden="true">›</span> <span>Cotizar de EE. UU.</span></nav>
+    <h1 id="h-cotizar" class="titulo-vista">Cotiza cualquier producto de Estados Unidos</h1>
+    <div class="cotizador">
+      <form id="form-cotizar" class="panel form-cotizar" novalidate autocomplete="off">
+        <h2>¿Qué producto quieres?</h2>
+        <ol id="progreso" class="progreso" aria-label="Avance de tu cotización">
+          <li data-paso="producto"><span class="progreso-num" aria-hidden="true">1</span><span>Producto</span></li>
+          <li data-paso="precio"><span class="progreso-num" aria-hidden="true">2</span><span>Precio en EE. UU.</span></li>
+          <li data-paso="cotizacion"><span class="progreso-num" aria-hidden="true">3</span><span>Tu precio en Colombia</span></li>
+        </ol>
+        <div class="campo">
+          <label for="link">Pega el link del producto</label>
+          <div class="fila-link">
+            <input id="link" name="link" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://www.amazon.com/..." aria-describedby="link-ayuda link-estado">
+            <button type="button" id="btn-leer" class="btn">Leer producto</button>
+          </div>
+          <small id="link-ayuda">Puedes pegar el link o el texto completo que copias con "Compartir". Amazon, Walmart, Target, Nike, Sephora, Best Buy, eBay y otras tiendas de EE. UU.</small>
+          <p id="link-estado" class="estado-link" role="status" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="foto">O sube una foto o captura del producto</label>
+          <input id="foto" name="foto" type="file" accept="image/*">
+          <small id="foto-ayuda">La foto queda en tu celular o computador; solo se envía cuando tú la compartes en el chat.</small>
+          <p id="foto-estado" class="estado-link" role="status" aria-live="polite"></p>
+        </div>
+        <div class="campos-grid">
+          <div class="campo campo-ancho"><label for="nombre">Nombre del producto</label><input id="nombre" name="nombre" type="text" maxlength="300" placeholder="Ej.: Nike Air Max 90 talla 42"></div>
+          <div class="campo"><label for="precio">Precio en EE. UU. (USD)</label><input id="precio" name="precio" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="Ej.: 89.99"></div>
+          <div class="campo"><label for="cantidad">Cantidad</label><input id="cantidad" name="cantidad" type="number" inputmode="numeric" min="1" max="6" step="1" value="1"></div>
+          <div class="campo campo-ancho buscador-precios" id="buscador-precios" hidden>
+            <button type="button" id="btn-buscar-precio" class="btn btn-secundario">Buscar el menor precio en EE. UU.</button>
+            <p id="busqueda-estado" class="estado-link" role="status" aria-live="polite"></p>
+            <ul id="precios-usa" class="precios-usa" aria-label="Precios encontrados en tiendas de EE. UU."></ul>
+          </div>
+          <div class="campo campo-ancho"><label for="tipo">Tipo de producto</label><select id="tipo" name="tipo"></select><small id="tipo-ayuda">Lo usamos para estimar el peso del envío.</small></div>
+          <div class="campo campo-ancho"><label for="detalles">Talla, color u otros detalles (opcional)</label><input id="detalles" name="detalles" type="text" maxlength="200"></div>
+        </div>
+      </form>
+      <aside id="resultado" class="panel resultado-cotizacion" aria-live="polite" aria-labelledby="h-resultado">
+        <h2 id="h-resultado">Tu cotización</h2>
+        <div id="resultado-cuerpo"><p class="nota">Pega un link o sube una foto para empezar.</p></div>
+      </aside>
+    </div>
   </section>
 </main>
 
 <footer class="pie">
-  <p>Estimación. Verifique tarifas con su casillero y normativa con la DIAN. No se modela el IVA descontable de la importación para responsables de IVA.</p>
+  <p id="pie-trm">Precios aproximados según la TRM del día. El valor final se confirma por chat antes de pagar.</p>
 </footer>
+<div id="aviso-carrito" class="aviso-carrito" role="status" aria-live="polite" hidden></div>
 <div id="anuncio" class="solo-lector" aria-live="polite" role="status"></div>
 </body>
 </html>

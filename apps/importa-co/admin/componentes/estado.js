@@ -1,4 +1,4 @@
-import { h, vaciar, formatearFecha, urlSegura } from '../dom.js';
+import { h, vaciar, formatearFecha, urlSegura } from '/dom.js';
 import { formatearTrm } from '/compartido/formato/formato.js';
 
 const ETIQUETA_ESTADO = { ok: 'ok', 'no configurada': 'no configurada', error: 'error', 'sin red': 'sin red' };

@@ -445,3 +445,27 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--acento); }
 .aviso-pago .btn { margin-top: 8px; }
 .nota-pago { color: var(--aviso); }
 #carrito [data-accion="pagar"] + .nota { margin-top: 0; }
+
+/* Buscador de menor precio (ranking del panel) */
+.buscador { background: var(--superficie); border: 1px solid var(--borde); border-radius: 8px; padding: 12px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px; }
+.buscador-fila { display: flex; gap: 8px; flex-wrap: wrap; }
+.buscador-fila input { flex: 1 1 240px; min-width: 0; min-height: 40px; padding: 6px 10px; background: var(--superficie); border: 1px solid var(--texto-suave); border-radius: 6px; }
+.buscador-resultados:empty { display: none; }
+.buscador-cab { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.buscador-menor { margin: 0; font-size: 1.0625rem; }
+.buscador-lista { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.buscador-item { display: grid; grid-template-columns: 110px 170px 1fr; grid-template-areas: "precio tienda titulo" "precio tienda costo" "precio tienda acciones"; gap: 2px 12px; padding: 8px 10px; border: 1px solid var(--borde); border-radius: 6px; align-items: start; }
+.buscador-item-menor { border-color: var(--pos); background: var(--pos-fondo); }
+.buscador-precio { grid-area: precio; font-weight: 700; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.buscador-tienda { grid-area: tienda; font-weight: 600; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.buscador-titulo { grid-area: titulo; }
+.buscador-titulo small { color: var(--texto-suave); }
+.buscador-costo { grid-area: costo; color: var(--texto-suave); font-size: .9375rem; }
+.buscador-acciones { grid-area: acciones; display: flex; gap: 16px; flex-wrap: wrap; font-size: .9375rem; }
+.buscador-acciones .btn-enlace { color: var(--acento); }
+.insignia-similar { color: var(--aviso); background: var(--aviso-fondo); }
+.buscador .aviso-error { color: var(--neg); margin: 0; }
+.tarjeta-destacada { outline: 3px solid var(--foco); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .buscador-item { grid-template-columns: 1fr; grid-template-areas: "precio" "tienda" "titulo" "costo" "acciones"; }
+}

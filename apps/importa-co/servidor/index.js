@@ -18,6 +18,7 @@ import { cotizarPublico } from "./rutas/cotizar.js";
 import { ofertasExclusivas } from "./rutas/ofertas-exclusivas.js";
 import { cotizarFoto, crearLimitador, MAX_CUERPO_FOTO } from "./rutas/cotizar-foto.js";
 import { referenciaIa, crearCupoDiario } from "./rutas/referencia-ia.js";
+import { buscarPrecio } from "./rutas/buscar-precio.js";
 import { iniciarPago, estadoPago } from "./rutas/pago.js";
 import { cargarEnvLocal } from "./env.js";
 import {
@@ -52,6 +53,7 @@ const RUTAS_ADMIN = {
   "/api/admin/parametros": (app) => parametros(app),
   "/api/admin/imagen": (app, params) => imagen(app, params),
   "/api/admin/referencia-ia": () => null,
+  "/api/admin/buscar-precio": () => null,
   "/api/admin/sesion": (_app, _params, sesion) => ok({ usuario: sesion.usuario, rol: sesion.rol }),
 };
 
@@ -95,6 +97,7 @@ export function crearManejador({ env = {}, fetch, dirCache, dirWeb, dirCompartid
   const app = crearContexto({ env, fetch, dirCache });
   const limitadorFoto = crearLimitador();
   const cupoReferenciaIa = crearCupoDiario();
+  const cupoBuscarPrecio = crearCupoDiario();
   const servirEstatico = crearEstatico({ rutaWeb: dirWeb ?? join(RAIZ, "web"), rutaCompartido: dirCompartido ?? join(RAIZ, "compartido") });
   const intentos = crearIntentos();
   const hostsPermitidos = new Set([
@@ -217,6 +220,7 @@ export function crearManejador({ env = {}, fetch, dirCache, dirWeb, dirCompartid
           const manejador = Object.hasOwn(RUTAS_ADMIN, baja) ? RUTAS_ADMIN[baja] : null;
           if (!manejador) return enviarJson(res, error(404, "no_encontrado", "Ruta no encontrada"), esHead);
           if (baja === "/api/admin/referencia-ia") return enviarJson(res, await referenciaIa(app, url.searchParams, cupoReferenciaIa), esHead);
+          if (baja === "/api/admin/buscar-precio") return enviarJson(res, await buscarPrecio(app, url.searchParams, cupoBuscarPrecio), esHead);
           return enviarJson(res, await manejador(app, url.searchParams, sesion), esHead);
         }
         if (baja === "/api/pago/iniciar") {

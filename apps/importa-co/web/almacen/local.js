@@ -4,6 +4,7 @@ const CLAVES = {
   pesos: 'importa-co:pesos:v1',
   vista: 'importa-co:vista:v1',
   referenciasIa: 'importa-co:referencias-ia:v1',
+  busquedaPrecio: 'importa-co:busqueda-precio:v1',
 };
 
 function leer(clave, defecto) {
@@ -39,7 +40,10 @@ export const leerReferencias = () => leer(CLAVES.referencias, {});
 export const guardarReferencias = (r) => escribir(CLAVES.referencias, r);
 export const leerReferenciasIa = () => leer(CLAVES.referenciasIa, {});
 export const guardarReferenciasIa = (r) => escribir(CLAVES.referenciasIa, r);
-export const leerPesos = () => leer(CLAVES.pesos, {});
+export const leerBusquedaPrecio = () => leer(CLAVES.busquedaPrecio, null);
+export const guardarBusquedaPrecio = (b) => escribir(CLAVES.busquedaPrecio, b);
+export const borrarBusquedaPrecio = () => borrar(CLAVES.busquedaPrecio);
+export const leerPesos =() => leer(CLAVES.pesos, {});
 export const guardarPesos = (p) => escribir(CLAVES.pesos, p);
 export const leerVista = () => leer(CLAVES.vista, { mostrarNegativos: false, canal: null });
 export const guardarVista = (v) => escribir(CLAVES.vista, v);

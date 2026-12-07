@@ -11,6 +11,7 @@ import { pintarRanking } from './componentes/ranking.js';
 import { pintarSupuestos, mostrarErroresSupuestos, sincronizarSupuestos } from './componentes/supuestos.js';
 import { crearCalculadora } from './componentes/calculadora.js';
 import { pintarDecision, pintarEscenarios } from './componentes/decision.js';
+import { crearBuscador } from './componentes/buscador.js';
 import { ESCENARIOS, generarFactores, parametrosRiesgo, precioParaProbabilidad, sensibilidad, simularOferta } from '/compartido/motor/riesgo.js';
 import { agregarPortafolio, optimizarPortafolio } from '/compartido/motor/portafolio.js';
 
@@ -38,8 +39,12 @@ const est = {
   abiertos: new Set(),
   buscando: new Set(),
   mensajesRef: {},
+  busquedaPrecio: almacen.leerBusquedaPrecio(),
 };
 let calc = null;
+let buscador = null;
+let filasTodas = [];
+const FUENTE_BUSQUEDA = 'busqueda';
 let pendientes = 0;
 const sinResultado = new Set();
 
@@ -364,8 +369,10 @@ function pintarYa() {
 
 function pintarCuerpo() {
   const foco = capturarFoco();
-  const filas = filtrar(construirFilas());
+  filasTodas = construirFilas();
+  const filas = filtrar(filasTodas);
   ultimasFilas = filas;
+  buscador?.pintar(est.busquedaPrecio, analisisBusqueda);
   const rank = rankear(filas, { mostrarNegativos: est.vista.mostrarNegativos });
   const visibles = ordenar(rank.visibles);
   const { ocultosNegativos } = rank;
@@ -492,11 +499,96 @@ function onRestablecer() {
   anunciar('Supuestos restablecidos a los valores por defecto.');
 }
 
-function poblarFiltros() {
+// --- Buscador de menor precio en EE. UU. -----------------------------------------------
+// Las ofertas encontradas entran a est.ofertas con fuente "busqueda" y pasan por el mismo
+// cálculo de costo, margen y riesgo que las demás. Se guardan en este navegador.
+
+function analisisBusqueda(id) {
+  const f = filasTodas.find((x) => x.oferta.id === id);
+  if (!f?.desglose?.valido) return null;
+  return { costoCop: f.desglose.costoAdquisicionCop, margenPct: f.desglose.margenPct };
+}
+
+function mezclarBusqueda() {
+  est.ofertas = est.ofertas.filter((o) => o.fuente !== FUENTE_BUSQUEDA);
+  const nuevas = Array.isArray(est.busquedaPrecio?.ofertas) ? est.busquedaPrecio.ofertas : [];
+  const ids = new Set(est.ofertas.map((o) => o.id));
+  est.ofertas.push(...nuevas.filter((o) => o?.id && !ids.has(o.id)));
+}
+
+function refrescarFuentes() {
   const sel = $('#filtro-fuente');
+  const actual = est.fuente;
   vaciar(sel).append(h('option', { value: '' }, 'Todas las fuentes'));
   const fuentes = [...new Set(est.ofertas.map((o) => o.fuente))].sort();
-  for (const f of fuentes) sel.append(h('option', { value: f }, f));
+  for (const f of fuentes) sel.append(h('option', { value: f }, f === FUENTE_BUSQUEDA ? 'Búsqueda de menor precio' : f));
+  est.fuente = fuentes.includes(actual) ? actual : '';
+  sel.value = est.fuente;
+}
+
+async function onBuscarPrecio(consulta) {
+  if (est.busquedaPrecio?.buscando) return;
+  est.busquedaPrecio = { consulta, buscando: true };
+  pintar();
+  let r;
+  try {
+    r = await api.getBuscarPrecio(consulta);
+  } catch (e) {
+    est.busquedaPrecio = { consulta, error: `No se pudo buscar: ${e.message}.` };
+    pintar();
+    return;
+  }
+  if (r?.disponible === false) {
+    est.busquedaPrecio = { consulta, error: 'La búsqueda con IA no está configurada en el servidor (falta ANTHROPIC_API_KEY).' };
+    pintar();
+    return;
+  }
+  est.busquedaPrecio = {
+    consulta: r.consulta ?? consulta, ofertas: Array.isArray(r.ofertas) ? r.ofertas : [], nota: r.nota ?? null,
+    motivo: r.motivo ?? null, consultadoEn: r.consultadoEn ?? new Date().toISOString(), desdeCache: Boolean(r.desdeCache),
+  };
+  if (est.busquedaPrecio.ofertas.length) almacen.guardarBusquedaPrecio(est.busquedaPrecio);
+  mezclarBusqueda();
+  refrescarFuentes();
+  const n = est.busquedaPrecio.ofertas.length;
+  anunciar(n ? `Búsqueda lista: ${n} publicaciones, la más barata en ${est.busquedaPrecio.ofertas[0].tienda}.` : 'La búsqueda no encontró publicaciones.');
+  pintar();
+  if (n) iniciarCola();
+}
+
+function onLimpiarBusqueda() {
+  est.busquedaPrecio = null;
+  almacen.borrarBusquedaPrecio();
+  mezclarBusqueda();
+  refrescarFuentes();
+  anunciar('Resultados de la búsqueda quitados del ranking.');
+  pintar();
+}
+
+function onVerEnRanking(id) {
+  const ir = () => {
+    const card = document.querySelector(`[data-oferta-id="${CSS.escape(id)}"]`);
+    if (!card) return false;
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.focus({ preventScroll: true });
+    card.classList.add('tarjeta-destacada');
+    setTimeout(() => card.classList.remove('tarjeta-destacada'), 2500);
+    return true;
+  };
+  if (ir()) return;
+  // Puede estar oculta por los filtros (búsqueda, fuente o margen negativo): se abren.
+  est.busqueda = '';
+  $('#busqueda').value = '';
+  est.fuente = '';
+  $('#filtro-fuente').value = '';
+  est.vista.mostrarNegativos = true;
+  $('#mostrar-negativos').checked = true;
+  pintarYa();
+  if (!ir()) anunciar('No se encontró la oferta en el ranking.');
+}
+
+function poblarFiltros() {
+  refrescarFuentes();
   const canal = $('#canal');
   vaciar(canal);
   const nombres = { meli_clasica: 'MercadoLibre clásica', meli_premium: 'MercadoLibre premium', wompi: 'Wompi', mercadopago: 'Mercado Pago' };
@@ -594,6 +686,9 @@ async function iniciar() {
     est.metaOfertas = rOfertas.value;
     est.ofertas = Array.isArray(rOfertas.value.ofertas) ? rOfertas.value.ofertas : [];
   }
+  mezclarBusqueda();
+  buscador = crearBuscador($('#buscador'), { onBuscar: onBuscarPrecio, onLimpiar: onLimpiarBusqueda, onVer: onVerEnRanking });
+  buscador.fijarConsulta(est.busquedaPrecio?.consulta);
 
   pintarTrm($('#trm'), est.trm, rTrm.status === 'rejected' ? rTrm.reason.message : null);
   if (rol === 'admin') pintarFuentes($('#fuentes'), est.estado, rEstado?.status === 'rejected' ? rEstado.reason.message : null);

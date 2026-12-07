@@ -105,7 +105,7 @@
   "categorias": {
     "tabla": { "unidad": "lb / in", "etiqueta": "Peso y dimensiones estimadas por categoría", "fuente": "Estimación del arquitecto, NO VERIFICADO; editable por oferta", "confianza": "baja", "valor": [
       { "id": "ropa", "nombre": "Ropa", "palabras": ["shirt", "jacket", "hoodie", "jeans", "pants", "dress", "t shirt", "polo", "blazer", "sweater", "fleece", "boxer", "briefs", "socks", "leggings", "shorts"], "pesoLb": 1, "dims": { "largoIn": 12, "anchoIn": 10, "altoIn": 3 } },
-      { "id": "calzado", "nombre": "Calzado", "palabras": ["shoes", "sneakers", "boots", "nike", "adidas", "sandals", "slippers", "running shoe"], "pesoLb": 3, "dims": { "largoIn": 14, "anchoIn": 10, "altoIn": 5 } },
+      { "id": "calzado", "nombre": "Calzado", "palabras": ["shoes", "sneakers", "boots", "nike", "adidas", "jordan", "new balance", "asics", "sandals", "slippers", "running shoe"], "pesoLb": 3, "dims": { "largoIn": 14, "anchoIn": 10, "altoIn": 5 } },
       { "id": "relojes", "nombre": "Relojes", "palabras": ["automatic watch", "men s watch", "women s watch", "wristwatch"], "pesoLb": 1, "dims": { "largoIn": 6, "anchoIn": 5, "altoIn": 4 } },
       { "id": "energia", "nombre": "Energía y estaciones de carga", "palabras": ["power station", "solar panel", "solar panels", "lifepo4", "inverter", "generator"], "pesoLb": 45, "dims": { "largoIn": 24, "anchoIn": 16, "altoIn": 14 } },
       { "id": "movilidad", "nombre": "Scooters y bicicletas", "palabras": ["electric scooter", "scooter", "e bike", "ebike", "bicycle"], "pesoLb": 40, "dims": { "largoIn": 45, "anchoIn": 10, "altoIn": 20 } },

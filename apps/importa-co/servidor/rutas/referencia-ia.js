@@ -1,6 +1,7 @@
 import { ok, error } from "../respuestas.js";
 import { trm } from "./trm.js";
 import { investigarPreciosColombia } from "../../fuentes/referencia/ia-colombia.js";
+import { claveOferta, VIGENCIA_OFERTA_MS } from "./buscar-precio.js";
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 const VIGENCIA_MS = 7 * DIA_MS;
@@ -54,6 +55,11 @@ export async function referenciaIa(app, params, cupo) {
   }
   if (pendientes.length) {
     const mapa = await ofertasPorId(app);
+    for (const id of pendientes) {
+      if (mapa.has(id)) continue;
+      const g = app.cache.leer(claveOferta(id), VIGENCIA_OFERTA_MS);
+      if (g?.vigente && g.datos?.id === id) mapa.set(id, g.datos);
+    }
     const items = pendientes.map((id) => mapa.get(id)).filter((o) => o && o.precioUsd > 0 && o.titulo);
     for (const id of pendientes) if (!mapa.has(id)) resultados[id] = { encontrado: false, motivo: "oferta_no_disponible" };
     const permitidos = cupo.tomar(items.length, cfg.porDia);
